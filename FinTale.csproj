@@ -5,4 +5,8 @@
     <Nullable>enable</Nullable>
     <RootNamespace>FinTale</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- tests/ 是独立控制台测试工程，不进游戏程序集 -->
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
 </Project>

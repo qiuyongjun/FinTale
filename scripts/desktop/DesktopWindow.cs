@@ -27,6 +27,9 @@ public partial class DesktopWindow : Node
 
     public bool IsNativeReady => _nativeReady;
 
+    /// <summary>浮窗当前是否处于显示状态（托盘隐藏后为 false）。</summary>
+    public bool IsShown => _shown;
+
     public override void _Ready()
     {
         Window window = GetWindow();
@@ -117,6 +120,43 @@ public partial class DesktopWindow : Node
         _dragWindowStart = NativeWindow.GetWindowRectangle(_hwnd).Position;
         GD.Print("[Desktop] 拖动开始");
     }
+
+    /// <summary>光标当前是否落在窗口轮廓内（各区域并集；遛鱼时离开即自动暂挂）。</summary>
+    public bool IsCursorInsideRegions()
+    {
+        return TryGetCursorLogical(out Vector2 logical) && IsLogicalPointInRegions(logical);
+    }
+
+    public bool IsLogicalPointInRegions(Vector2 logical)
+    {
+        foreach (WindowRegion region in _regions)
+        {
+            if (region.LogicalRect.HasPoint(logical))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>把系统光标位置换算成窗口内逻辑坐标；headless 或未就绪时返回 false。</summary>
+    public bool TryGetCursorLogical(out Vector2 logical)
+    {
+        logical = default;
+        if (!_nativeReady)
+            return false;
+
+        Rect2I rect = NativeWindow.GetWindowRectangle(_hwnd);
+        if (rect.Size.X <= 0 || rect.Size.Y <= 0)
+            return false;
+
+        Vector2I cursor = NativeWindow.GetCursorPosition();
+        logical = new Vector2(
+            (cursor.X - rect.Position.X) / _logicalToClient.X,
+            (cursor.Y - rect.Position.Y) / _logicalToClient.Y);
+        return true;
+    }
+
+    /// <summary>系统主按钮（交换主次键后为物理右键）当前是否按下。</summary>
+    public bool IsPrimaryButtonDown() => _nativeReady && NativeWindow.IsPrimaryButtonDown();
 
     /// <summary>
     /// 托盘切换显示/隐藏。Godot 的 Window 不允许改根窗口可见性（会报 Can't change visibility of main window），

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "crucian"
+DisplayName = "鲫鱼"
+WaitMinSeconds = 60.0
+WaitMaxSeconds = 180.0
+BiteWindowSeconds = 7.0
+ResultDisplaySeconds = 2.5
+FightInitialProgress = 0.15
+FightInitialTension = 0.35
+HookProtectionSeconds = 1.2
+ReelTensionGain = 0.45
+ReleaseTensionDecay = 0.4
+PullTensionGainHolding = 0.6
+PullTensionGainReleasing = 0.45
+DangerThreshold = 0.85
+DangerGraceSeconds = 1.0
+SlackThreshold = 0.15
+SlackProgressLossPerSecond = 0.06
+SlackLimitSeconds = 5.0
+ProgressGainPerSecond = 0.22
+ProgressGainPullSlowdown = 0.5
+CalmPull = 0.15
+PullStrength = 0.55
+PullIntervalMin = 3.5
+PullIntervalMax = 5.5
+PullDurationMin = 1.0
+PullDurationMax = 1.5
+DashStrength = 1.0
+DashFirstDelayMin = 3.5
+DashFirstDelayMax = 7.0
+DashIntervalMin = 5.0
+DashIntervalMax = 8.0
+DashDurationMin = 1.6
+DashDurationMax = 2.2
+DashTelegraphSeconds = 0.7
+MaxDashes = 3
+MaxStepSeconds = 0.1

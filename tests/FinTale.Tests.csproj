@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FinTale.Tests</RootNamespace>
+    <AssemblyName>FinTale.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 直接链接纯 C# 的钓鱼核心源码，不依赖 Godot -->
+    <Compile Include="..\scripts\fishing\**\*.cs" LinkBase="fishing" />
+  </ItemGroup>
+</Project>
