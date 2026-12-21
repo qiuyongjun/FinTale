@@ -20,6 +20,11 @@ public partial class FishDefinition : Resource
     [Export] public double BiteWindowSeconds { get; set; }
     [Export] public double ResultDisplaySeconds { get; set; }
 
+    [ExportGroup("抛竿")]
+    [Export] public double CastChargeSeconds { get; set; }
+    [Export] public double CastFlightSeconds { get; set; }
+    [Export] public double MinCastPowerT { get; set; }
+
     [ExportGroup("遛鱼-升降条")]
     [Export] public double FightInitialProgress { get; set; }
     [Export] public double FightInitialBar { get; set; }
@@ -63,6 +68,7 @@ public partial class FishDefinition : Resource
     public FishConfig ToConfig()
     {
         if (string.IsNullOrEmpty(DisplayName) || WaitMaxSeconds <= 0 || BiteWindowSeconds <= 0
+            || CastChargeSeconds <= 0 || CastFlightSeconds <= 0 || MinCastPowerT < 0 || MinCastPowerT >= 1
             || ProgressGainPerSecond <= 0 || ProgressDecayPerSecond <= 0 || BarHalfHeight <= 0 || MaxStepSeconds <= 0)
             throw new System.InvalidOperationException($"FishDefinition 配置不完整（{ResourcePath}）：请检查 Id/DisplayName 与各数值字段是否已填写");
 
@@ -74,6 +80,9 @@ public partial class FishDefinition : Resource
             WaitMaxSeconds = WaitMaxSeconds,
             BiteWindowSeconds = BiteWindowSeconds,
             ResultDisplaySeconds = ResultDisplaySeconds,
+            CastChargeSeconds = CastChargeSeconds,
+            CastFlightSeconds = CastFlightSeconds,
+            MinCastPowerT = MinCastPowerT,
             FightInitialProgress = FightInitialProgress,
             FightInitialBar = FightInitialBar,
             FightInitialFish = FightInitialFish,

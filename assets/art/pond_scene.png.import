@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c18u8fuhi4aa2"
-path="res://.godot/imported/bobber.svg-67c41988db3722f7c79760290d9131c8.ctex"
+uid="uid://cajj4mq2orpha"
+path="res://.godot/imported/pond_scene.png-4635e4e4bdf6d4f2ad74f7c2edb8522b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/bobber.svg"
-dest_files=["res://.godot/imported/bobber.svg-67c41988db3722f7c79760290d9131c8.ctex"]
+source_file="res://assets/art/pond_scene.png"
+dest_files=["res://.godot/imported/pond_scene.png-4635e4e4bdf6d4f2ad74f7c2edb8522b.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -11,11 +11,11 @@ namespace FinTale.UI;
 /// </summary>
 public partial class FightGaugeView : Control
 {
-    private static readonly Color PanelColor = new(0.05f, 0.13f, 0.19f, 0.92f);
-    private static readonly Color PanelBorder = new(0.72f, 0.88f, 0.93f, 0.6f);
-    private static readonly Color ColumnColor = new(0.02f, 0.07f, 0.11f, 0.92f);
-    private static readonly Color ColumnBorder = new(0.45f, 0.6f, 0.7f, 0.55f);
-    private static readonly Color TrackColor = new(0.03f, 0.09f, 0.13f, 0.9f);
+    private static readonly Color PanelColor = new(0.09f, 0.07f, 0.05f, 0.93f);
+    private static readonly Color PanelBorder = new(0.62f, 0.47f, 0.25f, 0.9f);
+    private static readonly Color ColumnColor = new(0.04f, 0.05f, 0.04f, 0.92f);
+    private static readonly Color ColumnBorder = new(0.5f, 0.42f, 0.3f, 0.55f);
+    private static readonly Color TrackColor = new(0.05f, 0.05f, 0.04f, 0.9f);
     private static readonly Color ProgressColor = new(1.0f, 0.86f, 0.45f, 0.95f);
     private static readonly Color ProgressLowColor = new(1.0f, 0.5f, 0.42f, 0.95f);
     private static readonly Color BarColor = new(0.33f, 0.78f, 0.45f, 0.5f);

@@ -24,6 +24,7 @@ internal static class Program
 
         Run("完整流程：抛竿→等待→鱼讯→抬竿→遛鱼→成功→回待机", FullSuccessFlow);
         Run("漏鱼：鱼讯超时→失败(MissedBite)→自动回待机且可再次抛竿", MissedBite);
+        Run("抛竿蓄力：按住越久力度越大、落点越远、有最小距离保护", ChargePowerAndCastDistance);
         Run("升降条物理：按住上浮、松开下沉、上下限夹取", BarPhysics);
         Run("不操作一直松开→进度耗尽→脱钩(HookOff)", EscapeWhenIgnored);
         Run("重叠才涨进度、离开就掉进度（静止鱼逐段验证）", OverlapProgressRule);
@@ -73,7 +74,47 @@ internal static class Program
 
         StepUntil(s, () => s.Phase == FishingPhase.Idle, () => false, 2);
         Assert(s.Phase == FishingPhase.Idle, "漏鱼后应自动回待机");
-        Assert(s.Cast(), "失败后应能再次抛竿（状态不卡死）");
+        Assert(s.BeginCharge(), "失败后应能再次蓄力抛竿（状态不卡死）");
+    }
+
+    private static void ChargePowerAndCastDistance()
+    {
+        var cfg = FastConfig();
+
+        // 满蓄力：封顶 1.0，距离 1.0；蓄力期间不会自动抛竿，飞行期间不会提前进入等待
+        var s = new FishingSession(cfg, 1);
+        Assert(s.Phase == FishingPhase.Idle, "初始应待机");
+        Assert(!s.ReleaseCast(), "待机时松手不应抛竿");
+        Assert(s.BeginCharge(), "待机可开始蓄力");
+        Assert(s.Phase == FishingPhase.Charging && Math.Abs(s.ChargePower) < 1e-12, "蓄力应从 0 开始");
+        Hold(s, 3.0, true);
+        Assert(s.Phase == FishingPhase.Charging, "一直按住应保持蓄力，不会自动抛竿");
+        Assert(Math.Abs(s.ChargePower - 1.0) < 1e-9, $"蓄满应封顶 1.0：{s.ChargePower:0.###}");
+        Assert(s.ReleaseCast() && s.Phase == FishingPhase.Casting, "松开应抛竿进入飞行");
+        Assert(Math.Abs(s.LastCastPower - 1.0) < 1e-9 && Math.Abs(s.CastDistanceT - 1.0) < 1e-9, "满力度落点应为最远（距离 1.0）");
+        s.Advance(0.2, false);
+        Assert(s.Phase == FishingPhase.Casting, "飞行 0.45s 内不应提前进入等待");
+        StepUntil(s, () => s.Phase == FishingPhase.Waiting, () => false, 2);
+        Assert(s.Phase == FishingPhase.Waiting, "飞行结束应进入等待");
+
+        // 半蓄力：力度约 0.5，距离按线性映射落在中段
+        var half = new FishingSession(cfg, 2);
+        half.BeginCharge();
+        Hold(half, 0.55, true);
+        double powerBeforeRelease = half.ChargePower;
+        Assert(powerBeforeRelease > 0.45 && powerBeforeRelease < 0.55, $"按住约半个蓄力时间力度应约 0.5：{powerBeforeRelease:0.###}");
+        Assert(half.ReleaseCast(), "半蓄力松手也应抛竿");
+        Assert(Math.Abs(half.CastDistanceT - half.DistanceTFor(half.LastCastPower)) < 1e-12, "落点距离应按力度线性映射");
+        Assert(half.CastDistanceT > cfg.MinCastPowerT && half.CastDistanceT < 0.6, $"半力度落点应在中近段：{half.CastDistanceT:0.###}");
+
+        // 轻点：力度很小但受最小落点距离保护；力度越大距离越远（单调）
+        var tap = new FishingSession(cfg, 3);
+        tap.BeginCharge();
+        Hold(tap, 0.05, true);
+        tap.ReleaseCast();
+        Assert(tap.LastCastPower > 0 && tap.LastCastPower < 0.1, $"轻点力度应很小：{tap.LastCastPower:0.###}");
+        Assert(tap.CastDistanceT >= cfg.MinCastPowerT - 1e-9, "轻点也不能抛到岸上（最小落点保护）");
+        Assert(tap.CastDistanceT < half.CastDistanceT && half.CastDistanceT < 1.0, "力气越大抛得越远（单调）");
     }
 
     private static void BarPhysics()
@@ -215,12 +256,17 @@ internal static class Program
     private static void LargeDeltaDropped()
     {
         var s = new FishingSession(FastConfig(), 31);
-        Assert(s.Cast(), "Cast 应成功");
+        Assert(s.BeginCharge(), "BeginCharge 应成功");
 
-        s.Advance(30.0, false); // 休眠/卡顿级大间隔：只能按 MaxStepSeconds=0.1 处理
-        Assert(s.Phase == FishingPhase.Waiting, "大间隔不应直接推进等待阶段");
+        s.Advance(30.0, true); // 休眠/卡顿级大间隔：只能按 MaxStepSeconds=0.1 处理
+        Assert(s.Phase == FishingPhase.Charging, "大间隔不应自动抛竿");
+        Assert(s.ChargePower <= 0.1 / 1.1 + 1e-9, $"大间隔只应推进 0.1s 蓄力：{s.ChargePower:0.###}");
 
-        StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
+        Assert(s.ReleaseCast(), "ReleaseCast 应成功");
+        s.Advance(60.0, false);
+        Assert(s.Phase == FishingPhase.Casting, "大间隔不应直接跳过飞行阶段");
+
+        StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 3);
         s.Hook();
         s.Advance(60.0, false);
         Assert(s.Phase == FishingPhase.Fighting, "大间隔不应直接推进遛鱼到结算");
@@ -239,7 +285,7 @@ internal static class Program
         foreach (int seed in new[] { 101, 202, 303, 404, 505 })
         {
             var s = new FishingSession(cfg, seed);
-            Assert(s.Cast(), "Cast 应成功");
+            Cast(s, 0.5);
             double wait = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 200);
             Assert(s.Phase == FishingPhase.Bite, $"seed={seed} 应在 200s 内进入鱼讯");
             Assert(wait >= 60 - 1e-9 && wait <= 180 + Step + 1e-9, $"seed={seed} 等待时长越界：{wait:0.##}s");
@@ -307,9 +353,21 @@ internal static class Program
         ResultDisplaySeconds = 0.3,
     };
 
-    private static double ReachBite(FishingSession s)
+    private static void Cast(FishingSession s, double holdSeconds)
     {
-        Assert(s.Cast(), "Cast 应成功");
+        Assert(s.BeginCharge(), "BeginCharge 应成功");
+        int steps = (int)Math.Round(holdSeconds / Step);
+        for (int i = 0; i < steps; i++)
+            s.Advance(Step, true);
+        Assert(s.ReleaseCast(), "ReleaseCast 应成功");
+        double flight = StepUntil(s, () => s.Phase == FishingPhase.Waiting, () => false, 5);
+        Assert(s.Phase == FishingPhase.Waiting, "抛竿飞行后应进入等待");
+        Assert(flight >= 0.45 - 1e-9 && flight <= 0.6, $"飞行应约 0.45s，实际 {flight:0.###}");
+    }
+
+    private static double ReachBite(FishingSession s, double holdSeconds = 0.5)
+    {
+        Cast(s, holdSeconds);
         double t = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
         Assert(s.Phase == FishingPhase.Bite, "应进入鱼讯");
         return t;

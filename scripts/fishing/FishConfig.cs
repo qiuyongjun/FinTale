@@ -16,6 +16,11 @@ public sealed class FishConfig
     public double BiteWindowSeconds = 7;
     public double ResultDisplaySeconds = 2.5;
 
+    // 抛竿：按住蓄力，松开抛竿；力度越大抛得越远
+    public double CastChargeSeconds = 1.1;        // 蓄力到满力度所需时间
+    public double CastFlightSeconds = 0.45;       // 抛竿后浮标飞行时间
+    public double MinCastPowerT = 0.15;           // 最小落点距离比例（轻点也至少抛到近岸水面）
+
     // 遛鱼：升降条（量程坐标 0=底，1=顶）
     public double FightInitialProgress = 0.25;    // 初始捕获进度
     public double FightInitialBar = 0.5;          // 接鱼条初始中心位置

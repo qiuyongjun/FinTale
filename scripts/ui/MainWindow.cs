@@ -7,45 +7,56 @@ using Godot;
 namespace FinTale.UI;
 
 /// <summary>
-/// 主场景（T2）：浮窗画面与输入入口。所有玩法状态来自 FishingGameplay/FishingSession，这里只做呈现，
-/// 不计算进度、不判断成败。
-/// 布局 320x400：把手(32,12,104,32) / 钓场(32,56,256,228) / 操作区(32,300,256,84)。
-/// 窗口轮廓 = 三块圆角矩形并集；轮廓外不显示也不接收输入。
-/// 游戏操作区 = 钓场 ∪ 操作区（点击抛竿/抬杆在这里判定）。
-/// 遛鱼时钓场中央覆盖星露谷式升降条仪表（FightGaugeView），等待/鱼讯时显示浮标动画。
+/// 主场景（T2，星露谷风场景版）：浮窗画面与输入入口。玩法状态全部来自 FishingGameplay/FishingSession，
+/// 这里只做呈现，不计算进度、不判断成败。
+/// 布局 320x400：把手(16,12,104,32) / 场景(16,52,288,236) / 操作区(16,300,288,88)。
+/// 场景为像素风垂钓池塘：左侧带岸边的池塘、右侧坐小板凳的主人公与工具。
+/// 抛竿：待机按住蓄力（力度条 + 半透明落点预览），松开抛竿，浮标沿抛物线飞向左侧池塘，力度越大落点越远。
+/// 遛鱼时场景中央覆盖星露谷式升降条仪表（FightGaugeView）。
 /// </summary>
 public partial class MainWindow : Control
 {
-    private static readonly Rect2 HandleRect = new(32, 12, 104, 32);
-    private static readonly Rect2 PondRect = new(32, 56, 256, 228);
-    private static readonly Rect2 OpRect = new(32, 300, 256, 84);
+    private static readonly Rect2 HandleRect = new(16, 12, 104, 32);
+    private static readonly Rect2 SceneRect = new(16, 52, 288, 236);
+    private static readonly Rect2 OpRect = new(16, 300, 288, 88);
 
     private static readonly WindowRegion[] Regions =
     {
         new(HandleRect, 14),
-        new(PondRect, 14),
-        new(OpRect, 16),
+        new(SceneRect, 12),
+        new(OpRect, 14),
     };
 
-    private static readonly Rect2[] GameAreaRects = { PondRect, OpRect };
+    private static readonly Rect2[] GameAreaRects = { SceneRect, OpRect };
 
-    private static readonly Color TextIdle = new(0.95f, 0.98f, 1f);
-    private static readonly Color TextWaiting = new(0.82f, 0.9f, 0.95f, 0.85f);
-    private static readonly Color TextBite = new(1f, 0.86f, 0.45f);
-    private static readonly Color TextFail = new(1f, 0.72f, 0.68f);
-    private static readonly Color HintNormal = new(0.86f, 0.93f, 0.97f, 0.95f);
+    // 场景内（288x236 像素）抛竿几何：竿尖位置、浮标落点通道
+    private static readonly Vector2 RodTipLocal = new(119, 73);
+    private const float BobberLaneYLocal = 152f;
+    private const float CastNearXLocal = 130f;
+    private const float CastFarXLocal = 22f;
+    private const float BobberW = 24f;
+    private const float BobberArcHeight = 46f;
+
+    private static readonly Color TextIdle = new(0.96f, 0.92f, 0.82f);
+    private static readonly Color TextWaiting = new(0.85f, 0.8f, 0.7f, 0.9f);
+    private static readonly Color TextBite = new(1f, 0.82f, 0.4f);
+    private static readonly Color TextCharge = new(1f, 0.74f, 0.38f);
+    private static readonly Color TextFail = new(1f, 0.62f, 0.55f);
+    private static readonly Color HintNormal = new(0.9f, 0.86f, 0.74f, 0.95f);
     private static readonly Color HintOverlap = new(0.62f, 0.92f, 0.68f);
     private static readonly Color HintTelegraph = new(1f, 0.78f, 0.35f);
-    private static readonly Color HintMiss = new(0.62f, 0.78f, 0.9f);
+    private static readonly Color HintMiss = new(0.72f, 0.82f, 0.9f);
 
     private DesktopWindow? _desktop;
     private FishingGameplay? _gameplay;
 
     private Label? _statusLabel;
     private TextureRect? _bobber;
+    private TextureRect? _ghostBobber;
+    private Line2D? _line;
+    private CastPowerBar? _powerBar;
     private FightGaugeView? _gauge;
 
-    private Vector2 _bobberBase;
     private float _animTime;
     private Color _lastStatusColor;
 
@@ -77,17 +88,30 @@ public partial class MainWindow : Control
 
     private void UpdateView(float delta)
     {
-        if (_desktop == null || _gameplay == null || _bobber == null || _statusLabel == null || _gauge == null)
+        if (_desktop == null || _gameplay == null || _statusLabel == null || _bobber == null || _ghostBobber == null
+            || _line == null || _powerBar == null || _gauge == null)
             return;
 
         if (_gameplay.Session == null)
             return;
 
         FishingSession s = _gameplay.Session;
-        bool fighting = s.Phase == FishingPhase.Fighting;
+        _animTime += delta;
 
+        Vector2 rodTip = SceneRect.Position + RodTipLocal;
+        float laneY = SceneRect.Position.Y + BobberLaneYLocal;
+
+        // 浮标与连线默认隐藏，具体阶段按需显示
+        _bobber.Visible = false;
+        _ghostBobber.Visible = false;
+        _line.Visible = false;
+        _powerBar.Visible = false;
+
+        bool fighting = s.Phase == FishingPhase.Fighting;
         _gauge.Visible = fighting;
-        _statusLabel.Visible = !fighting;
+
+        Vector2 anchor = new(CastX((float)s.CastDistanceT), laneY);
+        Vector2 restPos = BobberRestPosition(anchor);
 
         if (fighting)
         {
@@ -98,35 +122,78 @@ public partial class MainWindow : Control
                 SetStatus("稳稳跟住 · 保持重叠", HintOverlap);
             else
                 SetStatus("按住上浮 · 松开下沉", HintMiss);
-        }
-        else
-        {
-            switch (s.Phase)
-            {
-                case FishingPhase.Idle:
-                    SetStatus("点击抛竿", TextIdle);
-                    break;
-                case FishingPhase.Waiting:
-                    SetStatus("等待鱼儿上钩…", TextWaiting);
-                    break;
-                case FishingPhase.Bite:
-                    SetStatus("上钩了！点击抬杆", TextBite);
-                    break;
-                case FishingPhase.Result:
-                    SetStatus(s.IsSuccess ? $"成功！\n钓到了：{s.FishDisplayName}" : FailureText(s.Failure), s.IsSuccess ? TextBite : TextFail);
-                    break;
-            }
+            return;
         }
 
-        _animTime += delta;
-        // 浮标只在等待/鱼讯阶段显示（遛鱼时钓场被升降条仪表覆盖）
-        _bobber.Visible = s.Phase == FishingPhase.Waiting || s.Phase == FishingPhase.Bite;
-        if (_bobber.Visible)
+        switch (s.Phase)
         {
-            _bobber.Position = s.Phase == FishingPhase.Waiting
-                ? _bobberBase + new Vector2(0, Mathf.Sin(_animTime * 2.4f) * 3f)
-                : _bobberBase + new Vector2(Mathf.Sin(_animTime * 26f) * 2.5f, 10f + Mathf.Sin(_animTime * 18f) * 1.5f);
+            case FishingPhase.Idle:
+                SetStatus("按住蓄力，松开抛竿", TextIdle);
+                break;
+            case FishingPhase.Charging:
+            {
+                float power = (float)s.ChargePower;
+                _powerBar.Visible = true;
+                _powerBar.SetPower(power);
+                Vector2 ghostAnchor = new(CastX((float)s.DistanceTFor(power)), laneY);
+                _ghostBobber.Visible = true;
+                _ghostBobber.Position = BobberRestPosition(ghostAnchor);
+                SetStatus("松开抛竿！力气越大抛得越远", TextCharge);
+                break;
+            }
+            case FishingPhase.Casting:
+            {
+                float k = Mathf.Clamp((float)(s.PhaseTimeSeconds / s.CastFlightSeconds), 0f, 1f);
+                Vector2 p = rodTip.Lerp(anchor, k);
+                p.Y -= Mathf.Sin(k * Mathf.Pi) * BobberArcHeight;
+                _bobber.Visible = true;
+                _bobber.Position = p + new Vector2(-BobberW / 2f, -16f);
+                SetLine(rodTip, p);
+                SetStatus("抛竿——", TextWaiting);
+                break;
+            }
+            case FishingPhase.Waiting:
+            {
+                Vector2 p = anchor + new Vector2(0, Mathf.Sin(_animTime * 2.4f) * 1.5f);
+                _bobber.Visible = true;
+                _bobber.Position = restPos + new Vector2(0, Mathf.Sin(_animTime * 2.4f) * 1.5f);
+                SetLine(rodTip, p + new Vector2(0, -14f));
+                SetStatus("等待鱼儿上钩…", TextWaiting);
+                break;
+            }
+            case FishingPhase.Bite:
+            {
+                Vector2 p = anchor + new Vector2(Mathf.Sin(_animTime * 26f) * 2.5f, 4f + Mathf.Sin(_animTime * 18f) * 1.5f);
+                _bobber.Visible = true;
+                _bobber.Position = restPos + new Vector2(Mathf.Sin(_animTime * 26f) * 2.5f, 4f + Mathf.Sin(_animTime * 18f) * 1.5f);
+                SetLine(rodTip, p + new Vector2(0, -14f));
+                SetStatus("上钩了！点击抬杆", TextBite);
+                break;
+            }
+            case FishingPhase.Result:
+                SetStatus(s.IsSuccess ? $"成功！\n钓到了：{s.FishDisplayName}" : FailureText(s.Failure), s.IsSuccess ? TextBite : TextFail);
+                break;
         }
+    }
+
+    private float CastX(float distanceT)
+    {
+        return SceneRect.Position.X + Mathf.Lerp(CastNearXLocal, CastFarXLocal, Mathf.Clamp(distanceT, 0f, 1f));
+    }
+
+    private static Vector2 BobberRestPosition(Vector2 anchor)
+    {
+        return anchor + new Vector2(-BobberW / 2f, -22f);
+    }
+
+    private void SetLine(Vector2 from, Vector2 to)
+    {
+        if (_line == null)
+            return;
+
+        Vector2 mid = (from + to) * 0.5f + new Vector2(0, 10f); // 鱼线下垂
+        _line.Visible = true;
+        _line.Points = new[] { from, mid, to };
     }
 
     private void BuildUi()
@@ -138,31 +205,41 @@ public partial class MainWindow : Control
             Size = HandleRect.Size,
             MouseDefaultCursorShape = CursorShape.Move,
         };
-        handle.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.93f, 0.96f, 0.98f, 0.92f), new Color(0.24f, 0.45f, 0.6f, 0.9f), 14));
+        handle.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.93f, 0.87f, 0.72f, 0.95f), new Color(0.46f, 0.32f, 0.15f, 0.95f), 14));
         handle.GuiInput += OnHandleGuiInput;
         AddChild(handle);
-        Label handleLabel = MakeLabel("按住拖动", 13, new Color(0.13f, 0.25f, 0.34f));
+        Label handleLabel = MakeLabel("按住拖动", 13, new Color(0.24f, 0.16f, 0.07f));
         handle.AddChild(handleLabel);
         handleLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        var pond = new TextureRect
+        var scene = new TextureRect
         {
-            Name = "Pond",
-            Position = PondRect.Position,
-            Size = PondRect.Size,
-            Texture = GD.Load<Texture2D>("res://assets/placeholder/pond_placeholder.svg"),
+            Name = "Scene",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            Texture = GD.Load<Texture2D>("res://assets/art/pond_scene.png"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Stop,
         };
-        AddChild(pond);
+        AddChild(scene);
 
-        _bobberBase = new Vector2(PondRect.Position.X + 150, PondRect.Position.Y + 86);
+        _line = new Line2D
+        {
+            Name = "FishingLine",
+            Width = 1.5f,
+            DefaultColor = new Color(0.93f, 0.92f, 0.86f, 0.85f),
+            Antialiased = true,
+            Visible = false,
+        };
+        AddChild(_line);
+
+        Texture2D bobberTexture = GD.Load<Texture2D>("res://assets/art/bobber_pixel.svg");
         _bobber = new TextureRect
         {
             Name = "Bobber",
-            Size = new Vector2(24, 32),
-            Texture = GD.Load<Texture2D>("res://assets/placeholder/bobber.svg"),
+            Size = new Vector2(BobberW, 32),
+            Texture = bobberTexture,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Ignore,
@@ -170,10 +247,46 @@ public partial class MainWindow : Control
         };
         AddChild(_bobber);
 
+        _ghostBobber = new TextureRect
+        {
+            Name = "GhostBobber",
+            Size = new Vector2(BobberW, 32),
+            Texture = bobberTexture,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Modulate = new Color(1f, 1f, 1f, 0.45f),
+            Visible = false,
+        };
+        AddChild(_ghostBobber);
+
+        var frame = new Panel
+        {
+            Name = "SceneFrame",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var frameBox = new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0), BorderColor = new Color(0.44f, 0.3f, 0.13f, 0.95f), AntiAliasing = true };
+        frameBox.SetBorderWidthAll(3);
+        frameBox.SetCornerRadiusAll(12);
+        frame.AddThemeStyleboxOverride("panel", frameBox);
+        AddChild(frame);
+
+        _powerBar = new CastPowerBar
+        {
+            Name = "CastPowerBar",
+            Position = SceneRect.Position + new Vector2(84, 204),
+            Size = new Vector2(120, 16),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_powerBar);
+
         _gauge = new FightGaugeView
         {
             Name = "FightGauge",
-            Position = PondRect.Position + new Vector2(44, 12),
+            Position = SceneRect.Position + new Vector2(60, 16),
             Size = new Vector2(168, 204),
             MouseFilter = MouseFilterEnum.Ignore,
             Visible = false,
@@ -187,10 +300,10 @@ public partial class MainWindow : Control
             Size = OpRect.Size,
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
-        opArea.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.11f, 0.33f, 0.44f, 0.95f), new Color(0.72f, 0.88f, 0.93f, 0.9f), 16));
+        opArea.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.13f, 0.1f, 0.07f, 0.94f), new Color(0.55f, 0.4f, 0.2f, 0.95f), 14));
         AddChild(opArea);
 
-        _statusLabel = MakeLabel("点击抛竿", 14, TextIdle);
+        _statusLabel = MakeLabel("按住蓄力，松开抛竿", 14, TextIdle);
         opArea.AddChild(_statusLabel);
         _statusLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
     }
@@ -209,6 +322,7 @@ public partial class MainWindow : Control
         if (_statusLabel == null)
             return;
 
+        _statusLabel.Visible = true;
         if (_statusLabel.Text != text)
             _statusLabel.Text = text;
         if (_lastStatusColor != color)
@@ -236,7 +350,7 @@ public partial class MainWindow : Control
 
     private static StyleBoxFlat MakeBox(Color bg, Color border, int radius)
     {
-        var box = new StyleBoxFlat { BgColor = bg, BorderColor = border };
+        var box = new StyleBoxFlat { BgColor = bg, BorderColor = border, AntiAliasing = true };
         box.SetCornerRadiusAll(radius);
         box.SetBorderWidthAll(2);
         return box;

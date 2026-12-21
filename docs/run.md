@@ -37,7 +37,7 @@ dotnet build D:\QYJ\MyProject\FinTale\FinTale.csproj
 dotnet run --project D:\QYJ\MyProject\FinTale\tests\FinTale.Tests.csproj
 ```
 
-覆盖：状态流转不卡死、漏鱼/脱钩失败路径、升降条物理与边界、重叠判定与进度增减规则、冲刺预警先于冲刺、大间隔保护、默认参数时序范围、随机种子可复现。
+覆盖：状态流转不卡死、漏鱼/脱钩失败路径、抛竿蓄力与落点距离（力度越大越远、最小落点保护）、升降条物理与边界、重叠判定与进度增减规则、冲刺预警先于冲刺、大间隔保护、默认参数时序范围、随机种子可复现。
 
 ## 冒烟（可选）
 
@@ -50,7 +50,8 @@ dotnet run --project D:\QYJ\MyProject\FinTale\tests\FinTale.Tests.csproj
 ```
 
 启动日志：`[Desktop]` 行打印 `hwnd / exstyle / rect / client / logical / scale`；
-`[Game]` 行打印鱼种、seed 与加载到的配置值（用于确认 `data/fish_crucian.tres` 生效）；阶段切换也有日志。
+`[Game]` 行打印鱼种、seed 与加载到的配置值（`等待 / 鱼讯窗口 / 蓄力 / 飞行 / 最小落点 / 进度 / 接鱼条 / 冲刺预警`）；
+阶段日志：`开始蓄力抛竿` → `抛竿：力度=0.xx 落点距离=0.xx` → `鱼讯：点击抬杆` → `抬竿成功，进入遛鱼` → `结算：成功/失败` → `回到待机`。
 
 ## 运行
 
@@ -81,14 +82,16 @@ scripts/
   desktop/TrayController.cs        系统托盘（显示/隐藏、暂停/继续、退出）
   fishing/FishConfig.cs            鱼种参数（纯数据，默认值即首版调参）
   fishing/FishBehavior.cs          鱼运动时间线（平稳游动/周期拉扯/带预警冲刺，种子可复现）
-  fishing/FishingSession.cs        纯 C# 钓鱼状态机（阶段/升降条/进度/成败）
+  fishing/FishingSession.cs        纯 C# 钓鱼状态机（阶段/蓄力抛竿/升降条/进度/成败）
   gameplay/FishDefinition.cs       鱼种配置 Resource（data/*.tres）→ FishConfig
-  gameplay/FishingGameplay.cs      玩法驱动：输入轮询、状态机推进
-  ui/MainWindow.cs                 画面呈现与输入入口（只读 Session 状态渲染）
+  gameplay/FishingGameplay.cs      玩法驱动：输入轮询（蓄力/松手抛竿/抬杆/收线）、状态机推进
+  ui/MainWindow.cs                 画面呈现与输入入口（场景/浮标/鱼线/力度条/仪表，只读 Session 状态）
   ui/FightGaugeView.cs             遛鱼仪表：进度条 + 星露谷式升降条（接鱼条/鱼标记/冲刺预警）
+  ui/CastPowerBar.cs               抛竿蓄力条
   progression/ persistence/        T3 业务模块（暂空）
 data/fish_crucian.tres             首版鱼种：鲫鱼（全部数值）
-assets/placeholder/                占位图（icon / pond / bobber / fish_marker，SVG）
+assets/art/                        像素场景与浮标（pond_scene.png 288x236、bobber_pixel.svg；AI 生成 + 后期像素化）
+assets/placeholder/                占位小图（icon 托盘图标 / fish_marker 遛鱼条的鱼标记）
 tests/Program.cs + .csproj         钓鱼核心自动测试（含 .gdignore，Godot 不扫描）
 docs/run.md                        本文件
 docs/acceptance-t1.md              T1 人工验收表（已通过）
@@ -96,18 +99,21 @@ docs/acceptance-t2.md              T2 人工验收表
 docs/known-issues.md               已知问题、技术决定与验证记录
 ```
 
-## 布局与操作（T2，320x400 逻辑像素）
+## 布局与操作（T2 画面版，320x400 逻辑像素）
 
 | 区域 | 矩形 (x, y, w, h) | 行为 |
 | --- | --- | --- |
-| 拖动把手 | 32, 12, 104, 32（圆角 14） | 主按钮按住拖动浮窗；只拖动，不触发游戏操作 |
-| 钓场 | 32, 56, 256, 228（圆角 14） | 游戏操作区之一：点击抛竿/抬杆；遛鱼时中央覆盖星露谷式升降条仪表 |
-| 操作区 | 32, 300, 256, 84（圆角 16） | 游戏操作区之一：状态文字、失败原因、遛鱼提示 |
+| 拖动把手 | 16, 12, 104, 32（圆角 14，米色木牌） | 主按钮按住拖动浮窗；只拖动，不触发游戏操作 |
+| 场景 | 16, 52, 288, 236（圆角 12，木框） | 像素风垂钓池塘：左侧带岸边的池塘、右侧坐小板凳的主人公与工具；游戏操作区之一 |
+| 操作区 | 16, 300, 288, 88（圆角 14，深木色） | 游戏操作区之一：状态文字、失败原因、遛鱼提示 |
 | 其余空白 | — | 不在窗口轮廓内：不显示、不接收输入，点击由系统直接落到下方窗口 |
 
 - 窗口轮廓 = 三块圆角矩形的并集（`SetWindowRgn`），同时决定可点击范围与绘制裁切范围；
   任何可见元素必须放在轮廓内，或并入轮廓（并入部分将不再穿透）。
-- 全部操作只用鼠标主按钮（交换主次键后为系统主按钮）：待机点击 = 抛竿；鱼讯期间点击 = 抬杆；
-  遛鱼（星露谷式升降条）：按住 = 绿色接鱼条上浮，松开 = 下沉；接鱼条与鱼标记重叠时进度上升、否则下降，
-  进度满成功、耗尽脱钩；冲刺前约 0.7s 有“!”与文字预警。
+- 全部操作只用鼠标主按钮（交换主次键后为系统主按钮）：
+  待机**按住**场景/操作区 = 蓄力（力度条 + 水面上半透明落点预览浮标，约 1.1s 蓄满），**松开** = 抛竿
+  （浮标沿抛物线飞向左侧池塘，力度越大落点越远；轻点有最小落点保护，不会抛上岸）；
+  等待时浮标停在水面并连有鱼线到竿尖；鱼讯期间点击 = 抬杆；
+  遛鱼（星露谷式升降条覆盖场景中央）：按住 = 绿色接鱼条上浮，松开 = 下沉；接鱼条与鱼重叠时进度上升、否则下降，
+  进度满成功、耗尽脱钩；冲刺前约 0.7s 有“!”与文字预警；操作区全程显示提示（稳稳跟住 / 按住上浮·松开下沉 / 鱼要冲刺了）。
 - 没有暂停/暂挂（2026-12-21 用户拍板取消）：人离开后鱼跑了就跑了，回来重新抛竿即可。
