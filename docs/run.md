@@ -85,13 +85,15 @@ scripts/
   fishing/FishingSession.cs        纯 C# 钓鱼状态机（阶段/蓄力抛竿/升降条/进度/成败）
   gameplay/FishDefinition.cs       鱼种配置 Resource（data/*.tres）→ FishConfig
   gameplay/FishingGameplay.cs      玩法驱动：输入轮询（蓄力/松手抛竿/抬杆/收线）、状态机推进
-  ui/MainWindow.cs                 画面呈现与输入入口（场景/浮标/鱼线/力度条/仪表，只读 Session 状态）
+  ui/MainWindow.cs                 画面呈现与输入入口（场景/鱼线/浮标/力度条/仪表，只读 Session 状态）
+  ui/PondEffectsView.cs            场景动效层：人物精灵像素动作、水面波光/鱼影/涟漪/水花/鱼跃、花瓣蝴蝶
   ui/FightGaugeView.cs             遛鱼仪表：进度条 + 星露谷式升降条（接鱼条/鱼标记/冲刺预警）
   ui/CastPowerBar.cs               抛竿蓄力条
   progression/ persistence/        T3 业务模块（暂空）
 data/fish_crucian.tres             首版鱼种：鲫鱼（全部数值）
-assets/art/                        像素场景与浮标（pond_scene.png 288x236、bobber_pixel.svg；AI 生成 + 后期像素化）
-assets/placeholder/                占位小图（icon 托盘图标 / fish_marker 遛鱼条的鱼标记）
+assets/art/                        像素素材（pond_scene_bg.png 无人物背景 288x236、fisher_sprite.png 人物精灵 116x96、
+                                   bobber_pixel.svg 像素浮标；ImageGen 生成 + 后期像素化/裁剪）
+assets/placeholder/                占位小图（icon 托盘图标 / fish_marker 遛鱼鱼标记与鱼跃贴图）
 tests/Program.cs + .csproj         钓鱼核心自动测试（含 .gdignore，Godot 不扫描）
 docs/run.md                        本文件
 docs/acceptance-t1.md              T1 人工验收表（已通过）
@@ -110,6 +112,9 @@ docs/known-issues.md               已知问题、技术决定与验证记录
 
 - 窗口轮廓 = 三块圆角矩形的并集（`SetWindowRgn`），同时决定可点击范围与绘制裁切范围；
   任何可见元素必须放在轮廓内，或并入轮廓（并入部分将不再穿透）。
+- 画面构成：无人物背景（`pond_scene_bg.png`）+ 动效层 `PondEffectsView`（人物精灵 `fisher_sprite.png` 按阶段做像素位移：
+  待机呼吸、蓄力后仰+满力抖动、松手前冲挥竿、鱼讯抖动、遛鱼前倾、成功小跳、失败垂头；水面波光/鱼影/涟漪/水花/鱼跃；
+  花瓣与蝴蝶）+ 鱼线/浮标/力度条/遛鱼仪表。
 - 全部操作只用鼠标主按钮（交换主次键后为系统主按钮）：
   待机**按住**场景/操作区 = 蓄力（力度条 + 水面上半透明落点预览浮标，约 1.1s 蓄满），**松开** = 抛竿
   （浮标沿抛物线飞向左侧池塘，力度越大落点越远；轻点有最小落点保护，不会抛上岸）；

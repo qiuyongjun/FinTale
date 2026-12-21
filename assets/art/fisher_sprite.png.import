@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cajj4mq2orpha"
-path="res://.godot/imported/pond_scene.png-4635e4e4bdf6d4f2ad74f7c2edb8522b.ctex"
+uid="uid://bkgctkpa4w25c"
+path="res://.godot/imported/fisher_sprite.png-c89608aa00ed1a15ca3288995853e9ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/pond_scene.png"
-dest_files=["res://.godot/imported/pond_scene.png-4635e4e4bdf6d4f2ad74f7c2edb8522b.ctex"]
+source_file="res://assets/art/fisher_sprite.png"
+dest_files=["res://.godot/imported/fisher_sprite.png-c89608aa00ed1a15ca3288995853e9ae.ctex"]
 
 [params]
 

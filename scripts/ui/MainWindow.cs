@@ -7,12 +7,11 @@ using Godot;
 namespace FinTale.UI;
 
 /// <summary>
-/// 主场景（T2，星露谷风场景版）：浮窗画面与输入入口。玩法状态全部来自 FishingGameplay/FishingSession，
+/// 主场景（T2 画面版）：浮窗画面与输入入口。玩法状态全部来自 FishingGameplay/FishingSession，
 /// 这里只做呈现，不计算进度、不判断成败。
 /// 布局 320x400：把手(16,12,104,32) / 场景(16,52,288,236) / 操作区(16,300,288,88)。
-/// 场景为像素风垂钓池塘：左侧带岸边的池塘、右侧坐小板凳的主人公与工具。
-/// 抛竿：待机按住蓄力（力度条 + 半透明落点预览），松开抛竿，浮标沿抛物线飞向左侧池塘，力度越大落点越远。
-/// 遛鱼时场景中央覆盖星露谷式升降条仪表（FightGaugeView）。
+/// 场景由「无人物背景 + 动效层（人物精灵动作/水面/粒子）+ 鱼线/浮标/力度条/遛鱼仪表」组成。
+/// 抛竿：待机按住蓄力（力度条 + 半透明落点预览），松开抛竿，浮标沿抛物线飞向左侧池塘，力度越大越远。
 /// </summary>
 public partial class MainWindow : Control
 {
@@ -56,6 +55,7 @@ public partial class MainWindow : Control
     private Line2D? _line;
     private CastPowerBar? _powerBar;
     private FightGaugeView? _gauge;
+    private PondEffectsView? _effects;
 
     private float _animTime;
     private Color _lastStatusColor;
@@ -89,7 +89,7 @@ public partial class MainWindow : Control
     private void UpdateView(float delta)
     {
         if (_desktop == null || _gameplay == null || _statusLabel == null || _bobber == null || _ghostBobber == null
-            || _line == null || _powerBar == null || _gauge == null)
+            || _line == null || _powerBar == null || _gauge == null || _effects == null)
             return;
 
         if (_gameplay.Session == null)
@@ -98,20 +98,24 @@ public partial class MainWindow : Control
         FishingSession s = _gameplay.Session;
         _animTime += delta;
 
-        Vector2 rodTip = SceneRect.Position + RodTipLocal;
-        float laneY = SceneRect.Position.Y + BobberLaneYLocal;
-
         // 浮标与连线默认隐藏，具体阶段按需显示
         _bobber.Visible = false;
         _ghostBobber.Visible = false;
         _line.Visible = false;
         _powerBar.Visible = false;
 
+        // 落点（场景局部坐标）
+        Vector2 anchorLocal = new(CastXLocal((float)s.CastDistanceT), BobberLaneYLocal);
+
+        // 动效层先推进（人物偏移会在本帧生效）
+        _effects.Sync(delta, s, anchorLocal);
+
+        Vector2 anchor = SceneRect.Position + anchorLocal;
+        Vector2 rodTip = SceneRect.Position + RodTipLocal + (Vector2)_effects.CurrentFisherOffset;
+        Vector2 restPos = BobberRestPosition(anchor);
+
         bool fighting = s.Phase == FishingPhase.Fighting;
         _gauge.Visible = fighting;
-
-        Vector2 anchor = new(CastX((float)s.CastDistanceT), laneY);
-        Vector2 restPos = BobberRestPosition(anchor);
 
         if (fighting)
         {
@@ -135,9 +139,9 @@ public partial class MainWindow : Control
                 float power = (float)s.ChargePower;
                 _powerBar.Visible = true;
                 _powerBar.SetPower(power);
-                Vector2 ghostAnchor = new(CastX((float)s.DistanceTFor(power)), laneY);
+                Vector2 ghostAnchor = new(CastXLocal((float)s.DistanceTFor(power)), BobberLaneYLocal);
                 _ghostBobber.Visible = true;
-                _ghostBobber.Position = BobberRestPosition(ghostAnchor);
+                _ghostBobber.Position = BobberRestPosition(SceneRect.Position + ghostAnchor);
                 SetStatus("松开抛竿！力气越大抛得越远", TextCharge);
                 break;
             }
@@ -176,9 +180,9 @@ public partial class MainWindow : Control
         }
     }
 
-    private float CastX(float distanceT)
+    private static float CastXLocal(float distanceT)
     {
-        return SceneRect.Position.X + Mathf.Lerp(CastNearXLocal, CastFarXLocal, Mathf.Clamp(distanceT, 0f, 1f));
+        return Mathf.Lerp(CastNearXLocal, CastFarXLocal, Mathf.Clamp(distanceT, 0f, 1f));
     }
 
     private static Vector2 BobberRestPosition(Vector2 anchor)
@@ -212,17 +216,27 @@ public partial class MainWindow : Control
         handle.AddChild(handleLabel);
         handleLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
+        // 无人物背景（人物+鱼竿由动效层以精灵方式叠加，实现动作）
         var scene = new TextureRect
         {
             Name = "Scene",
             Position = SceneRect.Position,
             Size = SceneRect.Size,
-            Texture = GD.Load<Texture2D>("res://assets/art/pond_scene.png"),
+            Texture = GD.Load<Texture2D>("res://assets/art/pond_scene_bg.png"),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = MouseFilterEnum.Stop,
         };
         AddChild(scene);
+
+        _effects = new PondEffectsView
+        {
+            Name = "PondEffects",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(_effects);
 
         _line = new Line2D
         {
