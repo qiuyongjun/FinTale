@@ -20,8 +20,12 @@ internal static class NativeWindow
     private const long WS_EX_TOOLWINDOW = 0x00000080L;
     private const long WS_EX_APPWINDOW = 0x00040000L;
 
+    private const uint WM_SETTINGCHANGE = 0x001A;
     private const uint WM_DISPLAYCHANGE = 0x007E;
     private const uint WM_DPICHANGED = 0x02E0;
+
+    private const int SPI_SETWORKAREA = 0x002F;
+    private const int SM_SWAPBUTTON = 23;
 
     private const int RGN_OR = 2;
     private const int SW_HIDE = 0;
@@ -34,6 +38,7 @@ internal static class NativeWindow
     private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
     private const uint SPI_GETWORKAREA = 0x0030;
     private const int VK_LBUTTON = 0x01;
+    private const int VK_RBUTTON = 0x02;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -67,7 +72,7 @@ internal static class NativeWindow
     private static WndProcDelegate? _wndProcDelegate;
     private static IntPtr _oldWndProc;
     private static IntPtr _hookedHwnd;
-    private static Action? _onDisplayChanged;
+    private static Action? _onEnvironmentChanged;
 
     /// <summary>
     /// 让主窗口脱离任务栏与 Alt+Tab（WS_EX_TOOLWINDOW）。
@@ -82,13 +87,13 @@ internal static class NativeWindow
         return ex;
     }
 
-    /// <summary>子类化窗口过程：只监听显示器/DPI 变化（回调只应置标志，实际处理留给主线程轮询）。</summary>
-    public static void InstallHook(IntPtr hwnd, Action onDisplayChanged)
+    /// <summary>子类化窗口过程：监听显示器/DPI/工作区变化（回调只应置标志，实际处理留给主线程轮询）。</summary>
+    public static void InstallHook(IntPtr hwnd, Action onEnvironmentChanged)
     {
         if (_hookedHwnd == hwnd)
             return;
 
-        _onDisplayChanged = onDisplayChanged;
+        _onEnvironmentChanged = onEnvironmentChanged;
         _wndProcDelegate = HookedWndProc;
 
         IntPtr newProc = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate);
@@ -98,8 +103,9 @@ internal static class NativeWindow
 
     private static IntPtr HookedWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
-        if (msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED)
-            _onDisplayChanged?.Invoke();
+        // WM_SETTINGCHANGE + SPI_SETWORKAREA：任务栏移动/改大小/切换自动隐藏导致工作区变化时会广播
+        if (msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED || (msg == WM_SETTINGCHANGE && wParam.ToInt64() == SPI_SETWORKAREA))
+            _onEnvironmentChanged?.Invoke();
 
         return CallWindowProcW(_oldWndProc, hWnd, msg, wParam, lParam);
     }
@@ -142,7 +148,16 @@ internal static class NativeWindow
 
     public static bool IsWindowVisibleNative(IntPtr hwnd) => IsWindowVisible(hwnd);
 
-    public static bool IsLeftButtonDown() => (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    /// <summary>
+    /// 系统“主按钮”是否按下：默认是物理左键，交换主次键后主按钮是物理右键（SM_SWAPBUTTON 非零）。
+    /// Godot 的 MouseButton.Left 对应系统主按钮，这里必须同一语义，否则交换主次键后按下能开始拖动、
+    /// 轮询却读到未按下而立即结束。
+    /// </summary>
+    public static bool IsPrimaryButtonDown()
+    {
+        int vk = GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON;
+        return (GetAsyncKeyState(vk) & 0x8000) != 0;
+    }
 
     public static Vector2I GetCursorPosition()
     {
@@ -169,10 +184,18 @@ internal static class NativeWindow
         SetWindowPos(hwnd, IntPtr.Zero, topLeft.X, topLeft.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    /// <summary>窗口最近显示器的工作区（不含任务栏），物理像素。</summary>
-    public static Rect2I GetWorkAreaForWindow(IntPtr hwnd)
+    /// <summary>
+    /// 窗口矩形中心所在（或最近）显示器的工作区（不含任务栏），物理像素。
+    /// 按目标矩形选屏而不是按当前窗口选屏，拖动时才能跨到另一块显示器；原屏被移除时也能落到最近的屏。
+    /// </summary>
+    public static Rect2I GetWorkAreaForRect(Rect2I windowRect)
     {
-        IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        var center = new POINT
+        {
+            X = windowRect.Position.X + windowRect.Size.X / 2,
+            Y = windowRect.Position.Y + windowRect.Size.Y / 2,
+        };
+        IntPtr monitor = MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
         var info = new MONITORINFO { CbSize = Marshal.SizeOf<MONITORINFO>() };
         if (monitor != IntPtr.Zero && GetMonitorInfoW(monitor, ref info))
             return ToRect(info.RcWork);
@@ -253,7 +276,10 @@ internal static class NativeWindow
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 
     [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+    private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
 
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]

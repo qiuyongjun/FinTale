@@ -54,7 +54,7 @@ public partial class DesktopWindow : Node
         }
 
         long ex = NativeWindow.ApplyOverlayStyles(_hwnd);
-        NativeWindow.InstallHook(_hwnd, OnNativeDisplayChanged);
+        NativeWindow.InstallHook(_hwnd, OnNativeEnvironmentChanged);
         _nativeReady = true;
 
         PlaceAtDefaultCorner();
@@ -74,13 +74,14 @@ public partial class DesktopWindow : Node
             RefreshClientScale();
             ApplyRegionToNative();
             MoveClamped(NativeWindow.GetWindowRectangle(_hwnd).Position);
-            GD.Print($"[Desktop] 显示器变化，重新夹取窗口 rect={NativeWindow.GetWindowRectangle(_hwnd)}");
+            GD.Print($"[Desktop] 显示环境变化（显示器/DPI/工作区），重新夹取窗口 rect={NativeWindow.GetWindowRectangle(_hwnd)}");
         }
 
         if (_dragging)
         {
-            // 用原生按键状态而不是 Godot 输入状态：拖出窗口外松开鼠标时 Godot 可能收不到抬起事件
-            if (!NativeWindow.IsLeftButtonDown())
+            // 用原生主按钮状态而不是 Godot 输入状态：拖出窗口外松开时 Godot 可能收不到抬起事件；
+            // 主按钮已按 SM_SWAPBUTTON 适配交换主次键
+            if (!NativeWindow.IsPrimaryButtonDown())
             {
                 _dragging = false;
                 GD.Print($"[Desktop] 拖动结束 rect={NativeWindow.GetWindowRectangle(_hwnd)}");
@@ -149,7 +150,7 @@ public partial class DesktopWindow : Node
             NativeWindow.ApplyOverlayStyles(_hwnd);
     }
 
-    private void OnNativeDisplayChanged()
+    private void OnNativeEnvironmentChanged()
     {
         _clampPending = true;
     }
@@ -201,7 +202,9 @@ public partial class DesktopWindow : Node
     private void MoveClamped(Vector2I desiredTopLeft)
     {
         Rect2I rect = NativeWindow.GetWindowRectangle(_hwnd);
-        Rect2I work = NativeWindow.GetWorkAreaForWindow(_hwnd);
+        var target = new Rect2I(desiredTopLeft, rect.Size);
+        // 按目标矩形中心所在显示器夹取：中心越过屏幕边界后即可拖到另一块显示器
+        Rect2I work = NativeWindow.GetWorkAreaForRect(target);
         Vector2I clamped = NativeWindow.ClampToWorkArea(work, rect.Size, desiredTopLeft);
         if (clamped != rect.Position)
             NativeWindow.MoveWindow(_hwnd, clamped);

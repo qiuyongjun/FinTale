@@ -36,8 +36,16 @@
    `NativeWindow.ApplyOverlayStyles` 追加 `WS_EX_TOOLWINDOW` 并去掉 `WS_EX_APPWINDOW`。
    注意：Godot 每次 `window_set_flag`（如置顶开关、NoFocus 切换）都会整体重写 `GWL_EXSTYLE`，
    之后必须调用 `DesktopWindow.ReapplyOverlayStyles()`。
-4. **拖动与夹取全走原生物理像素**：`GetCursorPos / GetWindowRect / SetWindowPos / MonitorFromWindow / GetMonitorInfoW`，
-   避免 Godot 逻辑坐标与 Win32 物理像素在高 DPI 下混用；拖动松开判定用 `GetAsyncKeyState`（鼠标拖到窗口外松开也能正确结束）。
+4. **拖动、夹取与环境变化响应全走原生**
+   - 几何用 `GetCursorPos / GetWindowRect / SetWindowPos / GetMonitorInfoW` 物理像素，避免 Godot 逻辑坐标与 Win32 混用。
+   - 松开判定用 `GetAsyncKeyState`（鼠标拖到窗口外松开也能正确结束）；按键按“系统主按钮”语义取：
+     `GetSystemMetrics(SM_SWAPBUTTON)` 非零时读 `VK_RBUTTON`，否则 `VK_LBUTTON`——与 Godot `MouseButton.Left`
+     （系统主按钮）保持一致，交换主次键后拖动不再立即结束。
+   - 夹取按**目标矩形中心**用 `MonitorFromPoint` 选显示器工作区（而不是按当前窗口/当前屏），拖动时窗口中心越过屏幕
+     边界即可进入另一块显示器，并在该屏工作区内夹取。
+   - `WndProc` 子类监听 `WM_DISPLAYCHANGE`、`WM_DPICHANGED` 与 `WM_SETTINGCHANGE`（`wParam == SPI_SETWORKAREA`，
+     任务栏移动/改大小/切换自动隐藏引起工作区变化时会广播）：回调只置 `_clampPending`，主线程下一帧重建轮廓并重新
+     夹取到目标中心所在屏幕的工作区。
 5. **托盘**：Godot 4.8 `StatusIndicator` + `PopupMenu`（`Menu` 为相对 NodePath，在节点入树时解析，需先设置再 `AddChild`）。
    图标为 32x32 SVG（源码核实托盘 HICON 用 `LR_DEFAULTSIZE` 加载，32px 为系统默认图标尺寸）。
    **显隐不通过 `Window.Visible`**：源码 `Window::set_visible` 对根窗口直接 `ERR_FAIL_NULL_MSG(get_parent(), "Can't change visibility of main window.")`，
@@ -64,11 +72,23 @@
   - 可交互确认（命中本窗口 `Engine` 类）：钓场中心、把手中心、操作区中心、钓场圆角内侧像素。
 - 截图确认：套用窗口区域后渲染无裁剪变化（三块圆角区域完整，透明处透出下方窗口/壁纸）。
 
+### 2026-12-21 第 3 轮（评审 P2 修复：跨屏拖动 / 主次键交换 / 工作区变化）
+
+- Git 基线：`13f7450`（修复前状态，便于 diff 与回退）。
+- `dotnet build`：0 警告 0 错误；无头运行 exit 0。
+- 跨屏夹取自测（双屏：主屏 (0,0) 1920x1080、副屏 (-1920,-504) 1920x1080；临时钩子，已移除）：
+  - 初始 (1576,608) → 移到副屏 (-1820,-404)：保持 (-1820,-404)（修复前会被夹回主屏）；
+  - 副屏越界目标 (-5000,-900)：夹到副屏工作区左上 (-1920,-504)；
+  - 回主屏 (100,100)：落在 (100,100)。
+- 工作区变化响应：对运行中的窗口用 `SendMessageTimeoutW(hwnd, WM_SETTINGCHANGE, SPI_SETWORKAREA, 0)`（Explorer 广播
+  同款调用）投递后，日志出现 `[Desktop] 显示环境变化（显示器/DPI/工作区），重新夹取窗口 rect=(1576, 608), (320, 400)`。
+- 主次键交换为逻辑修正（`SM_SWAPBUTTON` → `VK_LBUTTON/VK_RBUTTON`），未自动改动系统设置，需人工验收表第 14 项确认。
+
 ## 待实机确认（T1 验收关注点）
 
 - 透明空白处点击穿透是否落到下方窗口（已用 `WindowFromPoint` 验证系统命中路由，需实机点击复核）。
 - 托盘菜单「显示 / 隐藏浮窗」恢复后窗口不抢焦点、位置保留。
 - 点击游戏后原工作软件是否继续接收键盘输入（第 1 轮验收已通过，回归时复核）。
 - 高 DPI 下命中区域与画面是否对齐（日志打印 `client / logical / scale`；150% 缩放预期 `client=(480,600)`、`scale=(1.5,1.5)`）。
-- 多显示器跨屏拖动、显示器变化后的重新夹取。
+- 跨屏拖动（验收表第 12 项，本机双屏）、交换主次键后拖动（第 14 项）、任务栏自动隐藏切换后的避让（第 15 项）。
 - 锁屏/休眠恢复后窗口可见性与输入是否正常（T5 再做完整的系统中断冻结处理）。
