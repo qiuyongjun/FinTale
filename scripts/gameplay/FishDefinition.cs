@@ -20,41 +20,41 @@ public partial class FishDefinition : Resource
     [Export] public double BiteWindowSeconds { get; set; }
     [Export] public double ResultDisplaySeconds { get; set; }
 
-    [ExportGroup("遛鱼-初始")]
+    [ExportGroup("遛鱼-升降条")]
     [Export] public double FightInitialProgress { get; set; }
-    [Export] public double FightInitialTension { get; set; }
-    [Export] public double HookProtectionSeconds { get; set; }
-
-    [ExportGroup("遛鱼-张力")]
-    [Export] public double ReelTensionGain { get; set; }
-    [Export] public double ReleaseTensionDecay { get; set; }
-    [Export] public double PullTensionGainHolding { get; set; }
-    [Export] public double PullTensionGainReleasing { get; set; }
-    [Export] public double DangerThreshold { get; set; }
-    [Export] public double DangerGraceSeconds { get; set; }
-    [Export] public double SlackThreshold { get; set; }
-    [Export] public double SlackProgressLossPerSecond { get; set; }
-    [Export] public double SlackLimitSeconds { get; set; }
-
-    [ExportGroup("遛鱼-进度")]
+    [Export] public double FightInitialBar { get; set; }
+    [Export] public double FightInitialFish { get; set; }
+    [Export] public double BarHalfHeight { get; set; }
+    [Export] public double FishHalfHeight { get; set; }
+    [Export] public double BarRiseSpeed { get; set; }
+    [Export] public double BarFallSpeed { get; set; }
     [Export] public double ProgressGainPerSecond { get; set; }
-    [Export] public double ProgressGainPullSlowdown { get; set; }
+    [Export] public double ProgressDecayPerSecond { get; set; }
 
-    [ExportGroup("鱼行为")]
-    [Export] public double CalmPull { get; set; }
-    [Export] public double PullStrength { get; set; }
+    [ExportGroup("鱼行为-平稳游动")]
+    [Export] public double FishMargin { get; set; }
+    [Export] public double CalmSpeedMin { get; set; }
+    [Export] public double CalmSpeedMax { get; set; }
+    [Export] public double CalmPauseMin { get; set; }
+    [Export] public double CalmPauseMax { get; set; }
+    [Export] public double CalmMoveMin { get; set; }
+    [Export] public double CalmMoveMax { get; set; }
+
+    [ExportGroup("鱼行为-周期拉扯")]
     [Export] public double PullIntervalMin { get; set; }
     [Export] public double PullIntervalMax { get; set; }
-    [Export] public double PullDurationMin { get; set; }
-    [Export] public double PullDurationMax { get; set; }
-    [Export] public double DashStrength { get; set; }
+    [Export] public double PullBurstAmplitude { get; set; }
+    [Export] public double PullBurstStepSeconds { get; set; }
+    [Export] public int PullBurstStepsMin { get; set; }
+    [Export] public int PullBurstStepsMax { get; set; }
+
+    [ExportGroup("鱼行为-冲刺")]
+    [Export] public double DashTelegraphSeconds { get; set; }
     [Export] public double DashFirstDelayMin { get; set; }
     [Export] public double DashFirstDelayMax { get; set; }
     [Export] public double DashIntervalMin { get; set; }
     [Export] public double DashIntervalMax { get; set; }
-    [Export] public double DashDurationMin { get; set; }
-    [Export] public double DashDurationMax { get; set; }
-    [Export] public double DashTelegraphSeconds { get; set; }
+    [Export] public double DashSpeed { get; set; }
     [Export] public int MaxDashes { get; set; }
 
     [ExportGroup("通用")]
@@ -62,7 +62,8 @@ public partial class FishDefinition : Resource
 
     public FishConfig ToConfig()
     {
-        if (string.IsNullOrEmpty(DisplayName) || WaitMaxSeconds <= 0 || BiteWindowSeconds <= 0 || ProgressGainPerSecond <= 0 || MaxStepSeconds <= 0)
+        if (string.IsNullOrEmpty(DisplayName) || WaitMaxSeconds <= 0 || BiteWindowSeconds <= 0
+            || ProgressGainPerSecond <= 0 || ProgressDecayPerSecond <= 0 || BarHalfHeight <= 0 || MaxStepSeconds <= 0)
             throw new System.InvalidOperationException($"FishDefinition 配置不完整（{ResourcePath}）：请检查 Id/DisplayName 与各数值字段是否已填写");
 
         return new FishConfig
@@ -74,33 +75,33 @@ public partial class FishDefinition : Resource
             BiteWindowSeconds = BiteWindowSeconds,
             ResultDisplaySeconds = ResultDisplaySeconds,
             FightInitialProgress = FightInitialProgress,
-            FightInitialTension = FightInitialTension,
-            HookProtectionSeconds = HookProtectionSeconds,
-            ReelTensionGain = ReelTensionGain,
-            ReleaseTensionDecay = ReleaseTensionDecay,
-            PullTensionGainHolding = PullTensionGainHolding,
-            PullTensionGainReleasing = PullTensionGainReleasing,
-            DangerThreshold = DangerThreshold,
-            DangerGraceSeconds = DangerGraceSeconds,
-            SlackThreshold = SlackThreshold,
-            SlackProgressLossPerSecond = SlackProgressLossPerSecond,
-            SlackLimitSeconds = SlackLimitSeconds,
+            FightInitialBar = FightInitialBar,
+            FightInitialFish = FightInitialFish,
+            BarHalfHeight = BarHalfHeight,
+            FishHalfHeight = FishHalfHeight,
+            BarRiseSpeed = BarRiseSpeed,
+            BarFallSpeed = BarFallSpeed,
             ProgressGainPerSecond = ProgressGainPerSecond,
-            ProgressGainPullSlowdown = ProgressGainPullSlowdown,
-            CalmPull = CalmPull,
-            PullStrength = PullStrength,
+            ProgressDecayPerSecond = ProgressDecayPerSecond,
+            FishMargin = FishMargin,
+            CalmSpeedMin = CalmSpeedMin,
+            CalmSpeedMax = CalmSpeedMax,
+            CalmPauseMin = CalmPauseMin,
+            CalmPauseMax = CalmPauseMax,
+            CalmMoveMin = CalmMoveMin,
+            CalmMoveMax = CalmMoveMax,
             PullIntervalMin = PullIntervalMin,
             PullIntervalMax = PullIntervalMax,
-            PullDurationMin = PullDurationMin,
-            PullDurationMax = PullDurationMax,
-            DashStrength = DashStrength,
+            PullBurstAmplitude = PullBurstAmplitude,
+            PullBurstStepSeconds = PullBurstStepSeconds,
+            PullBurstStepsMin = PullBurstStepsMin,
+            PullBurstStepsMax = PullBurstStepsMax,
+            DashTelegraphSeconds = DashTelegraphSeconds,
             DashFirstDelayMin = DashFirstDelayMin,
             DashFirstDelayMax = DashFirstDelayMax,
             DashIntervalMin = DashIntervalMin,
             DashIntervalMax = DashIntervalMax,
-            DashDurationMin = DashDurationMin,
-            DashDurationMax = DashDurationMax,
-            DashTelegraphSeconds = DashTelegraphSeconds,
+            DashSpeed = DashSpeed,
             MaxDashes = MaxDashes,
             MaxStepSeconds = MaxStepSeconds,
         };

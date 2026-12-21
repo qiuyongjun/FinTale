@@ -37,7 +37,7 @@ dotnet build D:\QYJ\MyProject\FinTale\FinTale.csproj
 dotnet run --project D:\QYJ\MyProject\FinTale\tests\FinTale.Tests.csproj
 ```
 
-覆盖：状态流转不卡死、漏鱼/断线/脱钩失败路径、成功优先、暂停冻结、大间隔保护、默认参数时序范围、随机种子可复现。
+覆盖：状态流转不卡死、漏鱼/脱钩失败路径、升降条物理与边界、重叠判定与进度增减规则、冲刺预警先于冲刺、大间隔保护、默认参数时序范围、随机种子可复现。
 
 ## 冒烟（可选）
 
@@ -80,15 +80,15 @@ scripts/
   desktop/DesktopWindow.cs         浮窗桌面行为：标志、窗口轮廓、拖动、夹取、环境变化响应
   desktop/TrayController.cs        系统托盘（显示/隐藏、暂停/继续、退出）
   fishing/FishConfig.cs            鱼种参数（纯数据，默认值即首版调参）
-  fishing/FishBehavior.cs          鱼行为时间线（平稳/周期拉扯/带预警冲刺，种子可复现）
-  fishing/FishingSession.cs        纯 C# 钓鱼状态机（阶段/张力/进度/暂停/成败）
+  fishing/FishBehavior.cs          鱼运动时间线（平稳游动/周期拉扯/带预警冲刺，种子可复现）
+  fishing/FishingSession.cs        纯 C# 钓鱼状态机（阶段/升降条/进度/成败）
   gameplay/FishDefinition.cs       鱼种配置 Resource（data/*.tres）→ FishConfig
-  gameplay/FishingGameplay.cs      玩法驱动：输入轮询、暂停/暂挂规则、状态机推进
+  gameplay/FishingGameplay.cs      玩法驱动：输入轮询、状态机推进
   ui/MainWindow.cs                 画面呈现与输入入口（只读 Session 状态渲染）
-  ui/FightHudView.cs               战斗仪表：张力分区条 + 捕获进度条
+  ui/FightGaugeView.cs             遛鱼仪表：进度条 + 星露谷式升降条（接鱼条/鱼标记/冲刺预警）
   progression/ persistence/        T3 业务模块（暂空）
 data/fish_crucian.tres             首版鱼种：鲫鱼（全部数值）
-assets/placeholder/                占位图（icon / pond / bobber，SVG）
+assets/placeholder/                占位图（icon / pond / bobber / fish_marker，SVG）
 tests/Program.cs + .csproj         钓鱼核心自动测试（含 .gdignore，Godot 不扫描）
 docs/run.md                        本文件
 docs/acceptance-t1.md              T1 人工验收表（已通过）
@@ -101,13 +101,13 @@ docs/known-issues.md               已知问题、技术决定与验证记录
 | 区域 | 矩形 (x, y, w, h) | 行为 |
 | --- | --- | --- |
 | 拖动把手 | 32, 12, 104, 32（圆角 14） | 主按钮按住拖动浮窗；只拖动，不触发游戏操作 |
-| 暂停键 | 232, 12, 56, 32（圆角 14） | 点击切换 暂停/继续（与托盘“暂停 / 继续游戏”等效） |
-| 钓场 | 32, 56, 256, 228（圆角 14） | 游戏操作区之一：点击抛竿/抬杆/继续；遛鱼时此处也计入有效区域 |
-| 操作区 | 32, 300, 256, 84（圆角 16） | 游戏操作区之一：显示状态文字，或遛鱼时的张力条/进度条/操作提示 |
+| 钓场 | 32, 56, 256, 228（圆角 14） | 游戏操作区之一：点击抛竿/抬杆；遛鱼时中央覆盖星露谷式升降条仪表 |
+| 操作区 | 32, 300, 256, 84（圆角 16） | 游戏操作区之一：状态文字、失败原因、遛鱼提示 |
 | 其余空白 | — | 不在窗口轮廓内：不显示、不接收输入，点击由系统直接落到下方窗口 |
 
-- 窗口轮廓 = 四块圆角矩形的并集（`SetWindowRgn`），同时决定可点击范围与绘制裁切范围；
+- 窗口轮廓 = 三块圆角矩形的并集（`SetWindowRgn`），同时决定可点击范围与绘制裁切范围；
   任何可见元素必须放在轮廓内，或并入轮廓（并入部分将不再穿透）。
 - 全部操作只用鼠标主按钮（交换主次键后为系统主按钮）：待机点击 = 抛竿；鱼讯期间点击 = 抬杆；
-  遛鱼时按住 = 收线（张力/进度上升），松开 = 卸力（张力回落）；遛鱼中鼠标离开窗口轮廓自动暂挂，
-  回到游戏操作区点击一次 = 继续（该次点击不产生收线，需松开后再按住才收线）。
+  遛鱼（星露谷式升降条）：按住 = 绿色接鱼条上浮，松开 = 下沉；接鱼条与鱼标记重叠时进度上升、否则下降，
+  进度满成功、耗尽脱钩；冲刺前约 0.7s 有“!”与文字预警。
+- 没有暂停/暂挂（2026-12-21 用户拍板取消）：人离开后鱼跑了就跑了，回来重新抛竿即可。

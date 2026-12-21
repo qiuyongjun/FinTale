@@ -6,12 +6,11 @@ using Godot;
 namespace FinTale.Gameplay;
 
 /// <summary>
-/// 玩法驱动：加载鱼种配置、持有 FishingSession、把鼠标输入与桌面状态翻译成状态机调用。
+/// 玩法驱动：加载鱼种配置、持有 FishingSession、把鼠标输入翻译成状态机调用。
 /// 只负责输入/时间/配置的连接；画面由 MainWindow 读取 Session 状态渲染，这里不碰任何节点显示。
 /// 输入语义：
-/// - 游戏操作区（钓场 ∪ 操作区）内的主按钮“按下沿”：待机→抛竿、鱼讯→抬竿、暂挂/暂停→继续；
-/// - 遛鱼中：按住 = 收线，松开 = 卸力；鼠标离开窗口轮廓（整个有效游戏区域）自动暂挂；
-/// - 继续所需的那次点击只恢复，不产生收线（必须先松开再按才收线）。
+/// - 游戏操作区（钓场 ∪ 操作区）内的主按钮“按下沿”：待机→抛竿、鱼讯→抬竿；
+/// - 遛鱼中：按住 = 接鱼条上浮，松开 = 下沉（不看鼠标位置、不因失焦/离开而暂停——离开后鱼跑了就重新抛竿）。
 /// </summary>
 public partial class FishingGameplay : Node
 {
@@ -21,7 +20,6 @@ public partial class FishingGameplay : Node
     private DesktopWindow? _desktop;
     private FishingSession? _session;
     private bool _prevPrimaryDown;
-    private bool _suppressReelUntilRelease;
     private FishingPhase _lastLoggedPhase = FishingPhase.Idle;
     private FailureReason _lastLoggedFailure = FailureReason.None;
 
@@ -58,11 +56,11 @@ public partial class FishingGameplay : Node
         int seed = int.TryParse(System.Environment.GetEnvironmentVariable("FINTALE_SEED"), out int envSeed) ? envSeed : Random.Shared.Next();
 
         _session = new FishingSession(config, seed);
-        GD.Print($"[Game] 鱼种={config.DisplayName} seed={seed} 等待={config.WaitMinSeconds:0.#}~{config.WaitMaxSeconds:0.#}s 鱼讯窗口={config.BiteWindowSeconds:0.#}s 进度增速={config.ProgressGainPerSecond:0.###}/s 危险区≥{config.DangerThreshold:0.##} 容忍={config.DangerGraceSeconds:0.#}s 低张力<{config.SlackThreshold:0.##}");
+        GD.Print($"[Game] 鱼种={config.DisplayName} seed={seed} 等待={config.WaitMinSeconds:0.#}~{config.WaitMaxSeconds:0.#}s 鱼讯窗口={config.BiteWindowSeconds:0.#}s 进度+{config.ProgressGainPerSecond:0.###}/-{config.ProgressDecayPerSecond:0.###}每秒 接鱼条={config.BarHalfHeight * 2:0.##}量程 上浮/下沉={config.BarRiseSpeed:0.##}/{config.BarFallSpeed:0.##} 冲刺预警={config.DashTelegraphSeconds:0.##}s");
         return true;
     }
 
-    /// <summary>每帧由 MainWindow 调用：先处理输入/暂停，再推进状态机（时间单位为秒）。</summary>
+    /// <summary>每帧由 MainWindow 调用：读取主按钮状态并推进状态机（时间单位为秒）。</summary>
     public void Tick(double deltaSeconds)
     {
         if (_session == null || _desktop == null)
@@ -71,71 +69,25 @@ public partial class FishingGameplay : Node
         bool down = _desktop.IsPrimaryButtonDown();
         bool pressedEdge = down && !_prevPrimaryDown;
         _prevPrimaryDown = down;
-        if (!down)
-            _suppressReelUntilRelease = false;
 
         bool cursorInGameArea = _desktop.TryGetCursorLogical(out Vector2 logical) && IsInGameArea(logical);
 
-        if (_session.IsPaused)
+        switch (_session.Phase)
         {
-            // 暂挂/暂停中：在游戏操作区点击一次只负责恢复
-            if (pressedEdge && cursorInGameArea)
-                ResumeSession();
-        }
-        else
-        {
-            switch (_session.Phase)
-            {
-                case FishingPhase.Idle:
-                    if (pressedEdge && cursorInGameArea && _session.Cast())
-                        GD.Print("[Game] 抛竿，等待鱼讯");
-                    break;
-                case FishingPhase.Bite:
-                    if (pressedEdge && cursorInGameArea && _session.Hook())
-                        GD.Print("[Game] 抬竿成功，进入遛鱼");
-                    break;
-                case FishingPhase.Fighting:
-                    if (!_desktop.IsShown || !_desktop.IsCursorInsideRegions())
-                    {
-                        _session.Pause(PauseReason.LeftArea);
-                        _suppressReelUntilRelease = true;
-                        GD.Print("[Game] 自动暂挂（鼠标离开游戏区域或窗口已隐藏）");
-                        return;
-                    }
-                    break;
-            }
+            case FishingPhase.Idle:
+                if (pressedEdge && cursorInGameArea && _session.Cast())
+                    GD.Print("[Game] 抛竿，等待鱼讯");
+                break;
+            case FishingPhase.Bite:
+                if (pressedEdge && cursorInGameArea && _session.Hook())
+                    GD.Print("[Game] 抬竿成功，进入遛鱼");
+                break;
         }
 
-        bool reelHeld = _session.Phase == FishingPhase.Fighting && !_session.IsPaused && down && !_suppressReelUntilRelease;
+        // 遛鱼：按住 = 接鱼条上浮，松开 = 下沉；抬竿那一下按住可直接延续
+        bool reelHeld = _session.Phase == FishingPhase.Fighting && down;
         _session.Advance(deltaSeconds, reelHeld);
         LogPhaseChanges();
-    }
-
-    /// <summary>暂停按钮 / 托盘入口：在暂停与继续之间切换。返回切换后是否处于暂停。</summary>
-    public bool TogglePause()
-    {
-        if (_session == null)
-            return false;
-
-        if (_session.IsPaused)
-        {
-            ResumeSession();
-        }
-        else
-        {
-            _session.Pause(PauseReason.Manual);
-            _suppressReelUntilRelease = true;
-            GD.Print($"[Game] 手动暂停（阶段={_session.PhaseBeforePause}）");
-        }
-        return _session.IsPaused;
-    }
-
-    private void ResumeSession()
-    {
-        _session!.Resume();
-        // 恢复的那一下按压不产生收线：必须先松开，再按住才收线
-        _suppressReelUntilRelease = true;
-        GD.Print($"[Game] 继续（阶段={_session.Phase}）");
     }
 
     private bool IsInGameArea(Vector2 logicalPoint)

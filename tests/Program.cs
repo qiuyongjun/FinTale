@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using FinTale.Fishing;
 
@@ -7,8 +8,9 @@ namespace FinTale.Tests;
 /// <summary>
 /// T2 钓鱼核心的自动化验证（控制台运行器，无外部依赖）：
 ///   dotnet run --project tests/FinTale.Tests.csproj
-/// 覆盖：状态流转不卡死、漏鱼/断线/脱钩失败路径、成功优先、暂停冻结、大间隔保护、
-/// 默认参数时序范围（等待 60–180s、鱼讯 6–8s、遛鱼 10–20s）、随机种子可复现。
+/// 遛鱼为星露谷式升降条（按住上浮/松开下沉，接鱼条与鱼重叠时进度上升、否则下降；无暂停/暂挂）。
+/// 覆盖：状态流转不卡死、漏鱼/脱钩失败路径、升降条物理与边界、重叠判定与进度增减规则、
+/// 冲刺预警先于冲刺、大间隔保护、默认参数时序范围（等待 60–180s、鱼讯 6–8s、遛鱼 10–20s）、随机种子可复现。
 /// </summary>
 internal static class Program
 {
@@ -22,12 +24,10 @@ internal static class Program
 
         Run("完整流程：抛竿→等待→鱼讯→抬竿→遛鱼→成功→回待机", FullSuccessFlow);
         Run("漏鱼：鱼讯超时→失败(MissedBite)→自动回待机且可再次抛竿", MissedBite);
-        Run("断线：一直按住→保护期后危险张力约1s→LineBroke", LineBroke);
-        Run("松开卸力：张力回落且不涨进度", ReleaseDecaysTension);
-        Run("低张力：进度耗尽→脱钩(HookOff)", SlackProgressExhaustion);
-        Run("低张力：持续过久→按配置脱钩(SlackLimit)", SlackLimitHookOff);
-        Run("完成捕获条件后直接判定成功（成功优先于同帧断线）", SuccessPriority);
-        Run("暂停冻结：等待/遛鱼不推进，恢复后继续原阶段", PauseFreezes);
+        Run("升降条物理：按住上浮、松开下沉、上下限夹取", BarPhysics);
+        Run("不操作一直松开→进度耗尽→脱钩(HookOff)", EscapeWhenIgnored);
+        Run("重叠才涨进度、离开就掉进度（静止鱼逐段验证）", OverlapProgressRule);
+        Run("冲刺前约 0.7s 有预警，冲刺结束/结算后不再报预警", TelegraphBeforeDash);
         Run("大时间间隔（休眠模拟）不直接推进玩法", LargeDeltaDropped);
         Run("默认参数：等待 60–180s、鱼讯 6–8s、遛鱼目标 10–20s（多种子）", DefaultTiming);
         Run("同一种子可复现、不同种子过程不同", SeedDeterminism);
@@ -48,11 +48,14 @@ internal static class Program
 
         Assert(s.Hook(), "鱼讯期间抬竿应成功");
         Assert(s.Phase == FishingPhase.Fighting, "应进入遛鱼");
-        Assert(Math.Abs(s.Progress - 0.15) < 1e-9 && Math.Abs(s.Tension - 0.35) < 1e-9, "初始进度/张力应取配置值");
+        Assert(Math.Abs(s.BarCenter - 0.5) < 1e-9 && Math.Abs(s.FishPosition - 0.5) < 1e-9, "接鱼条与鱼应从配置初始位置开始");
+        Assert(Math.Abs(s.Progress - 0.25) < 1e-9, "初始进度应取配置值");
+        Assert(s.IsOverlap, "初始应在重叠状态（避免刚上钩就掉进度）");
 
-        double fight = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => s.Tension < 0.6 && !s.IsTelegraphing, 120);
-        Assert(s.Phase == FishingPhase.Result && s.IsSuccess, $"正常策略应成功，实际 Phase={s.Phase} Failure={s.Failure} t={fight:0.##}");
+        double fight = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => Track(s), 120);
+        Assert(s.Phase == FishingPhase.Result && s.IsSuccess, $"跟住鱼应成功，实际 Phase={s.Phase} Failure={s.Failure} t={fight:0.##}");
         Assert(s.Progress >= 1.0 - 1e-9, "成功后进度应为 1");
+        Assert(!s.IsTelegraphing && !s.IsDashing, "结算后不应再报告冲刺/预警");
 
         double resultTime = StepUntil(s, () => s.Phase == FishingPhase.Idle, () => false, 5);
         Assert(s.Phase == FishingPhase.Idle, "结算展示后应自动回待机");
@@ -73,132 +76,140 @@ internal static class Program
         Assert(s.Cast(), "失败后应能再次抛竿（状态不卡死）");
     }
 
-    private static void LineBroke()
+    private static void BarPhysics()
     {
-        var s = new FishingSession(FastConfig(), 99);
-        ReachBite(s);
-        Assert(s.Hook(), "抬竿应成功");
-
-        double t = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => true, 10);
-        Assert(s.Failure == FailureReason.LineBroke, $"一直按住应断线，实际 {s.Failure}");
-        Assert(t >= 1.2 - 1e-9, $"抬竿保护期内不应断线，实际 {t:0.###}s");
-        Assert(t <= 3.0, $"断线应发生在 2s 出头，实际 {t:0.##}s");
-    }
-
-    private static void ReleaseDecaysTension()
-    {
-        var s = new FishingSession(FastConfig(), 5);
-        ReachBite(s);
-        s.Hook();
-
-        for (int i = 0; i < 6; i++)
-            s.Advance(Step, true); // 0.3s 按住收线
-        double tensionAfterReel = s.Tension;
-        double progressAfterReel = s.Progress;
-        Assert(tensionAfterReel > 0.35 && progressAfterReel > 0.15, "按住应收线：张力与进度都应上升");
-
-        for (int i = 0; i < 6; i++)
-            s.Advance(Step, false); // 0.3s 松开卸力
-        Assert(s.Tension < tensionAfterReel - 0.05, $"松开应降张力：{tensionAfterReel:0.###} → {s.Tension:0.###}");
-        Assert(Math.Abs(s.Progress - progressAfterReel) < 1e-9, "松开且未进入低张力区时进度不应变化");
-        Assert(s.Phase == FishingPhase.Fighting, "应仍在遛鱼");
-    }
-
-    private static void SlackProgressExhaustion()
-    {
-        var s = new FishingSession(FastConfig(), 11);
-        ReachBite(s);
-        s.Hook();
-
-        double t = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => false, 20);
-        Assert(s.Failure == FailureReason.HookOff, $"一直松开应脱钩，实际 {s.Failure}");
-        Assert(s.Progress <= 1e-9, $"应由进度耗尽触发，进度={s.Progress:0.###}");
-        Assert(t >= 2.5 && t <= 4.0, $"进度耗尽约 3.1s，实际 {t:0.##}s");
-    }
-
-    private static void SlackLimitHookOff()
-    {
-        var cfg = new FishConfig
-        {
-            Id = "slack-test",
-            DisplayName = "测试鱼",
-            WaitMinSeconds = 0.5,
-            WaitMaxSeconds = 0.6,
-            BiteWindowSeconds = 1.0,
-            ResultDisplaySeconds = 0.3,
-            FightInitialProgress = 0.9,
-            CalmPull = 0,
-            PullIntervalMin = 9999,
-            PullIntervalMax = 9999,
-            DashFirstDelayMin = 9999,
-            DashFirstDelayMax = 9999,
-            MaxDashes = 0,
-        };
+        var cfg = FastConfig();
+        cfg.FightInitialProgress = 0.5;
+        cfg.ProgressGainPerSecond = 0.00001;
+        cfg.ProgressDecayPerSecond = 0.00001;
         var s = new FishingSession(cfg, 3);
         ReachBite(s);
         s.Hook();
 
-        double t = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => false, 20);
-        Assert(s.Failure == FailureReason.HookOff, $"持续低张力应脱钩，实际 {s.Failure}");
-        Assert(s.Progress > 0.1, $"应由低张力持续过久触发（进度尚未耗尽），进度={s.Progress:0.###}");
-        Assert(t >= 5.0, $"低张力需持续约 5s 才脱钩，实际 {t:0.##}s");
+        double half = cfg.BarHalfHeight;
+        Assert(Math.Abs(s.BarCenter - 0.5) < 1e-9, "初始接鱼条应在 0.5");
+
+        Hold(s, 0.3, true);
+        Assert(Math.Abs(s.BarCenter - (0.5 + cfg.BarRiseSpeed * 0.3)) < 1e-6, $"按住应上浮：{s.BarCenter:0.####}");
+
+        double before = s.BarCenter;
+        Hold(s, 0.2, false);
+        Assert(s.BarCenter < before && Math.Abs(s.BarCenter - (before - cfg.BarFallSpeed * 0.2)) < 1e-6, $"松开应下沉：{before:0.####} → {s.BarCenter:0.####}");
+
+        Hold(s, 2.0, true);
+        Assert(Math.Abs(s.BarCenter - (1 - half)) < 1e-9, $"上浮应夹在 1-半高：{s.BarCenter:0.####}");
+
+        Hold(s, 3.0, false);
+        Assert(Math.Abs(s.BarCenter - half) < 1e-9, $"下沉应夹在 低限：{s.BarCenter:0.####}");
+        Assert(s.Phase == FishingPhase.Fighting, "物理测试期间应仍在遛鱼");
     }
 
-    private static void SuccessPriority()
+    private static void EscapeWhenIgnored()
     {
-        var cfg = new FishConfig
-        {
-            Id = "prio-test",
-            DisplayName = "测试鱼",
-            WaitMinSeconds = 0.5,
-            WaitMaxSeconds = 0.6,
-            BiteWindowSeconds = 1.0,
-            ResultDisplaySeconds = 0.3,
-            FightInitialProgress = 1.0,
-            HookProtectionSeconds = 0.0,
-            DangerThreshold = 0.0,
-            DangerGraceSeconds = 0.0,
-        };
-        var s = new FishingSession(cfg, 1);
+        var s = new FishingSession(FastConfig(), 7);
         ReachBite(s);
         s.Hook();
-        s.Advance(Step, false);
-        Assert(s.Phase == FishingPhase.Result && s.IsSuccess, $"同帧满足成功与断线条件时应判成功，实际 {s.Failure}");
+
+        double t = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => false, 20);
+        Assert(s.Failure == FailureReason.HookOff, $"一直不按应脱钩，实际 {s.Failure}");
+        Assert(s.Progress <= 1e-9, $"应由进度耗尽触发，进度={s.Progress:0.###}");
+        Assert(t >= 1.0 && t <= 12.0, $"脱钩用时异常：{t:0.##}s");
+        Console.WriteLine($"       一直松开：约 {t:0.##}s 后脱钩（seed=7）");
     }
 
-    private static void PauseFreezes()
+    private static void OverlapProgressRule()
     {
-        // 等待阶段暂停：计时冻结，恢复后继续原阶段
-        var s = new FishingSession(FastConfig(), 21);
-        Assert(s.Cast(), "Cast 应成功");
-        s.Advance(Step, false);
-        s.Pause(PauseReason.Manual);
-        Assert(s.IsPaused && s.Phase == FishingPhase.Waiting && s.PhaseBeforePause == FishingPhase.Waiting, "等待中应可暂停并记录原阶段");
+        // 静止鱼：不移动、不拉扯、不冲刺，位置恒为 0.5
+        var cfg = FastConfig();
+        cfg.CalmMoveMin = 0;
+        cfg.CalmMoveMax = 0;
+        cfg.PullIntervalMin = 9999;
+        cfg.PullIntervalMax = 9999;
+        cfg.DashFirstDelayMin = 9999;
+        cfg.DashFirstDelayMax = 9999;
+        cfg.MaxDashes = 0;
 
-        for (int i = 0; i < 200; i++)
-            s.Advance(Step, false); // 10s 模拟时间
-        Assert(s.Phase == FishingPhase.Waiting, "暂停期间等待计时不应推进");
-
-        s.Resume();
-        double t = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
-        Assert(s.Phase == FishingPhase.Bite && t <= 0.65, $"恢复后应继续原等待阶段并很快进入鱼讯，用时 {t:0.###}s");
-
-        // 遛鱼阶段暂挂：张力、进度、阶段全部冻结
+        var s = new FishingSession(cfg, 5);
+        ReachBite(s);
         s.Hook();
-        for (int i = 0; i < 6; i++)
-            s.Advance(Step, true);
-        double tension = s.Tension;
-        double progress = s.Progress;
-        s.Pause(PauseReason.LeftArea);
-        Assert(s.IsPaused && s.PhaseBeforePause == FishingPhase.Fighting, "遛鱼中应可暂挂");
+        double p0 = s.Progress;
+        double gain = cfg.ProgressGainPerSecond * Step;
+        double decay = cfg.ProgressDecayPerSecond * Step;
 
-        for (int i = 0; i < 100; i++)
-            s.Advance(Step, true); // 暂停期间无论持有与否都不推进
-        Assert(s.Phase == FishingPhase.Fighting && s.Tension == tension && s.Progress == progress, "暂停期间张力/进度/阶段都不应变化");
+        // 阶段 1：重叠（初始 bar=0.5 → 松开 0.2s 后 bar=0.372，|0.5-0.372|=0.128 ≤ 0.155 仍重叠）
+        StepChecked(s, 4, false, expectOverlap: true);
+        Assert(Math.Abs(s.Progress - (p0 + 4 * gain)) < 1e-9, $"重叠 0.2s 进度应 +4×{gain:0.####}，实际 {s.Progress:0.####}");
 
-        s.Resume();
-        s.Advance(Step, true);
-        Assert(s.Tension > tension, "恢复后应继续原遛鱼阶段");
+        // 阶段 2：继续松开 12 步（0.6s）：接鱼条先移动再判重叠，第 1 步 bar 0.372→0.34 即脱离重叠，
+        // 之后落到底（0.11），全程进度持续流失
+        double p1 = s.Progress;
+        for (int i = 0; i < 12; i++)
+        {
+            double before = s.Progress;
+            s.Advance(Step, false);
+            Assert(!s.IsOverlap, $"松开期间不应重叠（第 {i + 1} 步）");
+            Assert(s.Progress < before, $"未重叠时应掉进度（第 {i + 1} 步）");
+        }
+        Assert(Math.Abs(s.BarCenter - 0.11) < 1e-9, $"接鱼条应落到底：{s.BarCenter:0.###}");
+        Assert(Math.Abs(s.Progress - (p1 - 12 * decay)) < 1e-9, $"阶段 2 进度应为 p1-12×decay，实际 {s.Progress:0.####}");
+
+        // 阶段 3：按住上浮直到重新重叠，重叠中进度回升
+        StepUntil(s, () => s.IsOverlap, () => true, 2);
+        Assert(s.IsOverlap, "按住上浮后应重新重叠");
+        double pOverlap = s.Progress;
+        s.Advance(Step, true); // 重叠中继续按住一步（bar 0.362→0.398，仍在重叠区）
+        Assert(s.IsOverlap && s.Progress > pOverlap, $"重新重叠后进度应回升：{pOverlap:0.####} → {s.Progress:0.####}");
+        Assert(Math.Abs(s.FishPosition - 0.5) < 1e-12, "静止鱼位置应保持 0.5");
+
+        static void StepChecked(FishingSession s, int steps, bool hold, bool expectOverlap)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                bool overlapBefore = s.IsOverlap;
+                Assert(overlapBefore == expectOverlap, $"步骤前重叠状态应为 {expectOverlap}");
+                double before = s.Progress;
+                s.Advance(Step, hold);
+                double delta = s.Progress - before;
+                Assert(expectOverlap ? delta > 0 : delta < 0, $"重叠={expectOverlap} 时进度变化方向不对：Δ={delta:0.######}");
+            }
+        }
+    }
+
+    private static void TelegraphBeforeDash()
+    {
+        var s = new FishingSession(FastConfig(), 101);
+        ReachBite(s);
+        s.Hook();
+
+        var telegraphStarts = new List<double>();
+        var dashStarts = new List<double>();
+        bool prevTelegraph = false, prevDash = false;
+        double t = 0;
+        while (s.Phase == FishingPhase.Fighting && t < 30)
+        {
+            s.Advance(Step, Track(s));
+            t += Step;
+            if (s.IsTelegraphing && !prevTelegraph)
+                telegraphStarts.Add(t);
+            if (s.IsDashing && !prevDash)
+                dashStarts.Add(t);
+            prevTelegraph = s.IsTelegraphing;
+            prevDash = s.IsDashing;
+        }
+
+        Assert(dashStarts.Count >= 1, $"本轮应至少出现一次冲刺（t={t:0.##}）");
+        foreach (double dashStart in dashStarts)
+        {
+            bool matched = false;
+            foreach (double telegraphStart in telegraphStarts)
+            {
+                double lead = dashStart - telegraphStart;
+                if (lead >= 0.55 && lead <= 0.85)
+                    matched = true;
+            }
+            Assert(matched, $"冲刺 @{dashStart:0.##}s 前应有约 0.7s 的预警（预警开始：{string.Join(",", telegraphStarts)}）");
+        }
+        Assert(telegraphStarts.Count >= dashStarts.Count, "每次冲刺前都应有预警");
     }
 
     private static void LargeDeltaDropped()
@@ -211,9 +222,9 @@ internal static class Program
 
         StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
         s.Hook();
-        s.Advance(60.0, true);
-        Assert(s.Phase == FishingPhase.Fighting, "大间隔不应直接把遛鱼推进到失败");
-        Assert(s.Tension <= 0.35 + 0.6 * 0.1 + 1e-9, $"大间隔只应推进 0.1s，张力={s.Tension:0.###}");
+        s.Advance(60.0, false);
+        Assert(s.Phase == FishingPhase.Fighting, "大间隔不应直接推进遛鱼到结算");
+        Assert(Math.Abs(s.BarCenter - (0.5 - 0.64 * 0.1)) < 1e-6, $"大间隔只应推进 0.1s，bar={s.BarCenter:0.###}");
     }
 
     private static void DefaultTiming()
@@ -221,6 +232,7 @@ internal static class Program
         var cfg = new FishConfig { Id = "crucian", DisplayName = "鲫鱼" };
         Assert(cfg.WaitMinSeconds == 60 && cfg.WaitMaxSeconds == 180, "默认等待范围应为 60–180s");
         Assert(cfg.BiteWindowSeconds >= 6 && cfg.BiteWindowSeconds <= 8, "默认鱼讯窗口应在 6–8s");
+        Assert(Math.Abs(cfg.FightInitialBar - cfg.FightInitialFish) <= cfg.BarHalfHeight + cfg.FishHalfHeight, "默认初始位置应保证开局重叠");
 
         double minFight = double.MaxValue;
         double maxFight = 0;
@@ -233,16 +245,16 @@ internal static class Program
             Assert(wait >= 60 - 1e-9 && wait <= 180 + Step + 1e-9, $"seed={seed} 等待时长越界：{wait:0.##}s");
 
             Assert(s.Hook(), "抬竿应成功");
-            // 简易“正常玩家”策略：张力高或冲刺预警时松开，其余按住
-            double fight = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => s.Tension < 0.6 && !s.IsTelegraphing, 120);
-            Assert(s.IsSuccess, $"seed={seed} 正常策略应成功，实际 {s.Failure}（{fight:0.##}s）");
+            // 简易“正常玩家”策略：接鱼条追着鱼走（鱼偏上就按住，偏下就松开）
+            double fight = StepUntil(s, () => s.Phase != FishingPhase.Fighting, () => Track(s), 120);
+            Assert(s.IsSuccess, $"seed={seed} 正常跟踪应成功，实际 {s.Failure}（{fight:0.##}s）");
             minFight = Math.Min(minFight, fight);
             maxFight = Math.Max(maxFight, fight);
         }
 
         // 目标：普通鱼成功遛鱼 10–20 秒（留 1.5s 边界余量）
         Assert(minFight >= 8.5 && maxFight <= 21.5, $"默认参数下成功遛鱼应在 10–20s 附近，实测 {minFight:0.#}~{maxFight:0.#}s");
-        Console.WriteLine($"       实测（5 个种子，正常策略）：成功遛鱼 {minFight:0.#}~{maxFight:0.#}s");
+        Console.WriteLine($"       实测（5 个种子，简单跟踪策略）：成功遛鱼 {minFight:0.#}~{maxFight:0.#}s");
     }
 
     private static void SeedDeterminism()
@@ -253,25 +265,37 @@ internal static class Program
             return ReachBite(s);
         }
 
-        static (double tension, double progress) Trace(int seed)
+        static List<(double pos, double progress)> Trace(int seed)
         {
+            var result = new List<(double, double)>();
             var s = new FishingSession(FastConfig(), seed);
             ReachBite(s);
             s.Hook();
-            for (int i = 0; i < 40; i++)
-                s.Advance(Step, i % 3 != 0);
-            return (s.Tension, s.Progress);
+            for (int i = 0; i < 120 && s.Phase == FishingPhase.Fighting; i++)
+            {
+                s.Advance(Step, i % 4 < 2); // 固定的按/松节奏，只比较鱼与进度本身
+                result.Add((s.FishPosition, s.Progress));
+            }
+            return result;
         }
 
         Assert(WaitTime(42) == WaitTime(42), "同一种子等待时长应一致");
         var a = Trace(42);
         var b = Trace(42);
         var c = Trace(43);
-        Assert(a.tension == b.tension && a.progress == b.progress, "同一种子遛鱼轨迹应完全一致");
-        Assert(WaitTime(42) != WaitTime(43) || a.tension != c.tension || a.progress != c.progress, "不同种子应产生不同过程");
+        Assert(a.Count > 0 && a.Count == b.Count, "同一种子轨迹长度应一致");
+        for (int i = 0; i < a.Count; i++)
+            Assert(a[i].pos == b[i].pos && a[i].progress == b[i].progress, "同一种子遛鱼轨迹应完全一致");
+        bool differs = WaitTime(42) != WaitTime(43) || a.Count != c.Count;
+        for (int i = 0; !differs && i < a.Count; i++)
+            differs = a[i].pos != c[i].pos || a[i].progress != c[i].progress;
+        Assert(differs, "不同种子应产生不同过程");
     }
 
     // ---------- 基础设施 ----------
+
+    /// <summary>简单的“正常玩家”跟踪策略：鱼在接鱼条上方就按住上浮，否则松开下沉。</summary>
+    private static bool Track(FishingSession s) => s.FishPosition > s.BarCenter;
 
     private static FishConfig FastConfig() => new()
     {
@@ -289,6 +313,13 @@ internal static class Program
         double t = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
         Assert(s.Phase == FishingPhase.Bite, "应进入鱼讯");
         return t;
+    }
+
+    private static void Hold(FishingSession s, double seconds, bool hold)
+    {
+        int steps = (int)Math.Round(seconds / Step);
+        for (int i = 0; i < steps; i++)
+            s.Advance(Step, hold);
     }
 
     private static double StepUntil(FishingSession s, Func<bool> stop, Func<bool> reelHeld, double maxSeconds = 500)
