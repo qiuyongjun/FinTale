@@ -1,0 +1,174 @@
+# FinTale · 钓鱼物语
+
+Windows 桌面常驻浮窗像素钓鱼游戏：低干扰、单鼠标操作，带蓄力抛竿、升降条遛鱼、图鉴收集与鱼篓经营。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Godot](https://img.shields.io/badge/Godot-4.8%20(.NET)-478cbf)
+![.NET](https://img.shields.io/badge/.NET-10-512bd4)
+![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078d4)
+
+![游戏界面](docs/previews/final-ui.png)
+
+> 截图为早期原型画面；当前版本已加入顶部图鉴 / 时间 HUD、鱼篓面板与 77 种鱼图鉴，最新截图待补。
+
+## 项目简介
+
+FinTale 是一款可以一直挂在桌面角落的像素钓鱼游戏：浮窗不抢焦点，透明区域点击穿透，不打断写代码或办公；想钓的时候点一下，其余时间安静等鱼咬钩。项目使用 Godot 4.8（.NET）与 C# 开发，核心玩法是纯 C# 状态机，不依赖 Godot 节点，可以直接用 `dotnet` 跑自动测试。
+
+当前状态：T2 钓鱼原型已完成，T3/T4 的部分内容提前接入——河流钓场 26 种渔获可玩，图鉴、时间天气、鱼篓库存与出售均已可用；商店与装备养成、海洋 / 地下河玩法、音效与设置界面尚未实现。
+
+## 主要特性
+
+- **桌面浮窗**（`scripts/desktop/`，Win32 调用集中在 `NativeWindow.cs`）
+  - 288 × 236 无边框、透明、置顶窗口；不抢焦点，点击游戏后原工作软件仍可继续输入
+  - 用 `SetWindowRgn` 裁剪可见轮廓，轮廓外透明区域的点击直接穿透到下方窗口
+  - 拖动、跨屏、DPI / 工作区变化时按可见轮廓夹取；托盘退出与角色切换；单实例互斥；启动画面与图标
+- **钓鱼玩法**
+  - 蓄力抛竿：按住蓄力，力度条约 0.8 秒摆到满力后回落，松开抛出，力度决定近岸 / 中距离 / 远水落点
+  - 等待 60–180 秒（调试版默认开启轻松测试，缩短为 1–2 秒）→ 鱼讯 7 秒 → 升降条遛鱼
+  - 遛鱼：按住上浮、松开下沉，接鱼条盖住鱼标记涨进度，否则掉进度；鱼会平稳游动、周期拉扯、带预警冲刺，进度越靠后越急躁
+  - 成功 / 失败（漏鱼、脱钩）后自动回到待机，可立即抛下一竿
+- **图鉴与收集**
+  - 77 个鱼种、3 个场景共 80 格图鉴（河流 26 / 海洋 32 / 地下河 22），当前仅河流可玩
+  - 本地纪录、累计数量、最大长度、最高品质，已读标记、场景进度、印章、全铱星徽章与三场景总进度
+  - 游戏日 06:00–次日 02:00 约 40 分钟，晴 / 雨按日切换，选鱼按松手时刻的时段与天气筛选；同一力度段连续 4 条重复渔获后触发保底
+- **鱼篓与存档**
+  - 5 × 3 网格、同鱼种同品质自动堆叠；出售 1 条 / 整格 / 一键出售（二次确认）、金币、整格锁定、排序与筛选
+  - `user://inventory.json`（Windows 下为 `%APPDATA%\FinTale\inventory.json`）自动保存，存档 v3 兼容 v1 / v2
+  - 损坏或异常存档先备份再恢复；读取失败或版本过高时禁止覆盖原文件；写盘失败退避补存，退出前确认
+- **工程与数据**
+  - 数值唯一来源 `docs/reference/stardew-fish/fintale-catalog.json`，脚本生成鱼种 / 场景 Resource 与 C# 规则表
+  - `tests/` 为独立控制台测试工程，无外部依赖，当前 58 项用例
+  - 美术为代码生成的像素图（`tools/`），可重复生成
+
+## 运行环境
+
+| 组件 | 要求 |
+| --- | --- |
+| 平台 | Windows 10/11 x64（依赖 Win32 窗口 API，其他平台未支持） |
+| 引擎 | [Godot 4.8-stable（.NET 版）](https://godotengine.org/download/windows/) |
+| SDK | .NET SDK 10.0+（目标框架 `net10.0`，`Godot.NET.Sdk/4.8.0`） |
+| 渲染 | Compatibility（`gl_compatibility`） |
+| Python（可选） | 3.10+，仅运行 `tools/` 下的数值与美术脚本时需要 |
+
+## 快速开始
+
+```powershell
+# 在仓库根目录执行
+
+# 1. 构建 C# 程序集
+dotnet build FinTale.csproj
+
+# 2. 首次克隆或替换素材后导入 Godot 资源（务必用带窗口的编辑器，不要加 --headless）
+& "<Godot安装目录>\Godot_v4.8-stable_mono_win64_console.exe" --path . --import
+
+# 3. 运行游戏（也可以直接用 Godot 编辑器打开仓库根目录后按 F5）
+& "<Godot安装目录>\Godot_v4.8-stable_mono_win64_console.exe" --path .
+
+# 4. 自动测试
+dotnet run --project tests/FinTale.Tests.csproj
+```
+
+> Godot 4.8.0 在 Windows 上以 `--headless` 编辑器模式打开含 `.csproj` 的工程会启动崩溃（引擎侧问题），资源导入请使用带窗口的 `--import`；无头**运行**游戏不受影响。详见 [docs/known-issues.md](docs/known-issues.md)。
+
+更多命令行、日志说明与调试方法见 [docs/run.md](docs/run.md)。
+
+### 调试用环境变量
+
+| 变量 | 作用 |
+| --- | --- |
+| `FINTALE_EASY` | 调试版默认开启轻松测试（等待缩短为 1–2 秒）；设为 `0` 恢复正式等待，设为 `1` 强制开启 |
+| `FINTALE_WAIT_MIN` / `FINTALE_WAIT_MAX` | 覆盖等待时长区间（秒） |
+| `FINTALE_SEED` | 固定随机种子，复现同一轮等待时长与鱼行为 |
+
+## 玩法与操作
+
+窗口为 288 × 236 逻辑像素，展开时与场景等大；收起后只保留右下角 48 × 48 的悬浮球。
+
+| 阶段 | 操作 |
+| --- | --- |
+| 抛竿 | 按住场景蓄力（力度条约 0.8 秒摆到满力后回落），松开抛出，力度决定落点远近 |
+| 等待 / 鱼讯 | 浮标下沉并出现感叹号时点击抬竿；鱼讯前点击可收杆 |
+| 遛鱼 | 按住上浮、松开下沉，让接鱼条盖住鱼标记：重叠涨进度，离开掉进度；冲刺前约 0.7 秒有预警；进度越靠后鱼越急躁 |
+| 结算 | 成功上鱼自动入库并显示结算卡，可直接再抛竿；漏鱼或脱钩后回到待机 |
+| 鱼篓 | 点击岸边鱼篓打开：出售、锁定、排序、筛选与一键出售；打开期间钓鱼状态冻结 |
+
+## 数值配置
+
+`docs/reference/stardew-fish/fintale-catalog.json` 是数值规则的唯一可编辑来源（`rules`、`duplicate_limit`、`items`、`scenes`）：
+
+```powershell
+# 由 JSON 生成 data/fish_*.tres、data/scene_*.tres、scripts/fishing/FishingRules.Generated.cs 与 assets/art/fish/*.png
+python tools/import_fish_catalog.py
+
+# 校验配置并重生成逐鱼概率表 docs/reference/stardew-fish/fintale-balance.md
+python tools/check_fish_catalog.py
+```
+
+不要手改生成文件；改完 JSON 后重新运行导入脚本，再执行自动测试（配置一致性用例会校验生成结果与 JSON 一致）。
+
+美术素材由 `tools/` 下的脚本生成（`generate_fishing_art.py`、`generate_floating_ball.py`、`generate_pond_art.py`，仅依赖 Python 标准库），详见 [docs/pond-art.md](docs/pond-art.md)。
+
+## 目录结构
+
+```text
+project.godot / FinTale.csproj     工程与版本固定
+scenes/main.tscn                   主浮窗场景
+scripts/
+  desktop/                         Win32 原生调用、浮窗行为、托盘、单实例
+  fishing/                         纯 C# 钓鱼状态机、鱼行为、时钟、规则与概率
+  gameplay/                        输入与玩法连接、鱼池抽取、Resource 配置读取
+  inventory/                       鱼篓库存、出售、存档读写与守卫（纯 C#）
+  collection/                      图鉴纪录、进度与存档数据（纯 C#）
+  ui/                              画面呈现：主窗、动效、仪表、图鉴、鱼篓、HUD
+data/                              77 个鱼种与 3 个场景的 Godot Resource（由脚本生成）
+assets/art/                        像素场景、角色、界面与鱼图
+tools/                             数值导入 / 校验与像素美术生成脚本
+tests/                             独立控制台测试工程（58 项，无外部依赖）
+docs/                              运行说明、验收表、已知问题、数值与美术文档
+```
+
+完整模块说明见 [docs/run.md](docs/run.md#目录结构)。
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/run.md](docs/run.md) | 运行、构建、测试、布局与渔获规则 |
+| [docs/known-issues.md](docs/known-issues.md) | 已知问题、技术决定与各轮验证记录 |
+| [docs/acceptance-t1.md](docs/acceptance-t1.md) / [docs/acceptance-t2.md](docs/acceptance-t2.md) | 桌面原型与钓鱼原型人工验收表 |
+| [docs/fish-balance-plan.md](docs/fish-balance-plan.md) | 选鱼权重、难度档位、时间天气与收益规则 |
+| [docs/fish-collection-plan.md](docs/fish-collection-plan.md) | 三场景解锁与 80 格图鉴方案 |
+| [docs/pond-art.md](docs/pond-art.md) | 场景与角色素材说明、重新生成方法 |
+| [docs/development-plan.md](docs/development-plan.md) | 项目启动时的开发任务书与里程碑 |
+
+### 画面预览
+
+![昼夜与天气变化](docs/previews/day-night-weather.png)
+
+*昼夜与晴雨变化（早期开发截图）。更多预览见 [docs/pond-art.md](docs/pond-art.md)。*
+
+## 开发进度
+
+- 已完成：T0 项目准备、T1 桌面浮窗原型、T2 一种鱼的完整钓鱼原型；图鉴收集、时间天气、鱼篓库存 / 出售与存档 v3 也已接入。
+- 进行中：T4 完整首版内容（河流 26 种已开放，海洋 32 格、地下河 22 格的数据与图鉴已就绪，场景切换与玩法未开放）。
+- 计划中：商店与装备养成（T3/T4）、正式音效与设置界面、锁屏 / 休眠 / 全屏冻结、帧率节流（T5）。
+
+## 已知限制
+
+- 仅支持 Windows x64，其他平台未适配。
+- 暂无音效、设置界面与商店；金币只做累计，暂无消费出口。
+- 渲染为满帧循环，尚未做待机降帧与隐藏停更。
+- 中文文本依赖系统字体回退，未内置字体文件。
+- 更多细节与历史记录以 [docs/known-issues.md](docs/known-issues.md) 为准。
+
+## 贡献
+
+欢迎提交 Issue 与 Pull Request。开始之前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，了解构建、测试、数值配置与提交约定。
+
+## 许可与版权说明
+
+- 本仓库的源代码与项目自有素材（`assets/art/spring/`、`assets/art/bobber_pixel.svg` 等）采用 [MIT 许可](LICENSE)。
+- `docs/reference/stardew-fish/` 中的鱼图、名称、描述、价格与作息资料整理自《星露谷物语》（Stardew Valley）及其中文维基（来源清单见 `docs/reference/stardew-fish/manifest.csv`）；`assets/art/fish/` 下的运行时鱼图由 `tools/import_fish_catalog.py` 从这些参考图拷贝生成。相关美术与文本版权归原作者 ConcernedApe 及维基贡献者所有，**不在 MIT 许可范围内**，仅作学习与原型开发参考；如需再分发或商用，请自行替换为原创素材与文案。
+- 引擎 [Godot Engine](https://godotengine.org/license/) 采用 MIT 许可。
+- 钓鱼玩法、品质与鱼类设定参考了《星露谷物语》，本项目与 ConcernedApe 无关联。

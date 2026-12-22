@@ -1,4 +1,12 @@
+# Godot
 .godot/
+
+# .NET
 bin/
 obj/
 *.user
+.vs/
+
+# Local dev artifacts
+.screenshots/
+*.tmp
