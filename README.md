@@ -7,9 +7,9 @@ Windows 桌面常驻浮窗像素钓鱼游戏：低干扰、单鼠标操作，带
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078d4)
 
-![游戏界面](docs/previews/final-ui.png)
+![游戏界面](docs/previews/main-window.png)
 
-> 截图为早期原型画面；当前版本已加入顶部图鉴 / 时间 HUD、鱼篓面板与 77 种鱼图鉴，最新截图待补。
+*当前版本主界面：左上为图鉴、场景切换与商店入口，右上为时间天气 HUD（288 × 236 原生分辨率，2 倍最近邻放大）。*
 
 ## 项目简介
 
@@ -93,6 +93,16 @@ dotnet run --project tests/FinTale.Tests.csproj
 | 结算 | 成功上鱼自动入库并显示结算卡，可直接再抛竿；漏鱼或脱钩后回到待机 |
 | 鱼篓 | 点击岸边鱼篓打开：出售、锁定、排序、筛选与一键出售；打开期间钓鱼状态冻结 |
 
+## 画面预览
+
+| 雨天 · 时间天气 HUD | 遛鱼 · 升降条仪表 |
+| :---: | :---: |
+| ![雨天中的主界面](docs/previews/rain.png) | ![遛鱼界面](docs/previews/fight.png) |
+| **图鉴 · 河流 6/26 与全铱星进度** | **鱼篓 · 品质星级、锁定与出售** |
+| ![图鉴界面](docs/previews/compendium.png) | ![鱼篓界面](docs/previews/inventory.png) |
+
+*以上均为当前版本实机截图，288 × 236 原生分辨率，2 倍最近邻放大；画面中的存档内容为开发测试数据。*
+
 ## 数值配置
 
 `docs/reference/stardew-fish/fintale-catalog.json` 是数值规则的唯一可编辑来源（`rules`、`duplicate_limit`、`items`、`scenes`）：
@@ -141,12 +151,6 @@ docs/                              运行说明、验收表、已知问题、数
 | [docs/fish-collection-plan.md](docs/fish-collection-plan.md) | 三场景解锁与 80 格图鉴方案 |
 | [docs/pond-art.md](docs/pond-art.md) | 场景与角色素材说明、重新生成方法 |
 | [docs/development-plan.md](docs/development-plan.md) | 项目启动时的开发任务书与里程碑 |
-
-### 画面预览
-
-![昼夜与天气变化](docs/previews/day-night-weather.png)
-
-*昼夜与晴雨变化（早期开发截图）。更多预览见 [docs/pond-art.md](docs/pond-art.md)。*
 
 ## 开发进度
 
