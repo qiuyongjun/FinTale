@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "largemouth_bass"
+DisplayName = "大嘴鲈鱼"
+Description = "一种住在湖里的受欢迎鱼类。"
+SpritePath = "res://assets/art/fish/largemouth_bass.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Largemouth Bass"
+SizeMinCm = 28
+SizeMaxCm = 79
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

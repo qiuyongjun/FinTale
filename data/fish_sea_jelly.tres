@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "sea_jelly"
+DisplayName = "海凝胶"
+Description = "存在于海里的罕见凝胶。"
+SpritePath = "res://assets/art/fish/sea_jelly.png"
+BasePrice = 200
+SilverPrice = 0
+GoldPrice = 0
+IridiumPrice = 0
+Category = "other"
+Mode = "direct"
+Difficulty = 0
+Profile = "direct"
+Behavior = ""
+QualityRule = "normal_only"
+SourceId = "Sea Jelly"
+SizeMinCm = 0
+SizeMaxCm = 0
+RequiresCatch = ""
+AvailabilityWeather = "any"

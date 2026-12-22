@@ -1,94 +1,922 @@
 using System;
+using System.Linq;
+using FinTale.Collection;
 using FinTale.Desktop;
 using FinTale.Fishing;
 using FinTale.Gameplay;
+using FinTale.Inventory;
 using Godot;
 
 namespace FinTale.UI;
 
-/// <summary>
-/// 主场景（T2 画面版）：浮窗画面与输入入口。玩法状态全部来自 FishingGameplay/FishingSession，
-/// 这里只做呈现，不计算进度、不判断成败。
-/// 布局 320x400：把手(16,12,104,32) / 场景(16,52,288,236) / 操作区(16,300,288,88)。
-/// 场景由「无人物背景 + 动效层（人物精灵动作/水面/粒子）+ 鱼线/浮标/力度条/遛鱼仪表」组成。
-/// 抛竿：待机按住蓄力（力度条 + 半透明落点预览），松开抛竿，浮标沿抛物线飞向左侧池塘，力度越大越远。
-/// </summary>
+/// <summary>主界面布局、悬浮球/主界面切换和钓鱼反馈。所有判定来自 FishingSession。</summary>
 public partial class MainWindow : Control
 {
-    private static readonly Rect2 HandleRect = new(16, 12, 104, 32);
-    private static readonly Rect2 SceneRect = new(16, 52, 288, 236);
-    private static readonly Rect2 OpRect = new(16, 300, 288, 88);
+    // 视口与场景同尺寸（288×236），主界面展开时窗口四周没有透明边距。
+    private static readonly Rect2 SceneRect = new(0, 0, 288, 236);
 
-    private static readonly WindowRegion[] Regions =
+    private static readonly WindowRegion[] MainRegions =
     {
-        new(HandleRect, 14),
         new(SceneRect, 12),
-        new(OpRect, 14),
     };
 
-    private static readonly Rect2[] GameAreaRects = { SceneRect, OpRect };
+    // 收起时贴主界面右下角的悬浮球（场景局部坐标 (240,180)），点击展开后光标正好落在场景内可直接操作。
+    private static readonly Rect2 BallRect = new(240, 180, FloatingBallView.SizePx, FloatingBallView.SizePx);
+    private static readonly WindowRegion[] BallRegions = { new(BallRect, FloatingBallView.SizePx / 2) };
+    // 主界面外接矩形（与整个窗口重合）：光标离开它才开始计入收起宽限。
+    private static readonly Rect2 MainBounds = SceneRect;
+    private const float LeaveGraceSeconds = 0.2f;
+    private const int BallDragThresholdPx = 5;
+    private static readonly Vector2 BallCenter = BallRect.Position + BallRect.Size / 2f;
 
-    // 场景内（288x236 像素）抛竿几何：竿尖位置、浮标落点通道
-    private static readonly Vector2 RodTipLocal = new(119, 73);
-    private const float BobberLaneYLocal = 152f;
-    private const float CastNearXLocal = 130f;
-    private const float CastFarXLocal = 22f;
-    private const float BobberW = 24f;
-    private const float BobberArcHeight = 46f;
+    // 落点走廊在睡莲和近岸之间，最短距离还会受鱼种配置保护。
+    private const float BobberLaneYLocal = 145f;
+    private const float CastNearXLocal = 156f;
+    private const float CastFarXLocal = 41f;
+    private const float PowerHoldSeconds = 0.5f;
+    private const float PowerFadeSeconds = 0.12f;
+    private static readonly Vector2 BobberSize = new(9, 12);
+    private static readonly Vector2 BobberWaterline = new(4, 9);
 
-    private static readonly Color TextIdle = new(0.96f, 0.92f, 0.82f);
-    private static readonly Color TextWaiting = new(0.85f, 0.8f, 0.7f, 0.9f);
-    private static readonly Color TextBite = new(1f, 0.82f, 0.4f);
-    private static readonly Color TextCharge = new(1f, 0.74f, 0.38f);
-    private static readonly Color TextFail = new(1f, 0.62f, 0.55f);
-    private static readonly Color HintNormal = new(0.9f, 0.86f, 0.74f, 0.95f);
-    private static readonly Color HintOverlap = new(0.62f, 0.92f, 0.68f);
-    private static readonly Color HintTelegraph = new(1f, 0.78f, 0.35f);
-    private static readonly Color HintMiss = new(0.72f, 0.82f, 0.9f);
-
+    private SingleInstanceGuard? _singleInstance;
     private DesktopWindow? _desktop;
     private FishingGameplay? _gameplay;
+    private Control _mainUi = null!;
+    private FloatingBallView _ball = null!;
+    private bool _expanded;
+    private bool _femaleCharacter;
+    private bool _ballWasDragged;
+    private bool _ballPressPending;
+    private bool _restoreBallAnchor;
+    private Vector2I _ballPressScreen;
+    private Vector2I _ballScreenAnchor;
+    private float _leaveTimer;
+    private BallState? _lastBallState;
 
-    private Label? _statusLabel;
     private TextureRect? _bobber;
-    private TextureRect? _ghostBobber;
     private Line2D? _line;
+    private readonly Vector2[] _linePoints = new Vector2[13];
     private CastPowerBar? _powerBar;
     private FightGaugeView? _gauge;
     private PondEffectsView? _effects;
+    private FishingSettlementView _settlement = null!;
+    private DiscoverySummary? _discovery;
+    private readonly InventoryService _inventory = new();
+    private InventoryView _inventoryView = null!;
+    private FishingHud _hud = null!;
+    private CompendiumView _compendiumView = null!;
+    private CompendiumService? _compendium;
+    private InventoryLoadResult? _pendingCompendiumLoad;
+    private InventoryStore? _inventoryStore;
+    private InventorySaveSession? _saveSession;
+    private bool _uiPrevPrimaryDown;
+    private bool _prevEscapeDown;
 
-    private float _animTime;
-    private Color _lastStatusColor;
+    // 顶部保存/存档状态横幅（“尚未保存”等）与退出确认框
+    private static readonly Rect2 BannerRect = new(24, 0, 240, 14);
+    private static readonly Rect2 QuitDialogRect = new(44, 58, 200, 116);
+    private static readonly Rect2 QuitCancelRect = new(56, 144, 56, 18);
+    private static readonly Rect2 QuitRetryRect = new(116, 144, 56, 18);
+    private static readonly Rect2 QuitForceRect = new(176, 144, 56, 18);
+    private const float NoticeSeconds = 10f;
 
+    private Panel? _banner;
+    private Label? _bannerLabel;
+    private string _noticeText = "";
+    private float _noticeTimer;
+    private string _blockedBannerText = "";
+    private Control? _quitDialogLayer;
+    private Label? _quitDialogMessage;
+    private Label? _quitDialogHint;
+    private DialogButton? _quitCancelButton;
+    private DialogButton? _quitRetryButton;
+    private DialogButton? _quitForceButton;
+    private bool _quitDialogOpen;
+    private bool _forceQuit;
+
+    /// <summary>绑定桌面窗口、托盘和游戏区域；启动时收起为悬浮球。已有实例运行时直接退出，避免多个进程互相覆盖存档。</summary>
     public override void _Ready()
     {
+        _singleInstance = new SingleInstanceGuard();
+        if (!_singleInstance.IsPrimary)
+        {
+            GD.PushWarning("[App] 已有 FinTale 实例在运行，本次启动退出以避免同时写入库存存档");
+            GetTree().Quit();
+            return;
+        }
+
+        LoadCharacterPreference();
         _desktop = new DesktopWindow { Name = "DesktopWindow" };
         AddChild(_desktop);
+        // 启动前已经按住的鼠标不算新按下，避免切到悬浮球所在位置时被当成点击/拖动
+        _uiPrevPrimaryDown = _desktop.IsPrimaryButtonDown();
 
         var tray = new TrayController { Name = "TrayController" };
         AddChild(tray);
-        tray.ToggleWindowRequested += ToggleWindowVisibility;
-        tray.QuitRequested += () => GetTree().Quit();
+        tray.QuitRequested += OnQuitRequested;
+        tray.SetFemaleSelected(_femaleCharacter);
+        tray.GenderChanged += isFemale => SetFemaleCharacter(isFemale);
+
+        LoadInventory();
 
         _gameplay = new FishingGameplay { Name = "FishingGameplay" };
+        _gameplay.CatchCaught += OnFishCaught;
+        _gameplay.CastRejected += message => SetNotice(message, 3f);
+        _gameplay.GuaranteeNotice += message => SetNotice(message, 6f);
         AddChild(_gameplay);
 
         BuildUi();
-        _desktop.SetRegions(Regions);
+        _ball = new FloatingBallView
+        {
+            Name = "FloatingBall", Position = BallRect.Position, Size = BallRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(_ball);
+        SetFemaleCharacter(_femaleCharacter, save: false);
+        ApplyMode(expanded: false);
 
-        if (!_gameplay.Initialize(_desktop, GameAreaRects))
-            SetStatus("配置加载失败\n检查 data/fish_crucian.tres", TextFail);
+        if (!_gameplay.Initialize(_desktop, SceneRect))
+            GD.PushError("鱼种配置加载失败");
+        else
+            InitializeCompendium();
     }
 
+    public override void _ExitTree()
+    {
+        if (_gameplay?.Clock != null)
+            _gameplay.SaveClock();
+        _singleInstance?.Dispose();
+        _singleInstance = null;
+    }
+
+    /// <summary>读取上次选择的角色性别。</summary>
+    private void LoadCharacterPreference()
+    {
+        var config = new ConfigFile();
+        if (config.Load("user://settings.cfg") == Error.Ok)
+            _femaleCharacter = config.GetValue("character", "female", false).AsBool();
+    }
+
+    /// <summary>同步并保存角色选择到场景、悬浮球和托盘菜单。</summary>
+    private void SetFemaleCharacter(bool isFemale, bool save = true)
+    {
+        _femaleCharacter = isFemale;
+        if (_ball != null)
+            _ball.SetFemaleCharacter(isFemale);
+        _effects?.SetFemaleCharacter(isFemale);
+        if (save)
+        {
+            var config = new ConfigFile();
+            config.SetValue("character", "female", isFemale);
+            config.Save("user://settings.cfg");
+        }
+    }
+
+    /// <summary>主入口：鱼篓打开时只处理面板交互（钓鱼冻结）；否则先处理悬浮球/主界面切换，再推进玩法并绘制同一帧的反馈。</summary>
     public override void _Process(double delta)
     {
-        _gameplay?.Tick(delta);
-        UpdateView((float)delta);
+        float dt = (float)delta;
+        if (_desktop == null)
+            return;
+
+        bool hasCursor = _desktop.TryGetCursorLogical(out Vector2 cursor);
+        bool down = _desktop.IsPrimaryButtonDown();
+        bool pressed = down && !_uiPrevPrimaryDown;
+        bool released = !down && _uiPrevPrimaryDown;
+        _uiPrevPrimaryDown = down;
+
+        bool escapeDown = _desktop.IsEscapeDown();
+        bool escapePressed = escapeDown && !_prevEscapeDown;
+        _prevEscapeDown = escapeDown;
+        int wheelDelta = _desktop.ConsumeWheelDelta();
+
+        if (_gameplay?.Clock != null)
+        {
+            _gameplay.AdvanceClock(delta);
+            _compendiumView.SetCondition(_gameplay.Clock.Condition);
+            _hud.SetClock(_gameplay.Clock);
+        }
+        UpdateSaveTimers(dt);
+        if (_forceQuit)
+            return;
+        if (_quitDialogOpen)
+        {
+            UpdateQuitDialog(hasCursor, cursor, pressed, escapePressed);
+            UpdateView(dt);
+            return;
+        }
+
+        if (_inventoryView.IsOpen)
+        {
+            UpdateInventoryOpen(hasCursor, cursor, pressed, released, escapePressed, wheelDelta);
+            UpdateView(dt);
+            return;
+        }
+        if (_compendiumView.IsOpen)
+        {
+            UpdateCompendiumOpen(hasCursor, cursor, pressed, released, escapePressed, wheelDelta);
+            UpdateView(dt);
+            return;
+        }
+
+        UpdatePresence(dt, pressed);
+
+        bool canBrowse = _expanded && !_settlement.Visible && CanBrowse(_gameplay?.Session);
+        Vector2 sceneLocal = cursor - SceneRect.Position;
+        var target = canBrowse && hasCursor ? FishingHud.HitTest(sceneLocal) : FishingHud.Item.None;
+        bool basketHover = canBrowse && hasCursor && InventoryView.IsOnBasket(sceneLocal);
+        _inventoryView.SetBasketHover(basketHover);
+
+        if ((basketHover || target != FishingHud.Item.None) && pressed)
+        {
+            if (target == FishingHud.Item.Book)
+                OpenCompendium();
+            else if (basketHover)
+                OpenInventory();
+            _gameplay?.SyncPointerBaseline();
+        }
+        else
+        {
+            _gameplay?.Tick(delta, _expanded, _settlement.CanDismiss);
+        }
+
+        UpdateView(dt);
+        _hud.Visible = _expanded && !_inventoryView.IsOpen && !_compendiumView.IsOpen && !_settlement.Visible;
+        _hud.SetNavigation(CanBrowse(_gameplay?.Session), target);
     }
 
+    /// <summary>鱼篓和图鉴共用空闲时段，避免抢走起钩、遛鱼和结算点击。</summary>
+    private static bool CanBrowse(FishingSession? session) => session != null
+        && session.Phase is FishingPhase.Idle or FishingPhase.Casting or FishingPhase.Waiting;
+
+    /// <summary>鱼篓打开期间的处理：ESC/关闭按钮/面板外点击关闭，其余输入交给面板（滚动、悬停详情），并冻结钓鱼状态机。</summary>
+    private void UpdateInventoryOpen(bool hasCursor, Vector2 cursor, bool pressed, bool released, bool escapePressed, int wheelDelta)
+    {
+        Vector2 local = cursor - SceneRect.Position;
+        if (escapePressed)
+        {
+            if (_inventoryView.HandleEscape())
+            {
+                _gameplay?.SyncPointerBaseline();
+                return;
+            }
+            CloseInventory("ESC");
+            _gameplay?.SyncPointerBaseline();
+            return;
+        }
+
+        if (pressed && hasCursor)
+        {
+            InventoryPressResult result = _inventoryView.HandlePress(local);
+            if (result != InventoryPressResult.KeepOpen)
+            {
+                CloseInventory(result == InventoryPressResult.CloseButton ? "点击关闭按钮" : "点击面板外部");
+                _gameplay?.SyncPointerBaseline();
+                return;
+            }
+        }
+
+        if (released)
+            _inventoryView.HandleRelease();
+
+        if (hasCursor)
+        {
+            _inventoryView.HandleCursor(local);
+            if (wheelDelta != 0 && InventoryView.IsPointInPanel(local))
+                _inventoryView.ScrollByWheelDelta(wheelDelta);
+        }
+        else
+        {
+            _inventoryView.ClearHover();
+        }
+
+        _gameplay?.SyncPointerBaseline();
+    }
+
+    private void OpenInventory()
+    {
+        _inventoryView.Open(_inventory.Items, _inventory.Gold);
+        GD.Print($"[Inventory] 打开鱼篓：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，价值 {_inventory.TotalValue} 金币，持有 {_inventory.Gold} 金币");
+    }
+
+    private void CloseInventory(string reason)
+    {
+        _inventoryView.Close();
+        _leaveTimer = 0;
+        GD.Print($"[Inventory] 关闭鱼篓（{reason}）");
+    }
+
+    /// <summary>图鉴打开期间的处理：与鱼篓相同的暂停、ESC/关闭/外部点击与滚动逻辑。</summary>
+    private void UpdateCompendiumOpen(bool hasCursor, Vector2 cursor, bool pressed, bool released, bool escapePressed, int wheelDelta)
+    {
+        Vector2 local = cursor - SceneRect.Position;
+        if (escapePressed)
+        {
+            CloseCompendium("ESC");
+            _gameplay?.SyncPointerBaseline();
+            return;
+        }
+
+        if (pressed && hasCursor)
+        {
+            InventoryPressResult result = _compendiumView.HandlePress(local);
+            if (result != InventoryPressResult.KeepOpen)
+            {
+                CloseCompendium(result == InventoryPressResult.CloseButton ? "点击关闭按钮" : "点击面板外部");
+                _gameplay?.SyncPointerBaseline();
+                return;
+            }
+        }
+
+        if (released)
+            _compendiumView.HandleRelease();
+
+        if (hasCursor)
+        {
+            _compendiumView.HandleCursor(local);
+            if (wheelDelta != 0 && InventoryView.IsPointInPanel(local))
+                _compendiumView.ScrollByWheelDelta(wheelDelta);
+        }
+        else
+        {
+            _compendiumView.ClearHover();
+        }
+
+        _gameplay?.SyncPointerBaseline();
+    }
+
+    private void CloseCompendium(string reason)
+    {
+        _compendiumView.Close();
+        _leaveTimer = 0;
+        GD.Print($"[Compendium] 关闭图鉴（{reason}）");
+    }
+
+    /// <summary>从主界面打开当前钓场的图鉴。</summary>
+    private void OpenCompendium()
+    {
+        if (_gameplay?.Catalog == null || _compendium == null)
+        {
+            SetNotice("图鉴尚未加载");
+            return;
+        }
+        _compendiumView.Open(_gameplay.Catalog, _compendium, _gameplay.CurrentSceneId);
+        SceneProgress river = _compendium.GetProgress(_gameplay.CurrentSceneId);
+        GD.Print($"[Compendium] 打开图鉴：{SceneDisplayName(_gameplay.CurrentSceneId)} {river.Discovered}/{river.Total}");
+    }
+
+    /// <summary>点击已发现的图鉴格后标记已读并保存。</summary>
+    private void OnCompendiumEntryReadRequested(string sceneId, string fishId)
+    {
+        if (_compendium == null || !_compendium.MarkRead(sceneId, fishId))
+            return;
+        SaveInventory("图鉴已读");
+        _compendiumView.Refresh();
+        if (_gameplay?.Catalog?.TryGetSpecies(fishId, out FishSpecies species) == true)
+            GD.Print($"[Compendium] 已读：{SceneDisplayName(sceneId)}/{species.DisplayName}");
+    }
+
+    private void LoadInventory()
+    {
+        string path = ProjectSettings.GlobalizePath("user://inventory.json");
+        _inventoryStore = new InventoryStore(path);
+        InventoryLoadResult result = _inventoryStore.Load();
+        _pendingCompendiumLoad = result;
+        _inventory.Load(result.Items, result.Gold);
+        _saveSession = new InventorySaveSession(_inventoryStore);
+
+        switch (result.Status)
+        {
+            case InventoryLoadStatus.Corrupt:
+                if (_inventoryStore.BackupPath != null)
+                {
+                    GD.PushWarning($"[Inventory] 存档损坏，原文件已备份为 {_inventoryStore.BackupPath}，本次从空鱼篓开始：{result.Error}");
+                    SetNotice("存档损坏：已备份原文件，从空鱼篓开始");
+                }
+                else
+                {
+                    GD.PushWarning($"[Inventory] 存档损坏且备份失败，已保留原文件并停止自动保存：{_inventoryStore.SaveBlockReason}（{path}）");
+                    _blockedBannerText = "存档损坏且备份失败：无法保存";
+                }
+                break;
+            case InventoryLoadStatus.Recovered:
+                if (_inventoryStore.BackupPath != null)
+                {
+                    GD.PushWarning($"[Inventory] 存档含异常内容（{result.Error}），原文件已备份为 {_inventoryStore.BackupPath}，已载入可用部分");
+                    SetNotice("存档有异常内容：已备份原文件");
+                }
+                else
+                {
+                    GD.PushWarning($"[Inventory] 存档含异常内容且备份失败，已保留原文件并停止自动保存：{_inventoryStore.SaveBlockReason}（{path}）");
+                    _blockedBannerText = "存档异常且备份失败：无法保存";
+                }
+                break;
+            case InventoryLoadStatus.ReadFailed:
+                GD.PushWarning($"[Inventory] 存档读取失败，已保留原文件并停止自动保存：{_inventoryStore.SaveBlockReason}（{path}）");
+                _blockedBannerText = "存档读取失败：本次无法保存";
+                break;
+            case InventoryLoadStatus.VersionTooNew:
+                GD.PushWarning($"[Inventory] 存档版本过高，已保留原文件并停止自动保存：{_inventoryStore.SaveBlockReason}（{path}）");
+                _blockedBannerText = "存档版本过高：本次无法保存";
+                break;
+        }
+
+        GD.Print($"[Inventory] 鱼篓：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，价值 {_inventory.TotalValue} 金币，持有 {_inventory.Gold} 金币 path={path} 自动保存={(_inventoryStore.CanSave ? "开启" : "已停止")}");
+    }
+
+    /// <summary>用运行时鱼种清单建立图鉴：读 v3 图鉴数据或迁移旧档（只为河流补录鱼篓渔获），再恢复抽鱼器的点亮与保底状态。</summary>
+    private void InitializeCompendium()
+    {
+        if (_gameplay?.Catalog == null)
+            return;
+        var compendium = new CompendiumService(_gameplay.Catalog);
+        InventoryLoadResult? loadResult = _pendingCompendiumLoad;
+        if (loadResult is { Status: InventoryLoadStatus.Ok or InventoryLoadStatus.Recovered, Version: < 3 })
+        {
+            int migrated = compendium.MigrateFromLegacyInventory(loadResult.Items);
+            if (migrated > 0)
+                GD.Print($"[Compendium] 旧存档迁移：从鱼篓补录河流图鉴 {migrated} 格，首次进入河流");
+        }
+        else if (loadResult != null)
+        {
+            int skipped = compendium.LoadFrom(loadResult.Compendium);
+            if (skipped > 0)
+                GD.PushWarning($"[Compendium] 图鉴数据有 {skipped} 项无效条目已忽略");
+            if (loadResult.Version <= 0 && loadResult.Status == InventoryLoadStatus.Missing)
+                compendium.LoadFrom(null);
+        }
+        _compendium = compendium;
+
+        CompendiumSaveData state = compendium.ExportSave();
+        foreach (CompendiumRecordData record in state.Records)
+        {
+            try
+            {
+                _gameplay.MarkDiscovered(record.SceneId, record.FishId);
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[Compendium] 恢复图鉴点亮失败（{record.SceneId}/{record.FishId}）：{ex.Message}");
+            }
+        }
+        foreach (CompendiumDuplicateData duplicate in state.Duplicates)
+        {
+            if (TryParseZone(duplicate.Zone, out FishZone zone))
+                _gameplay.RestoreDuplicateCount(duplicate.SceneId, zone, duplicate.Count);
+        }
+        SceneProgress river = compendium.GetProgress("river");
+        GD.Print($"[Compendium] 图鉴：河流 {river.Discovered}/{river.Total}，已解锁场景={string.Join("、", compendium.UnlockedScenes)}，上次场景={compendium.LastScene}");
+    }
+
+    private static bool TryParseZone(string? zone, out FishZone result)
+    {
+        switch (zone)
+        {
+            case "near":
+                result = FishZone.Near;
+                return true;
+            case "middle":
+                result = FishZone.Middle;
+                return true;
+            case "far":
+                result = FishZone.Far;
+                return true;
+            default:
+                result = FishZone.Near;
+                return false;
+        }
+    }
+
+    private string SceneDisplayName(string sceneId) =>
+        _gameplay?.Catalog?.TryGetScene(sceneId, out SceneCatalog? scene) == true ? scene.DisplayName : sceneId;
+
+    /// <summary>
+    /// 钓鱼成功后统一处理：鱼篓入库、本地图鉴纪录/解锁、分区保底同步，再按存档守卫策略保存一次。
+    /// 鱼篓堆叠已满时仍记录图鉴。
+    /// </summary>
+    private void OnFishCaught(FishCatch fish)
+    {
+        // 收鱼动画结束后才展示本次进度，每次钓获都要清空上次结果。
+        _discovery = null;
+        bool inventoryChanged = false;
+        bool compendiumChanged = false;
+        try
+        {
+            InventoryItem stack = _inventory.Add(InventoryItem.FromCatch(fish));
+            inventoryChanged = true;
+            GD.Print($"[Inventory] 入库：{fish.Name}（{fish.Quality}）×1 → 该格 ×{stack.Count}；共 {_inventory.TotalCount} 条，价值 {_inventory.TotalValue} 金币");
+        }
+        catch (InvalidOperationException)
+        {
+            GD.PushWarning($"[Inventory] 入库失败：{fish.Name}（{fish.Quality}）所在格数量已达上限 {InventoryLimits.MaxStackCount}");
+            SetNotice("该格数量已达上限，无法入库");
+        }
+        catch (Exception ex)
+        {
+            GD.PushError($"[Inventory] 入库失败：{ex.Message}");
+        }
+
+        if (_compendium != null && _gameplay != null)
+        {
+            CastSnapshot? snapshot = _gameplay.LastCatchSnapshot;
+            string sceneId = snapshot?.SceneId ?? _gameplay.CurrentSceneId;
+            try
+            {
+                CompendiumUpdate update = _compendium.RecordCatch(sceneId, fish.Id, fish.Quality, fish.LengthCm);
+                compendiumChanged = true;
+                if (snapshot is { } cast)
+                    _compendium.SetDuplicateCount(cast.SceneId, cast.Zone,
+                        _gameplay.DuplicateCount(cast.SceneId, cast.Zone));
+                string sceneName = SceneDisplayName(sceneId);
+                SceneProgress progress = _compendium.GetProgress(sceneId);
+                CollectionProgress overall = _compendium.GetOverallProgress();
+                bool showProgressCard = update.NewDiscovery || update.NewlyUnlockedScenes.Count > 0
+                    || update.NewIridiumCompletion || update.AllScenesCompleted;
+                if (showProgressCard)
+                {
+                    string unlocked = string.Join("、", update.NewlyUnlockedScenes.Select(SceneDisplayName));
+                    _discovery = new DiscoverySummary(update.NewDiscovery, sceneName, progress, unlocked,
+                        update.NewIridiumCompletion, update.AllScenesCompleted, overall.Discovered, overall.Total);
+                    if (unlocked.Length > 0)
+                        GD.Print($"[Compendium] 解锁场景图鉴资格：{unlocked}（{sceneName} {progress.Discovered}/{progress.Total}）");
+                    if (update.NewDiscovery && progress.Completed)
+                        GD.Print($"[Compendium] 场景图鉴集齐：{sceneName}（{progress.Discovered}/{progress.Total}）");
+                    if (update.NewIridiumCompletion)
+                        GD.Print($"[Compendium] 全铱星达成：{sceneName}（铱星 {progress.IridiumCount}/{progress.IridiumTotal}）");
+                    if (update.AllScenesCompleted)
+                        GD.Print($"[Compendium] 三场景图鉴完成：{overall.Discovered}/{overall.Total}");
+                }
+                if (update.NewDiscovery)
+                {
+                    GD.Print($"[Compendium] 首次发现：{sceneName}/{fish.Name}（{update.BestQuality}，长度 {fish.LengthCm}cm）");
+                }
+                else if (update.NewRecord)
+                {
+                    string lengthText = fish.LengthCm > 0 ? $" 最大长度 {update.MaxLengthCm}cm" : "";
+                    SetNotice($"新纪录：{fish.Name} {update.BestQuality}{lengthText}");
+                    GD.Print($"[Compendium] 纪录刷新：{sceneName}/{fish.Name} 累计 {update.Count} 条，最长 {update.MaxLengthCm}cm，最高 {update.BestQuality}");
+                }
+                else
+                {
+                    GD.Print($"[Compendium] 重复钓获：{sceneName}/{fish.Name} 累计 {update.Count} 条，最长 {update.MaxLengthCm}cm，最高 {update.BestQuality}");
+                }
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[Compendium] 图鉴更新失败：{ex.Message}");
+            }
+        }
+
+        if (inventoryChanged || compendiumChanged)
+            SaveInventory(inventoryChanged ? "入库" : "图鉴");
+    }
+
+    /// <summary>单独出售选中格子的 1 条鱼，立即存档并刷新面板；金币达到上限时保持原状态并提示。</summary>
+    private void OnSellOneRequested(InventoryItem item)
+    {
+        if (!_inventory.Sell(item.Category, item.ItemId, item.Quality, 1, out long gained))
+        {
+            SetNotice("无法出售：金币已达上限");
+            return;
+        }
+        SaveInventory("出售");
+        _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
+        GD.Print($"[Inventory] 出售：{item.DisplayName}（{item.Quality}）×1 → +{gained} 金币，持有 {_inventory.Gold} 金币");
+    }
+
+    /// <summary>出售选中格子的全部数量，立即存档并刷新面板；金币达到上限时保持原状态并提示。</summary>
+    private void OnSellStackRequested(InventoryItem item)
+    {
+        int count = item.Count;
+        if (!_inventory.Sell(item.Category, item.ItemId, item.Quality, count, out long gained))
+        {
+            SetNotice("无法出售：金币已达上限");
+            return;
+        }
+        SaveInventory("出售");
+        _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
+        GD.Print($"[Inventory] 出售：{item.DisplayName}（{item.Quality}）×{count} → +{gained} 金币，持有 {_inventory.Gold} 金币");
+    }
+
+    /// <summary>切换选中格子的收藏锁定，立即存档并刷新面板。</summary>
+    private void OnToggleLockRequested(InventoryItem item)
+    {
+        bool locked = !item.Locked;
+        if (!_inventory.SetLocked(item.Category, item.ItemId, item.Quality, locked))
+            return;
+        SaveInventory(locked ? "锁定" : "解锁");
+        _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
+        GD.Print($"[Inventory] {(locked ? "锁定" : "解锁")}：{item.DisplayName}（{item.Quality}）");
+    }
+
+    /// <summary>确认后一键出售全部未锁定鱼，立即存档并刷新面板；金币达到上限时保持原状态并提示。</summary>
+    private void OnSellAllRequested()
+    {
+        long count = _inventory.SellableCount;
+        if (count <= 0)
+            return;
+        if (!_inventory.TrySellAllUnlocked(out long gained))
+        {
+            SetNotice("无法出售：金币已达上限");
+            return;
+        }
+        SaveInventory("一键出售");
+        _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
+        GD.Print($"[Inventory] 一键出售：{count} 条 → +{gained} 金币，持有 {_inventory.Gold} 金币");
+    }
+
+    /// <summary>
+    /// 出售/锁定/入库后的统一存档入口：成功则清除待保存状态；失败时记录待保存状态并安排重试，
+    /// 界面顶部显示“尚未保存”，内存状态照常生效。
+    /// </summary>
+    private void SaveInventory(string action)
+    {
+        if (_saveSession == null)
+        {
+            GD.PushWarning($"[Inventory] 存档保存失败：存档未初始化（{action}）");
+            RefreshBanner();
+            return;
+        }
+        if (_saveSession.Save(_inventory.Items, _inventory.Gold, action, _compendium?.ExportSave()))
+        {
+            RefreshBanner();
+            return;
+        }
+        GD.PushWarning($"[Inventory] 存档保存失败（{action}）：{_saveSession.LastError}");
+        RefreshBanner();
+    }
+
+    /// <summary>立即重试待保存内容；返回是否已无待保存数据（成功或本来就没有）。</summary>
+    private bool RetryPendingSave()
+    {
+        if (_saveSession == null || !_saveSession.HasPendingSave)
+            return true;
+        SaveRetryResult result = _saveSession.Retry(_inventory.Items, _inventory.Gold, _compendium?.ExportSave());
+        if (result == SaveRetryResult.Succeeded)
+        {
+            GD.Print($"[Inventory] 存档补存成功：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，持有 {_inventory.Gold} 金币");
+            RefreshBanner();
+            return true;
+        }
+        if (result == SaveRetryResult.Failed)
+        {
+            GD.PushWarning($"[Inventory] 存档补存失败：{_saveSession.LastError}");
+            RefreshBanner();
+        }
+        return false;
+    }
+
+    /// <summary>每帧推进提示计时与补存重试计时（退避 2s→4s→8s→10s）。</summary>
+    private void UpdateSaveTimers(float dt)
+    {
+        if (_noticeTimer > 0f && _expanded)
+        {
+            _noticeTimer = Mathf.Max(0f, _noticeTimer - dt);
+            if (_noticeTimer <= 0f)
+                _noticeText = "";
+        }
+
+        if (_saveSession is { HasPendingSave: true })
+        {
+            SaveRetryResult retry = _saveSession.Tick(dt, _inventory.Items, _inventory.Gold, _compendium?.ExportSave());
+            if (retry == SaveRetryResult.Succeeded)
+            {
+                GD.Print($"[Inventory] 存档补存成功：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，持有 {_inventory.Gold} 金币");
+                if (_quitDialogOpen)
+                {
+                    QuitNow();
+                    return;
+                }
+            }
+        }
+        RefreshBanner();
+    }
+
+    /// <summary>设置一条临时提示（默认展示 10 秒，收起悬浮球期间暂停计时）。</summary>
+    private void SetNotice(string text, float seconds = NoticeSeconds)
+    {
+        _noticeText = text;
+        _noticeTimer = seconds;
+        RefreshBanner();
+    }
+
+    /// <summary>刷新顶部横幅：待保存/存档不可写状态优先，其次是临时提示。</summary>
+    private void RefreshBanner()
+    {
+        if (_banner == null || _bannerLabel == null)
+            return;
+        string text = "";
+        if (_saveSession is { HasPendingSave: true })
+            text = _saveSession.IsBlocked ? "尚未保存：存档无法写入" : "尚未保存，正在重试…";
+        else if (_saveSession is { IsBlocked: true })
+            text = string.IsNullOrEmpty(_blockedBannerText) ? "存档未载入：本次无法保存" : _blockedBannerText;
+        else if (_noticeTimer > 0f && !string.IsNullOrEmpty(_noticeText))
+            text = _noticeText;
+
+        bool visible = text.Length > 0;
+        if (_bannerLabel.Text != text)
+            _bannerLabel.Text = text;
+        if (_banner.Visible != visible)
+            _banner.Visible = visible;
+    }
+
+    /// <summary>托盘退出：有未保存进度时先立即补存一次；仍失败则展开界面弹出确认框，避免玩家误以为已保存。</summary>
+    private void OnQuitRequested()
+    {
+        if (_quitDialogOpen)
+            return;
+        if (_saveSession is { HasPendingSave: true })
+        {
+            if (RetryPendingSave())
+            {
+                QuitNow();
+                return;
+            }
+            OpenQuitDialog();
+            return;
+        }
+        QuitNow();
+    }
+
+    private void QuitNow()
+    {
+        _forceQuit = true;
+        _quitDialogOpen = false;
+        if (_quitDialogLayer != null)
+            _quitDialogLayer.Visible = false;
+        GetTree().Quit();
+    }
+
+    private void OpenQuitDialog()
+    {
+        if (!_expanded)
+            SetExpanded(true);
+        _quitDialogOpen = true;
+        if (_quitDialogLayer != null)
+            _quitDialogLayer.Visible = true;
+        if (_quitDialogMessage != null)
+            _quitDialogMessage.Text = "退出将丢失本次未保存的进度";
+        if (_quitDialogHint != null)
+            _quitDialogHint.Text = "可重试保存，或取消退出后继续游戏";
+        ClearQuitDialogHovers();
+    }
+
+    private void CloseQuitDialog()
+    {
+        _quitDialogOpen = false;
+        if (_quitDialogLayer != null)
+            _quitDialogLayer.Visible = false;
+        ClearQuitDialogHovers();
+    }
+
+    private void UpdateQuitDialog(bool hasCursor, Vector2 cursor, bool pressed, bool escapePressed)
+    {
+        if (escapePressed)
+        {
+            CloseQuitDialog();
+            return;
+        }
+        if (hasCursor)
+            UpdateQuitDialogHover(cursor);
+        else
+            ClearQuitDialogHovers();
+        if (!pressed || !hasCursor)
+            return;
+
+        if (QuitCancelRect.HasPoint(cursor))
+        {
+            CloseQuitDialog();
+        }
+        else if (QuitRetryRect.HasPoint(cursor))
+        {
+            if (RetryPendingSave())
+                QuitNow();
+            else if (_quitDialogHint != null)
+                _quitDialogHint.Text = "保存仍失败，请稍后重试";
+        }
+        else if (QuitForceRect.HasPoint(cursor))
+        {
+            QuitNow();
+        }
+    }
+
+    private void UpdateQuitDialogHover(Vector2 cursor)
+    {
+        SetDialogButtonHover(_quitCancelButton, QuitCancelRect.HasPoint(cursor));
+        SetDialogButtonHover(_quitRetryButton, QuitRetryRect.HasPoint(cursor));
+        SetDialogButtonHover(_quitForceButton, QuitForceRect.HasPoint(cursor));
+    }
+
+    private void ClearQuitDialogHovers()
+    {
+        SetDialogButtonHover(_quitCancelButton, false);
+        SetDialogButtonHover(_quitRetryButton, false);
+        SetDialogButtonHover(_quitForceButton, false);
+    }
+
+    /// <summary>收起时点击悬浮球展开主界面（只认在球上开始的按下）；展开后光标离开主界面并超过宽限时间才收起。</summary>
+    private void UpdatePresence(float delta, bool pressed)
+    {
+        if (_desktop == null)
+            return;
+
+        bool hasCursor = _desktop.TryGetCursorLogical(out Vector2 cursor);
+        if (!_expanded)
+        {
+            _leaveTimer = 0;
+            if (_ballWasDragged)
+            {
+                if (_desktop.IsDragging)
+                    return;
+
+                // 拖动结束后仍保持悬浮球，避免松开鼠标的瞬间误展开主界面。
+                _ballWasDragged = false;
+                return;
+            }
+
+            if (_ballPressPending)
+            {
+                if (_desktop.IsPrimaryButtonDown())
+                {
+                    if (_desktop.TryGetCursorScreen(out Vector2I currentScreen)
+                        && currentScreen.DistanceTo(_ballPressScreen) >= BallDragThresholdPx)
+                    {
+                        _ballPressPending = false;
+                        _ballWasDragged = true;
+                        _desktop.BeginDrag();
+                    }
+                    return;
+                }
+
+                _ballPressPending = false;
+                if (hasCursor && BallRect.HasPoint(cursor))
+                {
+                    _ballScreenAnchor = _ballPressScreen;
+                    _restoreBallAnchor = true;
+                    _desktop.CenterWindowOnLogicalPoint(BallCenter);
+                    SetExpanded(true);
+                }
+                return;
+            }
+
+            // 只认“在球上出现新的按下”：在其他窗口按住鼠标经过悬浮球时，pressed 为 false，不会触发拖动或展开
+            if (pressed && hasCursor && BallRect.HasPoint(cursor)
+                && _desktop.TryGetCursorScreen(out _ballPressScreen))
+                _ballPressPending = true;
+            return;
+        }
+
+        // 拖动把手时窗口跟随光标，暂时越界不收起；无原生光标（headless）时保持现状
+        if (!hasCursor || _desktop.IsDragging)
+        {
+            if (_desktop.IsDragging)
+                _restoreBallAnchor = false;
+            _leaveTimer = 0;
+            return;
+        }
+
+        if (MainBounds.HasPoint(cursor))
+        {
+            _leaveTimer = 0;
+            return;
+        }
+
+        _leaveTimer += delta;
+        if (_leaveTimer >= LeaveGraceSeconds)
+            SetExpanded(false);
+    }
+
+    private void SetExpanded(bool expanded)
+    {
+        if (_expanded == expanded)
+            return;
+
+        ApplyMode(expanded);
+
+        // 先切回悬浮球轮廓再回锚点：夹取按当前轮廓计算，若仍按主界面轮廓夹取，贴边的球会回不到按下位置
+        if (!expanded && _restoreBallAnchor && _desktop != null)
+        {
+            _desktop.MoveLogicalPointToScreen(BallCenter, _ballScreenAnchor);
+            _restoreBallAnchor = false;
+        }
+
+        GD.Print(expanded ? "[Ball] 展开主界面" : "[Ball] 鼠标离开，收起为悬浮球");
+    }
+
+    /// <summary>两种形态共用同一窗口：只切换轮廓（球圆 / 场景）与可见节点；轮廓切换后按新轮廓重新夹取，贴边时窗口会挪动以保证可见部分不出屏。</summary>
+    private void ApplyMode(bool expanded)
+    {
+        _expanded = expanded;
+        _leaveTimer = 0;
+        _mainUi.Visible = expanded;
+        _ball.Visible = !expanded;
+        _desktop?.SetRegions(expanded ? MainRegions : BallRegions);
+    }
+
+    /// <summary>鱼线和浮标使用同一帧的竿尖及浮标坐标。</summary>
     private void UpdateView(float delta)
     {
-        if (_desktop == null || _gameplay == null || _statusLabel == null || _bobber == null || _ghostBobber == null
+        if (_desktop == null || _gameplay == null || _bobber == null
             || _line == null || _powerBar == null || _gauge == null || _effects == null)
             return;
 
@@ -96,291 +924,356 @@ public partial class MainWindow : Control
             return;
 
         FishingSession s = _gameplay.Session;
-        _animTime += delta;
-
-        // 浮标与连线默认隐藏，具体阶段按需显示
-        _bobber.Visible = false;
-        _ghostBobber.Visible = false;
-        _line.Visible = false;
-        _powerBar.Visible = false;
-
-        // 落点（场景局部坐标）
-        Vector2 anchorLocal = new(CastXLocal((float)s.CastDistanceT), BobberLaneYLocal);
-
-        // 动效层先推进（人物偏移会在本帧生效）
-        _effects.Sync(delta, s, anchorLocal);
-
-        Vector2 anchor = SceneRect.Position + anchorLocal;
-        Vector2 rodTip = SceneRect.Position + RodTipLocal + (Vector2)_effects.CurrentFisherOffset;
-        Vector2 restPos = BobberRestPosition(anchor);
-
-        bool fighting = s.Phase == FishingPhase.Fighting;
-        _gauge.Visible = fighting;
-
-        if (fighting)
+        _ball.Sync(delta, s);
+        if (_ball.State != _lastBallState)
         {
-            _gauge.SetState(s.Progress, s.BarCenter, s.BarHalfHeight, s.FishPosition, s.FishHalfHeight, s.IsOverlap, s.IsTelegraphing);
-            if (s.IsTelegraphing)
-                SetStatus("鱼要冲刺了！跟紧", HintTelegraph);
-            else if (s.IsOverlap)
-                SetStatus("稳稳跟住 · 保持重叠", HintOverlap);
-            else
-                SetStatus("按住上浮 · 松开下沉", HintMiss);
-            return;
+            _lastBallState = _ball.State;
+            GD.Print($"[Ball] 状态={FloatingBallView.Describe(_ball.State)}");
         }
 
-        switch (s.Phase)
+        float distance = (float)s.CastDistanceT;
+        Vector2 anchor = new(CastXLocal(distance), BobberLaneYLocal);
+        Texture2D? catchTexture = s.Catch is { } catchData
+            ? GD.Load<Texture2D>(catchData.SpritePath)
+            : null;
+        if (_expanded)
         {
-            case FishingPhase.Idle:
-                SetStatus("按住蓄力，松开抛竿", TextIdle);
-                break;
-            case FishingPhase.Charging:
-            {
-                float power = (float)s.ChargePower;
-                _powerBar.Visible = true;
-                _powerBar.SetPower(power);
-                Vector2 ghostAnchor = new(CastXLocal((float)s.DistanceTFor(power)), BobberLaneYLocal);
-                _ghostBobber.Visible = true;
-                _ghostBobber.Position = BobberRestPosition(SceneRect.Position + ghostAnchor);
-                SetStatus("松开抛竿！力气越大抛得越远", TextCharge);
-                break;
-            }
-            case FishingPhase.Casting:
-            {
-                float k = Mathf.Clamp((float)(s.PhaseTimeSeconds / s.CastFlightSeconds), 0f, 1f);
-                Vector2 p = rodTip.Lerp(anchor, k);
-                p.Y -= Mathf.Sin(k * Mathf.Pi) * BobberArcHeight;
-                _bobber.Visible = true;
-                _bobber.Position = p + new Vector2(-BobberW / 2f, -16f);
-                SetLine(rodTip, p);
-                SetStatus("抛竿——", TextWaiting);
-                break;
-            }
-            case FishingPhase.Waiting:
-            {
-                Vector2 p = anchor + new Vector2(0, Mathf.Sin(_animTime * 2.4f) * 1.5f);
-                _bobber.Visible = true;
-                _bobber.Position = restPos + new Vector2(0, Mathf.Sin(_animTime * 2.4f) * 1.5f);
-                SetLine(rodTip, p + new Vector2(0, -14f));
-                SetStatus("等待鱼儿上钩…", TextWaiting);
-                break;
-            }
-            case FishingPhase.Bite:
-            {
-                Vector2 p = anchor + new Vector2(Mathf.Sin(_animTime * 26f) * 2.5f, 4f + Mathf.Sin(_animTime * 18f) * 1.5f);
-                _bobber.Visible = true;
-                _bobber.Position = restPos + new Vector2(Mathf.Sin(_animTime * 26f) * 2.5f, 4f + Mathf.Sin(_animTime * 18f) * 1.5f);
-                SetLine(rodTip, p + new Vector2(0, -14f));
-                SetStatus("上钩了！点击抬杆", TextBite);
-                break;
-            }
-            case FishingPhase.Result:
-                SetStatus(s.IsSuccess ? $"成功！\n钓到了：{s.FishDisplayName}" : FailureText(s.Failure), s.IsSuccess ? TextBite : TextFail);
-                break;
+            FishingClock clock = _gameplay.Clock;
+            _effects.UpdateWeather((float)(clock.ExactMinute / 60), clock.State.Weather == FishingWeather.Rain, delta);
+        }
+        _effects.Sync(delta, s, anchor, catchTexture);
+        _settlement.SetCatch(s.Catch, s.Catch != null && _effects.IsCatchSettlementReady, _discovery);
+        UpdatePowerBar(_powerBar, s);
+
+        _gauge.Visible = s.Phase == FishingPhase.Fighting;
+        if (_gauge.Visible)
+            _gauge.SetState(s.Progress, s.BarCenter, s.BarHalfHeight, s.FishPosition, s.IsOverlap, s.IsTelegraphing);
+
+        _bobber.Visible = _line.Visible = _effects.BobberPosition.HasValue;
+        if (_effects.BobberPosition is Vector2 position)
+        {
+            _bobber.Position = (SceneRect.Position + position - BobberWaterline).Round();
+            SetLine(SceneRect.Position + _effects.RodTip, _bobber.Position + Vector2.Right * BobberWaterline.X);
         }
     }
 
+    /// <summary>松开后短暂保留锁定值。跨过落水时刻继续淡出，收杆或起钩立即结束。</summary>
+    private static void UpdatePowerBar(CastPowerBar bar, FishingSession s)
+    {
+        float elapsed = s.Phase switch
+        {
+            FishingPhase.Charging => 0f,
+            FishingPhase.Casting => (float)s.PhaseTimeSeconds,
+            FishingPhase.Waiting => (float)(s.CastFlightSeconds + s.PhaseTimeSeconds),
+            _ => float.PositiveInfinity,
+        };
+
+        bar.Visible = elapsed < PowerHoldSeconds + PowerFadeSeconds;
+        if (!bar.Visible)
+            return;
+
+        float opacity = 1f - Mathf.SmoothStep(PowerHoldSeconds, PowerHoldSeconds + PowerFadeSeconds, elapsed);
+        bar.Modulate = new Color(1, 1, 1, opacity);
+        bar.SetPower(s.Phase == FishingPhase.Charging ? s.ChargePower : s.LastCastPower);
+    }
+
+    /// <summary>距离越大，落点越靠左。</summary>
     private static float CastXLocal(float distanceT)
     {
         return Mathf.Lerp(CastNearXLocal, CastFarXLocal, Mathf.Clamp(distanceT, 0f, 1f));
     }
 
-    private static Vector2 BobberRestPosition(Vector2 anchor)
-    {
-        return anchor + new Vector2(-BobberW / 2f, -22f);
-    }
-
+    /// <summary>用微垂的鱼线连接活动竿尖和浮标。</summary>
     private void SetLine(Vector2 from, Vector2 to)
     {
         if (_line == null)
             return;
 
-        Vector2 mid = (from + to) * 0.5f + new Vector2(0, 10f); // 鱼线下垂
-        _line.Visible = true;
-        _line.Points = new[] { from, mid, to };
+        float sag = Mathf.Min(7f, Mathf.Abs(from.X - to.X) * 0.1f);
+        for (int i = 0; i < _linePoints.Length; i++)
+        {
+            float t = (float)i / (_linePoints.Length - 1);
+            _linePoints[i] = from.Lerp(to, t) + Vector2.Down * (4f * sag * t * (1f - t));
+        }
+        _line.Points = _linePoints;
     }
 
+    /// <summary>保留把手与场景两块区域的输入边界，所有装饰均忽略鼠标事件；主界面节点统一挂在 MainUi 下便于整体收起。</summary>
     private void BuildUi()
     {
-        var handle = new Panel
-        {
-            Name = "DragHandle",
-            Position = HandleRect.Position,
-            Size = HandleRect.Size,
-            MouseDefaultCursorShape = CursorShape.Move,
-        };
-        handle.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.93f, 0.87f, 0.72f, 0.95f), new Color(0.46f, 0.32f, 0.15f, 0.95f), 14));
-        handle.GuiInput += OnHandleGuiInput;
-        AddChild(handle);
-        Label handleLabel = MakeLabel("按住拖动", 13, new Color(0.24f, 0.16f, 0.07f));
-        handle.AddChild(handleLabel);
-        handleLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        TextureFilter = TextureFilterEnum.Nearest;
+        _mainUi = new Control { Name = "MainUi", MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_mainUi);
+        _mainUi.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        // 无人物背景（人物+鱼竿由动效层以精灵方式叠加，实现动作）
-        var scene = new TextureRect
-        {
-            Name = "Scene",
-            Position = SceneRect.Position,
-            Size = SceneRect.Size,
-            Texture = GD.Load<Texture2D>("res://assets/art/pond_scene_bg.png"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            MouseFilter = MouseFilterEnum.Stop,
-        };
-        AddChild(scene);
-
+        TextureRect bank = AddArt("Scene", "bank", SceneRect, MouseFilterEnum.Stop);
         _effects = new PondEffectsView
         {
-            Name = "PondEffects",
-            Position = SceneRect.Position,
-            Size = SceneRect.Size,
-            MouseFilter = MouseFilterEnum.Ignore,
+            Name = "PondEffects", Position = SceneRect.Position, Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore, ClipContents = true,
         };
-        AddChild(_effects);
-
+        _mainUi.AddChild(_effects);
+        _effects.AttachLighting(bank);
         _line = new Line2D
         {
-            Name = "FishingLine",
-            Width = 1.5f,
-            DefaultColor = new Color(0.93f, 0.92f, 0.86f, 0.85f),
-            Antialiased = true,
-            Visible = false,
+            Name = "FishingLine", Width = 1f, DefaultColor = new Color("fffbe5ec"),
+            Antialiased = true, Visible = false,
         };
-        AddChild(_line);
-
-        Texture2D bobberTexture = GD.Load<Texture2D>("res://assets/art/bobber_pixel.svg");
-        _bobber = new TextureRect
-        {
-            Name = "Bobber",
-            Size = new Vector2(BobberW, 32),
-            Texture = bobberTexture,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            MouseFilter = MouseFilterEnum.Ignore,
-            Visible = false,
-        };
-        AddChild(_bobber);
-
-        _ghostBobber = new TextureRect
-        {
-            Name = "GhostBobber",
-            Size = new Vector2(BobberW, 32),
-            Texture = bobberTexture,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            MouseFilter = MouseFilterEnum.Ignore,
-            Modulate = new Color(1f, 1f, 1f, 0.45f),
-            Visible = false,
-        };
-        AddChild(_ghostBobber);
-
-        var frame = new Panel
-        {
-            Name = "SceneFrame",
-            Position = SceneRect.Position,
-            Size = SceneRect.Size,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        var frameBox = new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0), BorderColor = new Color(0.44f, 0.3f, 0.13f, 0.95f), AntiAliasing = true };
-        frameBox.SetBorderWidthAll(3);
-        frameBox.SetCornerRadiusAll(12);
-        frame.AddThemeStyleboxOverride("panel", frameBox);
-        AddChild(frame);
-
-        _powerBar = new CastPowerBar
-        {
-            Name = "CastPowerBar",
-            Position = SceneRect.Position + new Vector2(84, 204),
-            Size = new Vector2(120, 16),
-            MouseFilter = MouseFilterEnum.Ignore,
-            Visible = false,
-        };
-        AddChild(_powerBar);
+        _mainUi.AddChild(_line);
+        _bobber = AddArt("Bobber", "float", new Rect2(Vector2.Zero, BobberSize));
+        _bobber.Visible = false;
+        AddArt("SceneFrame", "frame", SceneRect);
 
         _gauge = new FightGaugeView
         {
-            Name = "FightGauge",
-            Position = SceneRect.Position + new Vector2(60, 16),
-            Size = new Vector2(168, 204),
+            Name = "FightGauge", Position = SceneRect.Position + new Vector2(219, 44),
+            Size = new Vector2(40, 120),
+            MouseFilter = MouseFilterEnum.Ignore, Visible = false,
+        };
+        _mainUi.AddChild(_gauge);
+        _powerBar = new CastPowerBar
+        {
+            Name = "CastPowerBar", Position = SceneRect.Position + new Vector2(175, 82),
+            Size = new Vector2(60, 11),
+            MouseFilter = MouseFilterEnum.Ignore, Visible = false,
+        };
+        _mainUi.AddChild(_powerBar);
+
+        _hud = new FishingHud { Name = "FishingHud", Size = SceneRect.Size, MouseFilter = MouseFilterEnum.Ignore };
+        _mainUi.AddChild(_hud);
+
+        _settlement = new FishingSettlementView
+        {
+            Name = "FishingSettlement",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _mainUi.AddChild(_settlement);
+
+        _inventoryView = new InventoryView
+        {
+            Name = "InventoryView",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _inventoryView.SellOneRequested += OnSellOneRequested;
+        _inventoryView.SellStackRequested += OnSellStackRequested;
+        _inventoryView.ToggleLockRequested += OnToggleLockRequested;
+        _inventoryView.SellAllRequested += OnSellAllRequested;
+        _mainUi.AddChild(_inventoryView);
+
+        _compendiumView = new CompendiumView
+        {
+            Name = "CompendiumView",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _compendiumView.EntryReadRequested += OnCompendiumEntryReadRequested;
+        _mainUi.AddChild(_compendiumView);
+
+        BuildSaveBanner();
+        BuildQuitDialog();
+    }
+
+    /// <summary>顶部保存/存档状态横幅：显示“尚未保存”、存档无法写入或读档异常备份提示，不拦截鼠标。</summary>
+    private void BuildSaveBanner()
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color("171b2af2"),
+            BorderColor = new Color("c47a52"),
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            BorderWidthTop = 1,
+            BorderWidthBottom = 1,
+        };
+        _banner = new Panel
+        {
+            Name = "SaveBanner",
+            Position = BannerRect.Position,
+            Size = BannerRect.Size,
             MouseFilter = MouseFilterEnum.Ignore,
             Visible = false,
         };
-        AddChild(_gauge);
+        _banner.AddThemeStyleboxOverride("panel", style);
+        _mainUi.AddChild(_banner);
 
-        var opArea = new Panel
-        {
-            Name = "OpArea",
-            Position = OpRect.Position,
-            Size = OpRect.Size,
-            MouseDefaultCursorShape = CursorShape.PointingHand,
-        };
-        opArea.AddThemeStyleboxOverride("panel", MakeBox(new Color(0.13f, 0.1f, 0.07f, 0.94f), new Color(0.55f, 0.4f, 0.2f, 0.95f), 14));
-        AddChild(opArea);
-
-        _statusLabel = MakeLabel("按住蓄力，松开抛竿", 14, TextIdle);
-        opArea.AddChild(_statusLabel);
-        _statusLabel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-    }
-
-    private void OnHandleGuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
-        {
-            AcceptEvent();
-            _desktop?.BeginDrag();
-        }
-    }
-
-    private void SetStatus(string text, Color color)
-    {
-        if (_statusLabel == null)
-            return;
-
-        _statusLabel.Visible = true;
-        if (_statusLabel.Text != text)
-            _statusLabel.Text = text;
-        if (_lastStatusColor != color)
-        {
-            _lastStatusColor = color;
-            _statusLabel.AddThemeColorOverride("font_color", color);
-        }
-    }
-
-    private void ToggleWindowVisibility()
-    {
-        if (_desktop == null)
-            return;
-
-        bool shown = _desktop.ToggleShown();
-        GD.Print($"[Tray] 浮窗可见性 = {shown}");
-    }
-
-    private static string FailureText(FailureReason reason) => reason switch
-    {
-        FailureReason.MissedBite => "跑了…\n没来得及抬杆",
-        FailureReason.HookOff => "脱钩了…\n鱼跑了",
-        _ => "失败",
-    };
-
-    private static StyleBoxFlat MakeBox(Color bg, Color border, int radius)
-    {
-        var box = new StyleBoxFlat { BgColor = bg, BorderColor = border, AntiAliasing = true };
-        box.SetCornerRadiusAll(radius);
-        box.SetBorderWidthAll(2);
-        return box;
-    }
-
-    private static Label MakeLabel(string text, int fontSize, Color color)
-    {
         var label = new Label
         {
-            Text = text,
+            Position = Vector2.Zero,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
         };
+        _banner.AddChild(label);
+        label.AddThemeFontSizeOverride("font_size", 9);
+        label.AddThemeColorOverride("font_color", new Color("ffd08a"));
+        label.AddThemeColorOverride("font_shadow_color", new Color("0b1020d9"));
+        label.AddThemeConstantOverride("shadow_offset_x", 1);
+        label.AddThemeConstantOverride("shadow_offset_y", 1);
+        label.Size = BannerRect.Size;
+        _bannerLabel = label;
+        RefreshBanner();
+    }
+
+    /// <summary>退出前仍有未保存进度时的确认框：重试保存 / 取消退出 / 仍然退出。</summary>
+    private void BuildQuitDialog()
+    {
+        _quitDialogLayer = new Control
+        {
+            Name = "QuitDialogLayer",
+            Position = Vector2.Zero,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        _mainUi.AddChild(_quitDialogLayer);
+
+        var dim = new ColorRect
+        {
+            Position = Vector2.Zero,
+            Size = SceneRect.Size,
+            Color = new Color("091723d8"),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _quitDialogLayer.AddChild(dim);
+
+        var dialog = new Panel
+        {
+            Name = "QuitDialog",
+            Position = QuitDialogRect.Position,
+            Size = QuitDialogRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color("171b2af8"),
+            BorderColor = new Color("8c5b4d"),
+            BorderWidthLeft = 2,
+            BorderWidthRight = 2,
+            BorderWidthTop = 2,
+            BorderWidthBottom = 2,
+            ShadowColor = new Color("0b101bcc"),
+            ShadowSize = 2,
+            ShadowOffset = new Vector2(2, 3),
+        };
+        dialog.AddThemeStyleboxOverride("panel", style);
+        _quitDialogLayer.AddChild(dialog);
+
+        AddLabel(dialog, "存档尚未保存", 12, new Color("fff0bd"), new Rect2(0, 8, QuitDialogRect.Size.X, 18));
+        _quitDialogMessage = AddLabel(dialog, "退出将丢失本次未保存的进度", 10, new Color("b8c7bd"),
+            new Rect2(0, 30, QuitDialogRect.Size.X, 14));
+        _quitDialogHint = AddLabel(dialog, "可重试保存，或取消退出后继续游戏", 9, new Color("f6b957"),
+            new Rect2(0, 48, QuitDialogRect.Size.X, 14));
+        _quitDialogHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
+        _quitCancelButton = CreateDialogButton(_quitDialogLayer, QuitCancelRect, "取消");
+        _quitRetryButton = CreateDialogButton(_quitDialogLayer, QuitRetryRect, "重试保存");
+        _quitForceButton = CreateDialogButton(_quitDialogLayer, QuitForceRect, "仍然退出", danger: true);
+    }
+
+    private static DialogButton CreateDialogButton(Control parent, Rect2 rect, string text, bool danger = false)
+    {
+        var style = new StyleBoxFlat
+        {
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            BorderWidthTop = 1,
+            BorderWidthBottom = 1,
+        };
+        var panel = new Panel
+        {
+            Name = "Button",
+            Position = rect.Position,
+            Size = rect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        panel.AddThemeStyleboxOverride("panel", style);
+        parent.AddChild(panel);
+
+        var label = new Label
+        {
+            Position = Vector2.Zero,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Text = text,
+        };
+        panel.AddChild(label);
+        label.AddThemeFontSizeOverride("font_size", 9);
+        label.AddThemeColorOverride("font_shadow_color", new Color("0b1020d9"));
+        label.AddThemeConstantOverride("shadow_offset_x", 1);
+        label.AddThemeConstantOverride("shadow_offset_y", 1);
+        label.Size = rect.Size;
+
+        var button = new DialogButton { Panel = panel, Style = style, Label = label, Danger = danger };
+        ApplyDialogButtonStyle(button);
+        return button;
+    }
+
+    private static void ApplyDialogButtonStyle(DialogButton button)
+    {
+        if (button.Hover)
+        {
+            button.Style.BgColor = new Color("3a2c44");
+            button.Style.BorderColor = button.Danger ? new Color("ff9b7a") : new Color("f6b957");
+            button.Label.AddThemeColorOverride("font_color", new Color("fff0bd"));
+            return;
+        }
+        button.Style.BgColor = new Color("171b2af0");
+        button.Style.BorderColor = button.Danger ? new Color("b35a4a") : new Color("8c5b4d");
+        button.Label.AddThemeColorOverride("font_color", button.Danger ? new Color("ff9b7a") : new Color("fff0bd"));
+    }
+
+    private static void SetDialogButtonHover(DialogButton? button, bool hover)
+    {
+        if (button == null || button.Hover == hover)
+            return;
+        button.Hover = hover;
+        ApplyDialogButtonStyle(button);
+    }
+
+    /// <summary>使用原始像素尺寸叠放场景和木牌。</summary>
+    private TextureRect AddArt(string name, string asset, Rect2 rect, MouseFilterEnum mouse = MouseFilterEnum.Ignore)
+    {
+        var layer = new TextureRect
+        {
+            Name = name, Texture = GD.Load<Texture2D>($"res://assets/art/spring/{asset}.png"),
+            Position = rect.Position, Size = rect.Size, MouseFilter = mouse,
+        };
+        _mainUi.AddChild(layer);
+        return layer;
+    }
+
+    /// <summary>创建界面文字，统一使用场景的像素色。</summary>
+    private static Label AddLabel(Control parent, string text, int fontSize, Color color, Rect2 rect)
+    {
+        var label = new Label
+        {
+            Position = rect.Position,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Text = text,
+        };
+        parent.AddChild(label);
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color);
+        // 字号覆盖并加入场景树后再设置 Size，避免 Label 按默认 16 号字的最小高度把尺寸撑大
+        label.Size = rect.Size;
         return label;
+    }
+
+    /// <summary>退出确认框里的像素按钮（Panel + Label，按悬停换色）。</summary>
+    private sealed class DialogButton
+    {
+        public Panel Panel = null!;
+        public StyleBoxFlat Style = null!;
+        public Label Label = null!;
+        public bool Hover;
+        public bool Danger;
     }
 }

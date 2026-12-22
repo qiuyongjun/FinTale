@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "crab"
+DisplayName = "螃蟹"
+Description = "长着两个强壮螯的海生甲壳纲生物。"
+SpritePath = "res://assets/art/fish/crab.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Crab"
+SizeMinCm = 3
+SizeMaxCm = 51
+RequiresCatch = ""
+AvailabilityWeather = "any"

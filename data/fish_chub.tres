@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "chub"
+DisplayName = "鲢鱼"
+Description = "一种常见的淡水鱼，因贪吃的食性而广为人知。"
+SpritePath = "res://assets/art/fish/chub.png"
+BasePrice = 50
+SilverPrice = 62
+GoldPrice = 75
+IridiumPrice = 100
+Category = "common"
+Mode = "fight"
+Difficulty = 35
+Profile = "normal"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Chub"
+SizeMinCm = 30
+SizeMaxCm = 64
+RequiresCatch = ""
+AvailabilityWeather = "any"
+FightOverride = true
+WaitMinSeconds = 60.0
+WaitMaxSeconds = 180.0
+BiteWindowSeconds = 7.0
+ResultDisplaySeconds = 3.0
+CastChargeSeconds = 0.8
+CastMaxHoldSeconds = 0.05
+CastFlightSeconds = 0.45
+MinCastPowerT = 0.15
+FightInitialProgress = 0.25
+FightInitialBar = 0.5
+FightInitialFish = 0.5
+BarHalfHeight = 0.1
+FishHalfHeight = 0.045
+BarRiseSpeed = 0.7
+BarFallSpeed = 0.68
+ProgressGainPerSecond = 0.075
+ProgressDecayPerSecond = 0.105
+LateFightStartProgress = 0.55
+LateFightSpeedBoost = 0.6
+FishMargin = 0.1
+CalmSpeedMin = 0.34
+CalmSpeedMax = 0.5
+CalmPauseMin = 0.1
+CalmPauseMax = 0.3
+CalmMoveMin = 0.16
+CalmMoveMax = 0.36
+PullIntervalMin = 2.5
+PullIntervalMax = 4.0
+PullBurstAmplitude = 0.12
+PullBurstStepSeconds = 0.18
+PullBurstStepsMin = 3
+PullBurstStepsMax = 5
+DashTelegraphSeconds = 0.55
+DashFirstDelayMin = 2.5
+DashFirstDelayMax = 4.5
+DashIntervalMin = 3.5
+DashIntervalMax = 6.0
+DashSpeed = 1.7
+MaxDashes = 3
+MaxStepSeconds = 0.1

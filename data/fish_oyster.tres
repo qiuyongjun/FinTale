@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "oyster"
+DisplayName = "牡蛎"
+Description = "以滤水的方式觅食。在这个过程中，会清除环境中的有毒有害物质。"
+SpritePath = "res://assets/art/fish/oyster.png"
+BasePrice = 40
+SilverPrice = 50
+GoldPrice = 60
+IridiumPrice = 80
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Oyster"
+SizeMinCm = 3
+SizeMaxCm = 13
+RequiresCatch = ""
+AvailabilityWeather = "any"

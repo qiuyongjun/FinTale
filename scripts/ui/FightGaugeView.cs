@@ -4,111 +4,82 @@ using Godot;
 namespace FinTale.UI;
 
 /// <summary>
-/// T2 占位遛鱼仪表（星露谷式升降条）：
-/// 左侧进度条（满=成功，空=脱钩）；右侧量程列内，绿色接鱼条随按住上浮/松开下沉，
-/// 鱼标记上下移动；两者重叠时进度上升（接鱼条变亮）、否则下降。冲刺预警时在鱼上方画“!”。
+/// 纵向遛鱼仪表：鱼标记和接鱼条沿量程移动，重叠时进度上升，脱离时进度下降。
 /// 纯显示控件，只读取外部传入的状态值。
 /// </summary>
 public partial class FightGaugeView : Control
 {
-    private static readonly Color PanelColor = new(0.09f, 0.07f, 0.05f, 0.93f);
-    private static readonly Color PanelBorder = new(0.62f, 0.47f, 0.25f, 0.9f);
-    private static readonly Color ColumnColor = new(0.04f, 0.05f, 0.04f, 0.92f);
-    private static readonly Color ColumnBorder = new(0.5f, 0.42f, 0.3f, 0.55f);
-    private static readonly Color TrackColor = new(0.05f, 0.05f, 0.04f, 0.9f);
-    private static readonly Color ProgressColor = new(1.0f, 0.86f, 0.45f, 0.95f);
-    private static readonly Color ProgressLowColor = new(1.0f, 0.5f, 0.42f, 0.95f);
-    private static readonly Color BarColor = new(0.33f, 0.78f, 0.45f, 0.5f);
-    private static readonly Color BarColorOverlap = new(0.45f, 0.9f, 0.55f, 0.72f);
-    private static readonly Color BarBorder = new(0.66f, 0.96f, 0.74f, 0.95f);
-    private static readonly Color WarnColor = new(1.0f, 0.84f, 0.38f, 1.0f);
+    // 与 gauge.png 中的水槽、进度槽共用上下边界。
+    private const int Top = 6;
+    private const int HeightPx = 108;
+    private const int TrackX = 15;
+    private const int TrackWidth = 13;
+    private const int ProgressX = 32;
 
-    private StyleBoxFlat? _panelStyle;
-    private StyleBoxFlat? _columnStyle;
-    private StyleBoxFlat? _barStyle;
-    private StyleBoxFlat? _barOverlapStyle;
+    private Texture2D? _gaugeTexture;
     private Texture2D? _fishTexture;
 
     private double _progress;
     private double _barCenter = 0.5;
     private double _barHalf = 0.11;
     private double _fishPos = 0.5;
-    private double _fishHalf = 0.045;
     private bool _overlap;
     private bool _telegraph;
 
+    /// <summary>统一鱼标，成功上鱼时才揭晓鱼种。</summary>
     public override void _Ready()
     {
-        _panelStyle = MakeStyle(PanelColor, PanelBorder, 12, 2);
-        _columnStyle = MakeStyle(ColumnColor, ColumnBorder, 8, 1);
-        _barStyle = MakeStyle(BarColor, BarBorder, 7, 2);
-        _barOverlapStyle = MakeStyle(BarColorOverlap, BarBorder, 7, 2);
-        _fishTexture = GD.Load<Texture2D>("res://assets/placeholder/fish_marker.svg");
+        _fishTexture = GD.Load<Texture2D>("res://assets/art/spring/marker.png");
+        _gaugeTexture = GD.Load<Texture2D>("res://assets/art/spring/gauge.png");
     }
 
-    public void SetState(double progress, double barCenter, double barHalf, double fishPos, double fishHalf, bool overlap, bool telegraph)
+    /// <summary>同步玩法提供的鱼和接鱼条位置。</summary>
+    public void SetState(double progress, double barCenter, double barHalf, double fishPos, bool overlap, bool telegraph)
     {
         _progress = Math.Clamp(progress, 0, 1);
         _barCenter = Math.Clamp(barCenter, 0, 1);
         _barHalf = barHalf;
         _fishPos = Math.Clamp(fishPos, 0, 1);
-        _fishHalf = fishHalf;
         _overlap = overlap;
         _telegraph = telegraph;
         QueueRedraw();
     }
 
+    /// <summary>按从下往上的量程绘制进度和鱼讯。</summary>
     public override void _Draw()
     {
-        if (_panelStyle == null || _columnStyle == null || _barStyle == null || _barOverlapStyle == null)
+        if (_gaugeTexture == null || _fishTexture == null)
             return;
 
-        DrawStyleBox(_panelStyle, new Rect2(Vector2.Zero, Size));
-
-        const float top = 14f;
-        float height = Size.Y - 28f;
-        float bottom = top + height;
-
-        // 左侧进度条（从下往上）
-        const float progressX = 14f;
-        const float progressWidth = 12f;
-        DrawRect(new Rect2(progressX, top, progressWidth, height), TrackColor);
-        float progressHeight = height * (float)_progress;
-        Color progressColor = _progress < 0.25 ? ProgressLowColor : ProgressColor;
-        DrawRect(new Rect2(progressX, bottom - progressHeight, progressWidth, progressHeight), progressColor);
-
-        // 右侧量程列
-        const float columnX = 40f;
-        float columnWidth = Size.X - columnX - 14f;
-        DrawStyleBox(_columnStyle, new Rect2(columnX, top, columnWidth, height));
-
-        // 接鱼条（绿色，随 barCenter 上下）
-        float barHeight = Math.Max(8f, (float)(_barHalf * 2 * height));
-        float barY = bottom - (float)_barCenter * height - barHeight / 2f;
-        DrawStyleBox(_overlap ? _barOverlapStyle : _barStyle, new Rect2(columnX + 4f, barY, columnWidth - 8f, barHeight));
-
-        // 鱼标记
-        float fishY = bottom - (float)_fishPos * height;
-        if (_fishTexture != null)
+        DrawTexture(_gaugeTexture, Vector2.Zero);
+        int progress = Mathf.RoundToInt(HeightPx * (float)_progress);
+        if (progress > 0)
         {
-            var fishSize = new Vector2(28f, 17.5f);
-            DrawTextureRect(_fishTexture, new Rect2(columnX + (columnWidth - fishSize.X) / 2f, fishY - fishSize.Y / 2f, fishSize), false);
+            Color color = _progress < 0.33 ? new("ff7824") : _progress < 0.66 ? new("ffcb25") : new("8af615");
+            int y = Top + HeightPx - progress;
+            DrawRect(new Rect2(ProgressX, y, 4, progress), color);
+            DrawRect(new Rect2(ProgressX, y, 1, progress), color.Lightened(0.35f));
         }
 
-        // 冲刺预警“!”
+        int top = TrackY(_barCenter + _barHalf);
+        int bottom = TrackY(_barCenter - _barHalf);
+        DrawRect(new Rect2(TrackX, top, TrackWidth, bottom - top), new Color("266031"));
+        DrawRect(new Rect2(TrackX + 1, top + 1, TrackWidth - 2, bottom - top - 2),
+            _overlap ? new Color("81eb15") : new Color("77c343cc"));
+        DrawRect(new Rect2(TrackX + 1, top + 1, TrackWidth - 2, 1), new Color("e7ff88"));
+
+        int fishY = TrackY(_fishPos);
+        DrawTexture(_fishTexture, new Vector2(TrackX, fishY - 5));
         if (_telegraph)
         {
-            Font font = GetThemeDefaultFont();
-            float warnY = Math.Max(top + 14f, fishY - 14f);
-            DrawString(font, new Vector2(columnX + columnWidth / 2f - 4f, warnY), "!", HorizontalAlignment.Left, -1, 20, WarnColor);
+            // 鱼贴近顶端时将预警移到鱼下方，避免越出水槽。
+            int y = fishY < Top + 17 ? fishY + 7 : fishY - 17;
+            DrawRect(new Rect2(19, y, 5, 10), new Color("682839"));
+            DrawRect(new Rect2(20, y + 1, 3, 5), new Color("fff55d"));
+            DrawRect(new Rect2(20, y + 7, 3, 2), new Color("fff55d"));
         }
     }
 
-    private static StyleBoxFlat MakeStyle(Color bg, Color border, int radius, int borderWidth)
-    {
-        var box = new StyleBoxFlat { BgColor = bg, BorderColor = border, AntiAliasing = true };
-        box.SetCornerRadiusAll(radius);
-        box.SetBorderWidthAll(borderWidth);
-        return box;
-    }
+    /// <summary>进度从底部起算，鱼和接鱼条在同一像素网格上移动。</summary>
+    private static int TrackY(double position) => Top + Mathf.RoundToInt((float)(1 - position) * HeightPx);
 }

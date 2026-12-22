@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "ms_angler"
+DisplayName = "雌鮟鱇鱼"
+Description = "它用发光的拟饵来吸引猎物。"
+SpritePath = "res://assets/art/fish/ms_angler.png"
+BasePrice = 900
+SilverPrice = 1125
+GoldPrice = 1350
+IridiumPrice = 1800
+Category = "legendary-ii"
+Mode = "fight"
+Difficulty = 85
+Profile = "expert"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Ms. Angler"
+SizeMinCm = 43
+SizeMaxCm = 48
+RequiresCatch = "angler"
+AvailabilityWeather = "any"

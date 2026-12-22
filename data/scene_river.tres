@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/SceneDefinition.cs" id="1_scenedef"]
+
+[resource]
+script = ExtResource("1_scenedef")
+Id = "river"
+DisplayName = "河流"
+BackgroundPath = "res://assets/art/pond_scene_bg.png"
+PrerequisiteScene = ""
+NearFishIds = PackedStringArray("carp", "sunfish", "smallmouth_bass", "bream", "perch", "goby", "woodskip", "crayfish", "snail", "periwinkle", "green_algae")
+NearWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 6, 6, 6, 5)
+MiddleFishIds = PackedStringArray("chub", "rainbow_trout", "shad", "walleye", "bullhead", "midnight_carp", "catfish", "river_jelly")
+MiddleWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 5)
+FarFishIds = PackedStringArray("largemouth_bass", "salmon", "pike", "tiger_trout", "sturgeon", "dorado", "lingcod")
+FarWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6)

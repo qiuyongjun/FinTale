@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "sturgeon"
+DisplayName = "鲟鱼"
+Description = "古老的生物链底层生物，数量一直在减少。雌性的寿命长达 150 年。"
+SpritePath = "res://assets/art/fish/sturgeon.png"
+BasePrice = 200
+SilverPrice = 250
+GoldPrice = 300
+IridiumPrice = 400
+Category = "common"
+Mode = "fight"
+Difficulty = 78
+Profile = "expert"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Sturgeon"
+SizeMinCm = 30
+SizeMaxCm = 155
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

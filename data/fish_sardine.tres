@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "sardine"
+DisplayName = "沙丁鱼"
+Description = "一种常见的海鱼。"
+SpritePath = "res://assets/art/fish/sardine.png"
+BasePrice = 40
+SilverPrice = 50
+GoldPrice = 60
+IridiumPrice = 80
+Category = "common"
+Mode = "fight"
+Difficulty = 30
+Profile = "easy"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Sardine"
+SizeMinCm = 3
+SizeMaxCm = 33
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

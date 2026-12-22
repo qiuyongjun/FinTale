@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "rainbow_trout"
+DisplayName = "虹鳟鱼"
+Description = "一种身上有彩虹带的淡水鳟鱼。"
+SpritePath = "res://assets/art/fish/rainbow_trout.png"
+BasePrice = 65
+SilverPrice = 81
+GoldPrice = 97
+IridiumPrice = 130
+Category = "common"
+Mode = "fight"
+Difficulty = 45
+Profile = "normal"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Rainbow Trout"
+SizeMinCm = 25
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "sunny"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

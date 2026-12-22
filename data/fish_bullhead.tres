@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "bullhead"
+DisplayName = "大头鱼"
+Description = "鲶鱼的近亲，以湖底的多种食物为食。"
+SpritePath = "res://assets/art/fish/bullhead.png"
+BasePrice = 75
+SilverPrice = 93
+GoldPrice = 112
+IridiumPrice = 150
+Category = "common"
+Mode = "fight"
+Difficulty = 46
+Profile = "normal"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Bullhead"
+SizeMinCm = 30
+SizeMaxCm = 79
+RequiresCatch = ""
+AvailabilityWeather = "any"

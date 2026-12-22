@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "flounder"
+DisplayName = "比目鱼"
+Description = "它生活在底部，所以两只眼睛都在它的头顶上。"
+SpritePath = "res://assets/art/fish/flounder.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Flounder"
+SizeMinCm = 10
+SizeMaxCm = 43
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-20:00")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/SceneDefinition.cs" id="1_scenedef"]
+
+[resource]
+script = ExtResource("1_scenedef")
+Id = "ocean"
+DisplayName = "海洋"
+BackgroundPath = ""
+PrerequisiteScene = "river"
+NearFishIds = PackedStringArray("anchovy", "sardine", "red_mullet", "herring", "flounder", "tilapia", "blue_discus", "clam", "cockle", "mussel", "oyster", "seaweed")
+NearWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 6, 6, 6, 6, 5)
+MiddleFishIds = PackedStringArray("pufferfish", "eel", "red_snapper", "squid", "sea_cucumber", "midnight_carp", "lionfish", "lobster", "crab", "shrimp", "sea_jelly", "spook_fish")
+MiddleWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 6, 6, 6, 5, 3)
+FarFishIds = PackedStringArray("tuna", "octopus", "super_cucumber", "albacore", "halibut", "stingray", "midnight_squid", "blobfish")
+FarWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 3, 3)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "red_snapper"
+DisplayName = "红鲷鱼"
+Description = "一种身上是漂亮红色的受欢迎鱼类。"
+SpritePath = "res://assets/art/fish/red_snapper.png"
+BasePrice = 50
+SilverPrice = 62
+GoldPrice = 75
+IridiumPrice = 100
+Category = "common"
+Mode = "fight"
+Difficulty = 40
+Profile = "normal"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Red Snapper"
+SizeMinCm = 20
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "rain"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

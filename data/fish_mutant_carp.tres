@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "mutant_carp"
+DisplayName = "变种鲤鱼"
+Description = "下水道中古怪的水让这条鲤鱼变得畸形了。"
+SpritePath = "res://assets/art/fish/mutant_carp.png"
+BasePrice = 1000
+SilverPrice = 1250
+GoldPrice = 1500
+IridiumPrice = 2000
+Category = "legendary"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Mutant Carp"
+SizeMinCm = 89
+SizeMaxCm = 94
+RequiresCatch = ""
+AvailabilityWeather = "any"

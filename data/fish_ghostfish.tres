@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "ghostfish"
+DisplayName = "鬼鱼"
+Description = "一种在地下湖里能找到的苍白色的盲鱼。"
+SpritePath = "res://assets/art/fish/ghostfish.png"
+BasePrice = 45
+SilverPrice = 56
+GoldPrice = 67
+IridiumPrice = 90
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Ghostfish"
+SizeMinCm = 25
+SizeMaxCm = 91
+RequiresCatch = ""
+AvailabilityWeather = "any"

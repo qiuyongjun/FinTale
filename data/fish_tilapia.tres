@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "tilapia"
+DisplayName = "罗非鱼"
+Description = "一种主要食素、喜爱温水的鱼。"
+SpritePath = "res://assets/art/fish/tilapia.png"
+BasePrice = 75
+SilverPrice = 93
+GoldPrice = 112
+IridiumPrice = 150
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Tilapia"
+SizeMinCm = 28
+SizeMaxCm = 79
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-14:00")

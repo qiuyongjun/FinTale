@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "stonefish"
+DisplayName = "石鱼"
+Description = "一种形状像砖块的奇怪鱼类。"
+SpritePath = "res://assets/art/fish/stonefish.png"
+BasePrice = 300
+SilverPrice = 375
+GoldPrice = 450
+IridiumPrice = 600
+Category = "common"
+Mode = "fight"
+Difficulty = 65
+Profile = "hard"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Stonefish"
+SizeMinCm = 36
+SizeMaxCm = 41
+RequiresCatch = ""
+AvailabilityWeather = "any"

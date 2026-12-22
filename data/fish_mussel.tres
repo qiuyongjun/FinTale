@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "mussel"
+DisplayName = "蚌"
+Description = "结群生活的双壳类生物。"
+SpritePath = "res://assets/art/fish/mussel.png"
+BasePrice = 30
+SilverPrice = 37
+GoldPrice = 45
+IridiumPrice = 60
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Mussel"
+SizeMinCm = 3
+SizeMaxCm = 13
+RequiresCatch = ""
+AvailabilityWeather = "any"

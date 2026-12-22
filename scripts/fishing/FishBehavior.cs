@@ -5,7 +5,8 @@ namespace FinTale.Fishing;
 
 /// <summary>
 /// 遛鱼期间鱼在升降条量程内的运动时间线（坐标 0=底，1=顶）：
-/// 平稳游动（移动一段后短暂停留）+ 周期拉扯（连续小幅快速抖动）+ 冲刺（提前 0.7s 预警，快速移到远处）。
+/// 平稳游动（移动一段后短暂停留，方向受 DownChance 偏好且到边界时朝水域内移动）
+/// + 周期拉扯（连续小幅快速抖动）+ 冲刺（提前预警，快速移到远处）。
 /// 时间线在开遛时用注入的随机数一次性生成为首尾相接的线段，按时间采样是纯函数，
 /// 因此同一种子可完整复现，且与帧率无关。
 /// </summary>
@@ -81,7 +82,8 @@ public sealed class FishBehavior
 
             // 平稳游动：向随机目标移一段，然后短暂停留，直到下一个事件时刻
             double slot = eventTime - cursor;
-            double distance = NextRange(rng, cfg.CalmMoveMin, cfg.CalmMoveMax) * (rng.NextDouble() < 0.5 ? -1 : 1);
+            double distance = NextRange(rng, cfg.CalmMoveMin, cfg.CalmMoveMax)
+                * CalmDirection(pos, min, max, cfg.DownChance, rng);
             double targetPos = Math.Clamp(pos + distance, min, max);
             double speed = Math.Max(0.05, NextRange(rng, cfg.CalmSpeedMin, cfg.CalmSpeedMax));
             double moveDuration = Math.Abs(targetPos - pos) / speed;
@@ -114,8 +116,11 @@ public sealed class FishBehavior
         }
     }
 
-    /// <summary>采样开遛后第 time 秒的鱼位置、冲刺与预警状态。</summary>
-    public void Sample(double time)
+    /// <summary>
+    /// 采样鱼时间线第 time 秒的位置、冲刺与预警状态。
+    /// telegraphScale 为时间线相对真实时间的推进倍率：倍率越高预警在时间线上的提前量越大，保证实际预警时长不缩短。
+    /// </summary>
+    public void Sample(double time, double telegraphScale = 1)
     {
         Position = _segments.Count > 0 ? _segments[^1].To : 0.5;
         IsTelegraphing = false;
@@ -131,7 +136,7 @@ public sealed class FishBehavior
                 if (s.IsDash)
                     IsDashing = true;
             }
-            if (s.IsDash && time >= s.Start - _telegraphSeconds && time < s.Start)
+            if (s.IsDash && time >= s.Start - _telegraphSeconds * Math.Max(0.01, telegraphScale) && time < s.Start)
                 IsTelegraphing = true;
         }
     }
@@ -141,5 +146,20 @@ public sealed class FishBehavior
         if (max <= min)
             return min;
         return min + rng.NextDouble() * (max - min);
+    }
+
+    /// <summary>
+    /// 平稳游动方向：向下（-1）的概率取 DownChance（下坠型 65%、漂浮型 35%、其余 50%）。
+    /// 到达活动范围边界时不再随机，而是朝水域内移动（底部向上、顶部向下）。
+    /// </summary>
+    private static int CalmDirection(double pos, double min, double max, double downChance, Random rng)
+    {
+        const double edge = 1e-9;
+        if (pos <= min + edge)
+            return 1;
+        if (pos >= max - edge)
+            return -1;
+        double chance = double.IsNaN(downChance) ? 0.5 : Math.Clamp(downChance, 0, 1);
+        return rng.NextDouble() < chance ? -1 : 1;
     }
 }

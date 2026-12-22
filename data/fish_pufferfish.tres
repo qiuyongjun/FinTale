@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "pufferfish"
+DisplayName = "河豚"
+Description = "它受到威胁时会膨胀。"
+SpritePath = "res://assets/art/fish/pufferfish.png"
+BasePrice = 200
+SilverPrice = 250
+GoldPrice = 300
+IridiumPrice = 400
+Category = "common"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "floater"
+QualityRule = "rod"
+SourceId = "Pufferfish"
+SizeMinCm = 3
+SizeMaxCm = 94
+RequiresCatch = ""
+AvailabilityWeather = "sunny"
+AvailabilityWindows = PackedStringArray("12:00-16:00")

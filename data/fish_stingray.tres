@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "stingray"
+DisplayName = "黄貂鱼"
+Description = "虽然有毒刺，但这种鱼很害羞，喜欢避开人类。"
+SpritePath = "res://assets/art/fish/stingray.png"
+BasePrice = 180
+SilverPrice = 225
+GoldPrice = 270
+IridiumPrice = 360
+Category = "common"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Stingray"
+SizeMinCm = 46
+SizeMaxCm = 155
+RequiresCatch = ""
+AvailabilityWeather = "any"

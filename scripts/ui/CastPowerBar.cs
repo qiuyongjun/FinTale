@@ -1,19 +1,21 @@
 using System;
+using FinTale.Fishing;
 using Godot;
 
 namespace FinTale.UI;
 
-/// <summary>抛竿蓄力条（占位 HUD）：绿→黄→橙红分段，白色刻线表示当前力度；只读取外部传入的力度值。</summary>
+/// <summary>抛竿蓄力条：橙红→黄→绿分段，白色刻线表示当前力度（蓄力时来回摆动）；只读取外部传入的力度值。</summary>
 public partial class CastPowerBar : Control
 {
-    private static readonly Color TrackColor = new(0.06f, 0.05f, 0.03f, 0.85f);
-    private static readonly Color BorderColor = new(0.66f, 0.5f, 0.26f, 0.95f);
-    private static readonly Color LowColor = new(0.45f, 0.78f, 0.38f, 0.95f);
-    private static readonly Color MidColor = new(1.0f, 0.82f, 0.36f, 0.95f);
-    private static readonly Color HighColor = new(0.95f, 0.4f, 0.3f, 0.95f);
+    private static readonly Color TrackColor = new("39212c");
+    private static readonly Color BorderColor = new("f8ad4a");
+    private static readonly Color LowColor = new("ff936b");
+    private static readonly Color MidColor = new("ffcc45");
+    private static readonly Color HighColor = new("68e5be");
 
     private double _power;
 
+    /// <summary>仅在力度变化时重绘。</summary>
     public void SetPower(double power)
     {
         double clamped = Math.Clamp(power, 0, 1);
@@ -23,21 +25,44 @@ public partial class CastPowerBar : Control
         QueueRedraw();
     }
 
+    /// <summary>图鉴和抛竿共用分区颜色，方便对照目标鱼种。</summary>
+    internal static Color ZoneColor(FishZone zone) => zone switch
+    {
+        FishZone.Near => LowColor,
+        FishZone.Middle => MidColor,
+        _ => HighColor,
+    };
+
+    /// <summary>每段对应一个鱼池，峰值仍显示 MAX。</summary>
     public override void _Draw()
     {
-        var outer = new Rect2(Vector2.Zero, Size);
-        DrawRect(outer, TrackColor);
-        // 像素风细边框
-        DrawRect(new Rect2(0, 0, Size.X, 2), BorderColor);
-        DrawRect(new Rect2(0, Size.Y - 2, Size.X, 2), BorderColor);
-        DrawRect(new Rect2(0, 0, 2, Size.Y), BorderColor);
-        DrawRect(new Rect2(Size.X - 2, 0, 2, Size.Y), BorderColor);
+        DrawRect(new Rect2(Vector2.Zero, Size), TrackColor);
+        DrawRect(new Rect2(Vector2.One, Size - Vector2.One * 2), BorderColor);
+        DrawRect(new Rect2(2, 2, Size.X - 4, Size.Y - 4), TrackColor);
 
-        float innerWidth = Size.X - 8f;
-        float fillWidth = innerWidth * (float)_power;
-        Color color = _power < 0.45 ? LowColor : _power < 0.8 ? MidColor : HighColor;
-        DrawRect(new Rect2(4, 4, fillWidth, Size.Y - 8), color);
-        if (fillWidth > 0)
-            DrawRect(new Rect2(4 + fillWidth - 1, 1, 2, Size.Y - 2), Colors.White);
+        float width = _power > 0 ? Mathf.Max(1f, Mathf.Round((Size.X - 6) * (float)_power)) : 0f;
+        FishZone zone = CastZones.ZoneFor(_power);
+        Color color = ZoneColor(zone);
+        float nearEnd = Mathf.Round(3f + (Size.X - 6f) * (float)CastZones.NearLimit);
+        float farStart = Mathf.Round(3f + (Size.X - 6f) * (float)CastZones.FarLimit);
+        DrawRect(new Rect2(3, 3, nearEnd - 3, Size.Y - 6), LowColor.Darkened(0.68f));
+        DrawRect(new Rect2(nearEnd, 3, farStart - nearEnd, Size.Y - 6), MidColor.Darkened(0.68f));
+        DrawRect(new Rect2(farStart, 3, Size.X - 3 - farStart, Size.Y - 6), HighColor.Darkened(0.68f));
+        if (width > 0)
+        {
+            DrawRect(new Rect2(3, 3, width, Size.Y - 6), color);
+            DrawRect(new Rect2(3, 3, width, 1), color.Lightened(0.5f));
+            DrawRect(new Rect2(2 + width, 2, 1, Size.Y - 4), Colors.White);
+        }
+
+        // 与抽鱼共用 CastZones 的分界刻度：近岸 / 中距离 / 远水
+        Color tick = new Color(1f, 0.94f, 0.74f, 0.55f);
+        DrawRect(new Rect2(nearEnd, 3, 1, Size.Y - 6), tick);
+        DrawRect(new Rect2(farStart, 3, 1, Size.Y - 6), tick);
+
+        string label = _power >= FishConfig.MaxCastThreshold ? "远水 MAX" : CastZones.Label(zone);
+        DrawRect(new Rect2(0, -14, Size.X, 14), TrackColor);
+        DrawString(GetThemeDefaultFont(), new Vector2(0, -3), label,
+            HorizontalAlignment.Center, Size.X, 10, color);
     }
 }

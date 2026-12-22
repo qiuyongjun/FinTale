@@ -1,0 +1,2990 @@
+{
+  "rules": {
+    "use_time": true,
+    "use_weather": true,
+    "clock": "game",
+    "day_start": "06:00",
+    "day_end": "02:00",
+    "real_minutes_per_game_day": 40,
+    "max_consecutive_same_weather_days": 2,
+    "weather_codes": [
+      "sunny",
+      "rain"
+    ],
+    "snapshot": "release_cast",
+    "bite_seconds": 7,
+    "quality_order": [
+      "normal",
+      "silver",
+      "gold",
+      "iridium"
+    ],
+    "quality_names": [
+      "普通",
+      "银星",
+      "金星",
+      "铱星"
+    ],
+    "quality_percent": {
+      "bamboo": [
+        70,
+        25,
+        5,
+        0
+      ],
+      "iron": [
+        50,
+        35,
+        14,
+        1
+      ],
+      "gold": [
+        30,
+        40,
+        25,
+        5
+      ],
+      "iridium": [
+        10,
+        35,
+        40,
+        15
+      ]
+    },
+    "perfect_rank_bonus": 1,
+    "initial_progress": 0.25,
+    "profiles": {
+      "direct": {
+        "label": "直收",
+        "max_difficulty": 0,
+        "wait_seconds": [
+          25,
+          50
+        ]
+      },
+      "easy": {
+        "label": "简单",
+        "max_difficulty": 30,
+        "wait_seconds": [
+          45,
+          90
+        ],
+        "bar_half_height": 0.13,
+        "progress_gain_per_second": 0.08,
+        "progress_decay_per_second": 0.085,
+        "calm_speed": [
+          0.24,
+          0.36
+        ],
+        "max_dashes": 2,
+        "dash_telegraph_seconds": 0.7
+      },
+      "normal": {
+        "label": "普通",
+        "max_difficulty": 50,
+        "wait_seconds": [
+          60,
+          120
+        ],
+        "bar_half_height": 0.115,
+        "progress_gain_per_second": 0.075,
+        "progress_decay_per_second": 0.095,
+        "calm_speed": [
+          0.28,
+          0.42
+        ],
+        "max_dashes": 3,
+        "dash_telegraph_seconds": 0.65
+      },
+      "hard": {
+        "label": "较难",
+        "max_difficulty": 70,
+        "wait_seconds": [
+          75,
+          135
+        ],
+        "bar_half_height": 0.105,
+        "progress_gain_per_second": 0.07,
+        "progress_decay_per_second": 0.1,
+        "calm_speed": [
+          0.31,
+          0.46
+        ],
+        "max_dashes": 3,
+        "dash_telegraph_seconds": 0.6
+      },
+      "expert": {
+        "label": "困难",
+        "max_difficulty": 90,
+        "wait_seconds": [
+          90,
+          150
+        ],
+        "bar_half_height": 0.1,
+        "progress_gain_per_second": 0.065,
+        "progress_decay_per_second": 0.105,
+        "calm_speed": [
+          0.34,
+          0.49
+        ],
+        "max_dashes": 4,
+        "dash_telegraph_seconds": 0.55
+      },
+      "master": {
+        "label": "极难",
+        "max_difficulty": 110,
+        "wait_seconds": [
+          105,
+          165
+        ],
+        "bar_half_height": 0.095,
+        "progress_gain_per_second": 0.06,
+        "progress_decay_per_second": 0.11,
+        "calm_speed": [
+          0.36,
+          0.52
+        ],
+        "max_dashes": 4,
+        "dash_telegraph_seconds": 0.55
+      }
+    },
+    "behavior_modifiers": {
+      "mixed": {},
+      "smooth": {
+        "max_dashes_delta": -1
+      },
+      "dart": {
+        "max_dashes_delta": 1
+      },
+      "sinker": {
+        "down_chance": 0.65
+      },
+      "floater": {
+        "down_chance": 0.35
+      }
+    }
+  },
+  "status": "proposal",
+  "source": "fish-data.json",
+  "scene_order": [
+    "river",
+    "ocean",
+    "underground"
+  ],
+  "unlock": "all_scene_entries",
+  "duplicate_limit": 4,
+  "items": {
+    "pufferfish": {
+      "name": "河豚",
+      "category": "common",
+      "source_id": "Pufferfish",
+      "sprite": "common/Pufferfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 200,
+        "silver": 250,
+        "gold": 300,
+        "iridium": 400
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        94
+      ],
+      "difficulty": 80,
+      "behavior": "floater",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "12:00",
+            "16:00"
+          ]
+        ],
+        "weather": "sunny",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "anchovy": {
+      "name": "鳀鱼",
+      "category": "common",
+      "source_id": "Anchovy",
+      "sprite": "common/Anchovy.png",
+      "mode": "fight",
+      "price": {
+        "normal": 30,
+        "silver": 37,
+        "gold": 45,
+        "iridium": 60
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        43
+      ],
+      "difficulty": 30,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "tuna": {
+      "name": "金枪鱼",
+      "category": "common",
+      "source_id": "Tuna",
+      "sprite": "common/Tuna.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        155
+      ],
+      "difficulty": 70,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "sardine": {
+      "name": "沙丁鱼",
+      "category": "common",
+      "source_id": "Sardine",
+      "sprite": "common/Sardine.png",
+      "mode": "fight",
+      "price": {
+        "normal": 40,
+        "silver": 50,
+        "gold": 60,
+        "iridium": 80
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        33
+      ],
+      "difficulty": 30,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "bream": {
+      "name": "鲷鱼",
+      "category": "common",
+      "source_id": "Bream",
+      "sprite": "common/Bream.png",
+      "mode": "fight",
+      "price": {
+        "normal": 45,
+        "silver": 56,
+        "gold": 67,
+        "iridium": 90
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        79
+      ],
+      "difficulty": 35,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "largemouth_bass": {
+      "name": "大嘴鲈鱼",
+      "category": "common",
+      "source_id": "Largemouth Bass",
+      "sprite": "common/Largemouth Bass.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        28,
+        79
+      ],
+      "difficulty": 50,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "smallmouth_bass": {
+      "name": "小嘴鲈鱼",
+      "category": "common",
+      "source_id": "Smallmouth Bass",
+      "sprite": "common/Smallmouth Bass.png",
+      "mode": "fight",
+      "price": {
+        "normal": 50,
+        "silver": 62,
+        "gold": 75,
+        "iridium": 100
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        64
+      ],
+      "difficulty": 28,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "rainbow_trout": {
+      "name": "虹鳟鱼",
+      "category": "common",
+      "source_id": "Rainbow Trout",
+      "sprite": "common/Rainbow Trout.png",
+      "mode": "fight",
+      "price": {
+        "normal": 65,
+        "silver": 81,
+        "gold": 97,
+        "iridium": 130
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        66
+      ],
+      "difficulty": 45,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "sunny",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "salmon": {
+      "name": "鲑鱼",
+      "category": "common",
+      "source_id": "Salmon",
+      "sprite": "common/Salmon.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        61,
+        168
+      ],
+      "difficulty": 50,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "walleye": {
+      "name": "大眼鱼",
+      "category": "common",
+      "source_id": "Walleye",
+      "sprite": "common/Walleye.png",
+      "mode": "fight",
+      "price": {
+        "normal": 105,
+        "silver": 131,
+        "gold": 157,
+        "iridium": 210
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        104
+      ],
+      "difficulty": 45,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "12:00",
+            "02:00"
+          ]
+        ],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "perch": {
+      "name": "河鲈",
+      "category": "common",
+      "source_id": "Perch",
+      "sprite": "common/Perch.png",
+      "mode": "fight",
+      "price": {
+        "normal": 55,
+        "silver": 68,
+        "gold": 82,
+        "iridium": 110
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        64
+      ],
+      "difficulty": 35,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "carp": {
+      "name": "鲤鱼",
+      "category": "common",
+      "source_id": "Carp",
+      "sprite": "common/Carp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 30,
+        "silver": 37,
+        "gold": 45,
+        "iridium": 60
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        38,
+        130
+      ],
+      "difficulty": 15,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": "data/fish_carp.tres",
+      "wait_override_seconds": [
+        60,
+        180
+      ]
+    },
+    "catfish": {
+      "name": "鲶鱼",
+      "category": "common",
+      "source_id": "Catfish",
+      "sprite": "common/Catfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 200,
+        "silver": 250,
+        "gold": 300,
+        "iridium": 400
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        185
+      ],
+      "difficulty": 75,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "00:00"
+          ]
+        ],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "pike": {
+      "name": "狗鱼",
+      "category": "common",
+      "source_id": "Pike",
+      "sprite": "common/Pike.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        38,
+        155
+      ],
+      "difficulty": 60,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "sunfish": {
+      "name": "太阳鱼",
+      "category": "common",
+      "source_id": "Sunfish",
+      "sprite": "common/Sunfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 30,
+        "silver": 37,
+        "gold": 45,
+        "iridium": 60
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        13,
+        41
+      ],
+      "difficulty": 30,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "sunny",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "red_mullet": {
+      "name": "红鲻鱼",
+      "category": "common",
+      "source_id": "Red Mullet",
+      "sprite": "common/Red Mullet.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        58
+      ],
+      "difficulty": 55,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "herring": {
+      "name": "鲱鱼",
+      "category": "common",
+      "source_id": "Herring",
+      "sprite": "common/Herring.png",
+      "mode": "fight",
+      "price": {
+        "normal": 30,
+        "silver": 37,
+        "gold": 45,
+        "iridium": 60
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        53
+      ],
+      "difficulty": 25,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "eel": {
+      "name": "鳗鱼",
+      "category": "common",
+      "source_id": "Eel",
+      "sprite": "common/Eel.png",
+      "mode": "fight",
+      "price": {
+        "normal": 85,
+        "silver": 106,
+        "gold": 127,
+        "iridium": 170
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        206
+      ],
+      "difficulty": 70,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "16:00",
+            "02:00"
+          ]
+        ],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "octopus": {
+      "name": "章鱼",
+      "category": "common",
+      "source_id": "Octopus",
+      "sprite": "common/Octopus.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        124
+      ],
+      "difficulty": 95,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "13:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "red_snapper": {
+      "name": "红鲷鱼",
+      "category": "common",
+      "source_id": "Red Snapper",
+      "sprite": "common/Red Snapper.png",
+      "mode": "fight",
+      "price": {
+        "normal": 50,
+        "silver": 62,
+        "gold": 75,
+        "iridium": 100
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        66
+      ],
+      "difficulty": 40,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "squid": {
+      "name": "鱿鱼",
+      "category": "common",
+      "source_id": "Squid",
+      "sprite": "common/Squid.png",
+      "mode": "fight",
+      "price": {
+        "normal": 80,
+        "silver": 100,
+        "gold": 120,
+        "iridium": 160
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        124
+      ],
+      "difficulty": 75,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "sea_cucumber": {
+      "name": "海参",
+      "category": "common",
+      "source_id": "Sea Cucumber",
+      "sprite": "common/Sea Cucumber.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        8,
+        53
+      ],
+      "difficulty": 40,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "super_cucumber": {
+      "name": "大海参",
+      "category": "common",
+      "source_id": "Super Cucumber",
+      "sprite": "common/Super Cucumber.png",
+      "mode": "fight",
+      "price": {
+        "normal": 250,
+        "silver": 312,
+        "gold": 375,
+        "iridium": 500
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        94
+      ],
+      "difficulty": 80,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "ghostfish": {
+      "name": "鬼鱼",
+      "category": "common",
+      "source_id": "Ghostfish",
+      "sprite": "common/Ghostfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 45,
+        "silver": 56,
+        "gold": 67,
+        "iridium": 90
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        91
+      ],
+      "difficulty": 50,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "stonefish": {
+      "name": "石鱼",
+      "category": "common",
+      "source_id": "Stonefish",
+      "sprite": "common/Stonefish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 300,
+        "silver": 375,
+        "gold": 450,
+        "iridium": 600
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        36,
+        41
+      ],
+      "difficulty": 65,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "ice_pip": {
+      "name": "冰柱鱼",
+      "category": "common",
+      "source_id": "Ice Pip",
+      "sprite": "common/Ice Pip.png",
+      "mode": "fight",
+      "price": {
+        "normal": 500,
+        "silver": 625,
+        "gold": 750,
+        "iridium": 1000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        18,
+        23
+      ],
+      "difficulty": 85,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "lava_eel": {
+      "name": "岩浆鳗鱼",
+      "category": "common",
+      "source_id": "Lava Eel",
+      "sprite": "common/Lava Eel.png",
+      "mode": "fight",
+      "price": {
+        "normal": 700,
+        "silver": 875,
+        "gold": 1050,
+        "iridium": 1400
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        79,
+        84
+      ],
+      "difficulty": 90,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "sandfish": {
+      "name": "沙鱼",
+      "category": "common",
+      "source_id": "Sandfish",
+      "sprite": "common/Sandfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        64
+      ],
+      "difficulty": 65,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "20:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "scorpion_carp": {
+      "name": "蝎鲤鱼",
+      "category": "common",
+      "source_id": "Scorpion Carp",
+      "sprite": "common/Scorpion Carp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        84
+      ],
+      "difficulty": 90,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "20:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "flounder": {
+      "name": "比目鱼",
+      "category": "common",
+      "source_id": "Flounder",
+      "sprite": "common/Flounder.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        10,
+        43
+      ],
+      "difficulty": 50,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "20:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "midnight_carp": {
+      "name": "午夜鲤鱼",
+      "category": "common",
+      "source_id": "Midnight Carp",
+      "sprite": "common/Midnight Carp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        135
+      ],
+      "difficulty": 55,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "22:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "sturgeon": {
+      "name": "鲟鱼",
+      "category": "common",
+      "source_id": "Sturgeon",
+      "sprite": "common/Sturgeon.png",
+      "mode": "fight",
+      "price": {
+        "normal": 200,
+        "silver": 250,
+        "gold": 300,
+        "iridium": 400
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        155
+      ],
+      "difficulty": 78,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "tiger_trout": {
+      "name": "虎纹鳟鱼",
+      "category": "common",
+      "source_id": "Tiger Trout",
+      "sprite": "common/Tiger Trout.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        53
+      ],
+      "difficulty": 60,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "bullhead": {
+      "name": "大头鱼",
+      "category": "common",
+      "source_id": "Bullhead",
+      "sprite": "common/Bullhead.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        79
+      ],
+      "difficulty": 46,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "tilapia": {
+      "name": "罗非鱼",
+      "category": "common",
+      "source_id": "Tilapia",
+      "sprite": "common/Tilapia.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        28,
+        79
+      ],
+      "difficulty": 50,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "14:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "chub": {
+      "name": "鲢鱼",
+      "category": "common",
+      "source_id": "Chub",
+      "sprite": "common/Chub.png",
+      "mode": "fight",
+      "price": {
+        "normal": 50,
+        "silver": 62,
+        "gold": 75,
+        "iridium": 100
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        30,
+        64
+      ],
+      "difficulty": 35,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": "data/fish_chub.tres",
+      "wait_override_seconds": [
+        60,
+        180
+      ]
+    },
+    "dorado": {
+      "name": "麻哈脂鲤",
+      "category": "common",
+      "source_id": "Dorado",
+      "sprite": "common/Dorado.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        61,
+        84
+      ],
+      "difficulty": 78,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "19:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "albacore": {
+      "name": "青花鱼",
+      "category": "common",
+      "source_id": "Albacore",
+      "sprite": "common/Albacore.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        51,
+        104
+      ],
+      "difficulty": 60,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "11:00"
+          ],
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "shad": {
+      "name": "西鲱",
+      "category": "common",
+      "source_id": "Shad",
+      "sprite": "common/Shad.png",
+      "mode": "fight",
+      "price": {
+        "normal": 60,
+        "silver": 75,
+        "gold": 90,
+        "iridium": 120
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        51,
+        124
+      ],
+      "difficulty": 45,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "09:00",
+            "02:00"
+          ]
+        ],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "lingcod": {
+      "name": "蛇齿单线鱼",
+      "category": "common",
+      "source_id": "Lingcod",
+      "sprite": "common/Lingcod.png",
+      "mode": "fight",
+      "price": {
+        "normal": 120,
+        "silver": 150,
+        "gold": 180,
+        "iridium": 240
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        76,
+        130
+      ],
+      "difficulty": 85,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "halibut": {
+      "name": "大比目鱼",
+      "category": "common",
+      "source_id": "Halibut",
+      "sprite": "common/Halibut.png",
+      "mode": "fight",
+      "price": {
+        "normal": 80,
+        "silver": 100,
+        "gold": 120,
+        "iridium": 160
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        25,
+        86
+      ],
+      "difficulty": 50,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "06:00",
+            "11:00"
+          ],
+          [
+            "19:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "woodskip": {
+      "name": "木跃鱼",
+      "category": "common",
+      "source_id": "Woodskip",
+      "sprite": "common/Woodskip.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        28,
+        79
+      ],
+      "difficulty": 50,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "void_salmon": {
+      "name": "虚空鲑鱼",
+      "category": "common",
+      "source_id": "Void Salmon",
+      "sprite": "common/Void Salmon.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        61,
+        168
+      ],
+      "difficulty": 80,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "slimejack": {
+      "name": "史莱姆鱼",
+      "category": "common",
+      "source_id": "Slimejack",
+      "sprite": "common/Slimejack.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        66
+      ],
+      "difficulty": 55,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "stingray": {
+      "name": "黄貂鱼",
+      "category": "common",
+      "source_id": "Stingray",
+      "sprite": "common/Stingray.png",
+      "mode": "fight",
+      "price": {
+        "normal": 180,
+        "silver": 225,
+        "gold": 270,
+        "iridium": 360
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        46,
+        155
+      ],
+      "difficulty": 80,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "lionfish": {
+      "name": "狮子鱼",
+      "category": "common",
+      "source_id": "Lionfish",
+      "sprite": "common/Lionfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        8,
+        33
+      ],
+      "difficulty": 50,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "normal",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "blue_discus": {
+      "name": "蓝铁饼鱼",
+      "category": "common",
+      "source_id": "Blue Discus",
+      "sprite": "common/Blue Discus.png",
+      "mode": "fight",
+      "price": {
+        "normal": 120,
+        "silver": 150,
+        "gold": 180,
+        "iridium": 240
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        5,
+        25
+      ],
+      "difficulty": 60,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "goby": {
+      "name": "虾虎鱼",
+      "category": "common",
+      "source_id": "Goby",
+      "sprite": "common/Goby.png",
+      "mode": "fight",
+      "price": {
+        "normal": 150,
+        "silver": 187,
+        "gold": 225,
+        "iridium": 300
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        8,
+        33
+      ],
+      "difficulty": 55,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "midnight_squid": {
+      "name": "午夜鱿鱼",
+      "category": "night-market",
+      "source_id": "Midnight Squid",
+      "sprite": "night-market/Midnight Squid.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        66
+      ],
+      "difficulty": 55,
+      "behavior": "sinker",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "design_night"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "spook_fish": {
+      "name": "幽灵鱼",
+      "category": "night-market",
+      "source_id": "Spook Fish",
+      "sprite": "night-market/Spook Fish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 220,
+        "silver": 275,
+        "gold": 330,
+        "iridium": 440
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        66
+      ],
+      "difficulty": 60,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "design_night"
+      },
+      "profile": "hard",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "blobfish": {
+      "name": "水滴鱼",
+      "category": "night-market",
+      "source_id": "Blobfish",
+      "sprite": "night-market/Blobfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 500,
+        "silver": 625,
+        "gold": 750,
+        "iridium": 1000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        20,
+        66
+      ],
+      "difficulty": 75,
+      "behavior": "floater",
+      "requires_catch": null,
+      "availability": {
+        "windows": [
+          [
+            "18:00",
+            "02:00"
+          ]
+        ],
+        "weather": "any",
+        "origin": "design_night"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "crimsonfish": {
+      "name": "绯红鱼",
+      "category": "legendary",
+      "source_id": "Crimsonfish",
+      "sprite": "legendary/Crimsonfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 1500,
+        "silver": 1875,
+        "gold": 2250,
+        "iridium": 3000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        48,
+        53
+      ],
+      "difficulty": 95,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "angler": {
+      "name": "鮟鱇鱼",
+      "category": "legendary",
+      "source_id": "Angler",
+      "sprite": "legendary/Angler.png",
+      "mode": "fight",
+      "price": {
+        "normal": 900,
+        "silver": 1125,
+        "gold": 1350,
+        "iridium": 1800
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        43,
+        48
+      ],
+      "difficulty": 85,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "legend": {
+      "name": "传说之鱼",
+      "category": "legendary",
+      "source_id": "Legend",
+      "sprite": "legendary/Legend.png",
+      "mode": "fight",
+      "price": {
+        "normal": 5000,
+        "silver": 6250,
+        "gold": 7500,
+        "iridium": 10000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        124,
+        130
+      ],
+      "difficulty": 110,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "rain",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "glacierfish": {
+      "name": "冰川鱼",
+      "category": "legendary",
+      "source_id": "Glacierfish",
+      "sprite": "legendary/Glacierfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 1000,
+        "silver": 1250,
+        "gold": 1500,
+        "iridium": 2000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        66,
+        71
+      ],
+      "difficulty": 100,
+      "behavior": "mixed",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "mutant_carp": {
+      "name": "变种鲤鱼",
+      "category": "legendary",
+      "source_id": "Mutant Carp",
+      "sprite": "legendary/Mutant Carp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 1000,
+        "silver": 1250,
+        "gold": 1500,
+        "iridium": 2000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        89,
+        94
+      ],
+      "difficulty": 80,
+      "behavior": "dart",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "son_of_crimsonfish": {
+      "name": "绯红鱼之子",
+      "category": "legendary-ii",
+      "source_id": "Son of Crimsonfish",
+      "sprite": "legendary-ii/Son of Crimsonfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 1500,
+        "silver": 1875,
+        "gold": 2250,
+        "iridium": 3000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        48,
+        53
+      ],
+      "difficulty": 95,
+      "behavior": "mixed",
+      "requires_catch": "crimsonfish",
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "ms_angler": {
+      "name": "雌鮟鱇鱼",
+      "category": "legendary-ii",
+      "source_id": "Ms. Angler",
+      "sprite": "legendary-ii/Ms. Angler.png",
+      "mode": "fight",
+      "price": {
+        "normal": 900,
+        "silver": 1125,
+        "gold": 1350,
+        "iridium": 1800
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        43,
+        48
+      ],
+      "difficulty": 85,
+      "behavior": "smooth",
+      "requires_catch": "angler",
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "legend_ii": {
+      "name": "传说之鱼二代",
+      "category": "legendary-ii",
+      "source_id": "Legend II",
+      "sprite": "legendary-ii/Legend II.png",
+      "mode": "fight",
+      "price": {
+        "normal": 5000,
+        "silver": 6250,
+        "gold": 7500,
+        "iridium": 10000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        124,
+        130
+      ],
+      "difficulty": 110,
+      "behavior": "mixed",
+      "requires_catch": "legend",
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "glacierfish_jr": {
+      "name": "小冰川鱼",
+      "category": "legendary-ii",
+      "source_id": "Glacierfish Jr.",
+      "sprite": "legendary-ii/Glacierfish Jr..png",
+      "mode": "fight",
+      "price": {
+        "normal": 1000,
+        "silver": 1250,
+        "gold": 1500,
+        "iridium": 2000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        66,
+        71
+      ],
+      "difficulty": 100,
+      "behavior": "mixed",
+      "requires_catch": "glacierfish",
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "master",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "radioactive_carp": {
+      "name": "放射性鲤鱼",
+      "category": "legendary-ii",
+      "source_id": "Radioactive Carp",
+      "sprite": "legendary-ii/Radioactive Carp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 1000,
+        "silver": 1250,
+        "gold": 1500,
+        "iridium": 2000
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        89,
+        94
+      ],
+      "difficulty": 80,
+      "behavior": "dart",
+      "requires_catch": "mutant_carp",
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "wiki"
+      },
+      "profile": "expert",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "lobster": {
+      "name": "龙虾",
+      "category": "crab-pot",
+      "source_id": "Lobster",
+      "sprite": "crab-pot/Lobster.png",
+      "mode": "fight",
+      "price": {
+        "normal": 120,
+        "silver": 150,
+        "gold": 180,
+        "iridium": 240
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        5,
+        51
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "clam": {
+      "name": "蛤",
+      "category": "crab-pot",
+      "source_id": "Clam",
+      "sprite": "crab-pot/Clam.png",
+      "mode": "fight",
+      "price": {
+        "normal": 50,
+        "silver": 62,
+        "gold": 75,
+        "iridium": 100
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "crayfish": {
+      "name": "小龙虾",
+      "category": "crab-pot",
+      "source_id": "Crayfish",
+      "sprite": "crab-pot/Crayfish.png",
+      "mode": "fight",
+      "price": {
+        "normal": 75,
+        "silver": 93,
+        "gold": 112,
+        "iridium": 150
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        3,
+        20
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "crab": {
+      "name": "螃蟹",
+      "category": "crab-pot",
+      "source_id": "Crab",
+      "sprite": "crab-pot/Crab.png",
+      "mode": "fight",
+      "price": {
+        "normal": 100,
+        "silver": 125,
+        "gold": 150,
+        "iridium": 200
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        3,
+        51
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "cockle": {
+      "name": "鸟蛤",
+      "category": "crab-pot",
+      "source_id": "Cockle",
+      "sprite": "crab-pot/Cockle.png",
+      "mode": "fight",
+      "price": {
+        "normal": 50,
+        "silver": 62,
+        "gold": 75,
+        "iridium": 100
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "mussel": {
+      "name": "蚌",
+      "category": "crab-pot",
+      "source_id": "Mussel",
+      "sprite": "crab-pot/Mussel.png",
+      "mode": "fight",
+      "price": {
+        "normal": 30,
+        "silver": 37,
+        "gold": 45,
+        "iridium": 60
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "shrimp": {
+      "name": "虾",
+      "category": "crab-pot",
+      "source_id": "Shrimp",
+      "sprite": "crab-pot/Shrimp.png",
+      "mode": "fight",
+      "price": {
+        "normal": 60,
+        "silver": 75,
+        "gold": 90,
+        "iridium": 120
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "snail": {
+      "name": "蜗牛",
+      "category": "crab-pot",
+      "source_id": "Snail",
+      "sprite": "crab-pot/Snail.png",
+      "mode": "fight",
+      "price": {
+        "normal": 65,
+        "silver": 81,
+        "gold": 97,
+        "iridium": 130
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "periwinkle": {
+      "name": "玉黍螺",
+      "category": "crab-pot",
+      "source_id": "Periwinkle",
+      "sprite": "crab-pot/Periwinkle.png",
+      "mode": "fight",
+      "price": {
+        "normal": 20,
+        "silver": 25,
+        "gold": 30,
+        "iridium": 40
+      },
+      "estimated_prices": [
+        "gold",
+        "iridium"
+      ],
+      "size_cm": [
+        3,
+        8
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "oyster": {
+      "name": "牡蛎",
+      "category": "crab-pot",
+      "source_id": "Oyster",
+      "sprite": "crab-pot/Oyster.png",
+      "mode": "fight",
+      "price": {
+        "normal": 40,
+        "silver": 50,
+        "gold": 60,
+        "iridium": 80
+      },
+      "estimated_prices": [],
+      "size_cm": [
+        3,
+        13
+      ],
+      "difficulty": 20,
+      "behavior": "smooth",
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "easy",
+      "quality_rule": "rod",
+      "fight_override": null
+    },
+    "seaweed": {
+      "name": "海草",
+      "category": "other",
+      "source_id": "Seaweed",
+      "sprite": "other/Seaweed.png",
+      "mode": "direct",
+      "price": {
+        "normal": 20,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    },
+    "green_algae": {
+      "name": "绿藻",
+      "category": "other",
+      "source_id": "Green Algae",
+      "sprite": "other/Green Algae.png",
+      "mode": "direct",
+      "price": {
+        "normal": 15,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    },
+    "white_algae": {
+      "name": "白藻",
+      "category": "other",
+      "source_id": "White Algae",
+      "sprite": "other/White Algae.png",
+      "mode": "direct",
+      "price": {
+        "normal": 25,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    },
+    "sea_jelly": {
+      "name": "海凝胶",
+      "category": "other",
+      "source_id": "Sea Jelly",
+      "sprite": "other/Sea Jelly.png",
+      "mode": "direct",
+      "price": {
+        "normal": 200,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    },
+    "river_jelly": {
+      "name": "河凝胶",
+      "category": "other",
+      "source_id": "River Jelly",
+      "sprite": "other/River Jelly.png",
+      "mode": "direct",
+      "price": {
+        "normal": 125,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    },
+    "cave_jelly": {
+      "name": "洞穴凝胶",
+      "category": "other",
+      "source_id": "Cave Jelly",
+      "sprite": "other/Cave Jelly.png",
+      "mode": "direct",
+      "price": {
+        "normal": 180,
+        "silver": null,
+        "gold": null,
+        "iridium": null
+      },
+      "estimated_prices": [],
+      "size_cm": null,
+      "difficulty": null,
+      "behavior": null,
+      "requires_catch": null,
+      "availability": {
+        "windows": [],
+        "weather": "any",
+        "origin": "design_any"
+      },
+      "profile": "direct",
+      "quality_rule": "normal_only",
+      "fight_override": null
+    }
+  },
+  "scenes": {
+    "river": [
+      {
+        "id": "carp",
+        "zone": "near",
+        "weight": 25
+      },
+      {
+        "id": "sunfish",
+        "zone": "near",
+        "weight": 20
+      },
+      {
+        "id": "smallmouth_bass",
+        "zone": "near",
+        "weight": 16
+      },
+      {
+        "id": "bream",
+        "zone": "near",
+        "weight": 14
+      },
+      {
+        "id": "perch",
+        "zone": "near",
+        "weight": 11
+      },
+      {
+        "id": "goby",
+        "zone": "near",
+        "weight": 8
+      },
+      {
+        "id": "woodskip",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "crayfish",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "snail",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "periwinkle",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "green_algae",
+        "zone": "near",
+        "weight": 5
+      },
+      {
+        "id": "chub",
+        "zone": "middle",
+        "weight": 25
+      },
+      {
+        "id": "rainbow_trout",
+        "zone": "middle",
+        "weight": 20
+      },
+      {
+        "id": "shad",
+        "zone": "middle",
+        "weight": 16
+      },
+      {
+        "id": "walleye",
+        "zone": "middle",
+        "weight": 14
+      },
+      {
+        "id": "bullhead",
+        "zone": "middle",
+        "weight": 11
+      },
+      {
+        "id": "midnight_carp",
+        "zone": "middle",
+        "weight": 8
+      },
+      {
+        "id": "catfish",
+        "zone": "middle",
+        "weight": 6
+      },
+      {
+        "id": "river_jelly",
+        "zone": "middle",
+        "weight": 5
+      },
+      {
+        "id": "largemouth_bass",
+        "zone": "far",
+        "weight": 25
+      },
+      {
+        "id": "salmon",
+        "zone": "far",
+        "weight": 20
+      },
+      {
+        "id": "pike",
+        "zone": "far",
+        "weight": 16
+      },
+      {
+        "id": "tiger_trout",
+        "zone": "far",
+        "weight": 14
+      },
+      {
+        "id": "sturgeon",
+        "zone": "far",
+        "weight": 11
+      },
+      {
+        "id": "dorado",
+        "zone": "far",
+        "weight": 8
+      },
+      {
+        "id": "lingcod",
+        "zone": "far",
+        "weight": 6
+      }
+    ],
+    "ocean": [
+      {
+        "id": "anchovy",
+        "zone": "near",
+        "weight": 25
+      },
+      {
+        "id": "sardine",
+        "zone": "near",
+        "weight": 20
+      },
+      {
+        "id": "red_mullet",
+        "zone": "near",
+        "weight": 16
+      },
+      {
+        "id": "herring",
+        "zone": "near",
+        "weight": 14
+      },
+      {
+        "id": "flounder",
+        "zone": "near",
+        "weight": 11
+      },
+      {
+        "id": "tilapia",
+        "zone": "near",
+        "weight": 8
+      },
+      {
+        "id": "blue_discus",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "clam",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "cockle",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "mussel",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "oyster",
+        "zone": "near",
+        "weight": 6
+      },
+      {
+        "id": "seaweed",
+        "zone": "near",
+        "weight": 5
+      },
+      {
+        "id": "pufferfish",
+        "zone": "middle",
+        "weight": 25
+      },
+      {
+        "id": "eel",
+        "zone": "middle",
+        "weight": 20
+      },
+      {
+        "id": "red_snapper",
+        "zone": "middle",
+        "weight": 16
+      },
+      {
+        "id": "squid",
+        "zone": "middle",
+        "weight": 14
+      },
+      {
+        "id": "sea_cucumber",
+        "zone": "middle",
+        "weight": 11
+      },
+      {
+        "id": "midnight_carp",
+        "zone": "middle",
+        "weight": 8
+      },
+      {
+        "id": "lionfish",
+        "zone": "middle",
+        "weight": 6
+      },
+      {
+        "id": "lobster",
+        "zone": "middle",
+        "weight": 6
+      },
+      {
+        "id": "crab",
+        "zone": "middle",
+        "weight": 6
+      },
+      {
+        "id": "shrimp",
+        "zone": "middle",
+        "weight": 6
+      },
+      {
+        "id": "sea_jelly",
+        "zone": "middle",
+        "weight": 5
+      },
+      {
+        "id": "spook_fish",
+        "zone": "middle",
+        "weight": 3
+      },
+      {
+        "id": "tuna",
+        "zone": "far",
+        "weight": 25
+      },
+      {
+        "id": "octopus",
+        "zone": "far",
+        "weight": 20
+      },
+      {
+        "id": "super_cucumber",
+        "zone": "far",
+        "weight": 16
+      },
+      {
+        "id": "albacore",
+        "zone": "far",
+        "weight": 14
+      },
+      {
+        "id": "halibut",
+        "zone": "far",
+        "weight": 11
+      },
+      {
+        "id": "stingray",
+        "zone": "far",
+        "weight": 8
+      },
+      {
+        "id": "midnight_squid",
+        "zone": "far",
+        "weight": 3
+      },
+      {
+        "id": "blobfish",
+        "zone": "far",
+        "weight": 3
+      }
+    ],
+    "underground": [
+      {
+        "id": "ghostfish",
+        "zone": "near",
+        "weight": 25
+      },
+      {
+        "id": "stonefish",
+        "zone": "near",
+        "weight": 20
+      },
+      {
+        "id": "sandfish",
+        "zone": "near",
+        "weight": 16
+      },
+      {
+        "id": "slimejack",
+        "zone": "near",
+        "weight": 14
+      },
+      {
+        "id": "white_algae",
+        "zone": "near",
+        "weight": 5
+      },
+      {
+        "id": "angler",
+        "zone": "near",
+        "weight": 1
+      },
+      {
+        "id": "ms_angler",
+        "zone": "near",
+        "weight": 1
+      },
+      {
+        "id": "ice_pip",
+        "zone": "middle",
+        "weight": 25
+      },
+      {
+        "id": "catfish",
+        "zone": "middle",
+        "weight": 20
+      },
+      {
+        "id": "carp",
+        "zone": "middle",
+        "weight": 16
+      },
+      {
+        "id": "cave_jelly",
+        "zone": "middle",
+        "weight": 5
+      },
+      {
+        "id": "glacierfish",
+        "zone": "middle",
+        "weight": 1
+      },
+      {
+        "id": "glacierfish_jr",
+        "zone": "middle",
+        "weight": 1
+      },
+      {
+        "id": "lava_eel",
+        "zone": "far",
+        "weight": 25
+      },
+      {
+        "id": "scorpion_carp",
+        "zone": "far",
+        "weight": 20
+      },
+      {
+        "id": "void_salmon",
+        "zone": "far",
+        "weight": 16
+      },
+      {
+        "id": "mutant_carp",
+        "zone": "far",
+        "weight": 1
+      },
+      {
+        "id": "radioactive_carp",
+        "zone": "far",
+        "weight": 1
+      },
+      {
+        "id": "legend",
+        "zone": "far",
+        "weight": 1
+      },
+      {
+        "id": "legend_ii",
+        "zone": "far",
+        "weight": 1
+      },
+      {
+        "id": "crimsonfish",
+        "zone": "far",
+        "weight": 1
+      },
+      {
+        "id": "son_of_crimsonfish",
+        "zone": "far",
+        "weight": 1
+      }
+    ]
+  }
+}

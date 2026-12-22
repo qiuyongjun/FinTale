@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "periwinkle"
+DisplayName = "玉黍螺"
+Description = "一种居住在蓝色贝壳里的小型淡水蜗牛。"
+SpritePath = "res://assets/art/fish/periwinkle.png"
+BasePrice = 20
+SilverPrice = 25
+GoldPrice = 30
+IridiumPrice = 40
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Periwinkle"
+SizeMinCm = 3
+SizeMaxCm = 8
+RequiresCatch = ""
+AvailabilityWeather = "any"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "crimsonfish"
+DisplayName = "绯红鱼"
+Description = "它住在深海里但是喜欢在温暖的夏天产卵。"
+SpritePath = "res://assets/art/fish/crimsonfish.png"
+BasePrice = 1500
+SilverPrice = 1875
+GoldPrice = 2250
+IridiumPrice = 3000
+Category = "legendary"
+Mode = "fight"
+Difficulty = 95
+Profile = "master"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Crimsonfish"
+SizeMinCm = 48
+SizeMaxCm = 53
+RequiresCatch = ""
+AvailabilityWeather = "any"

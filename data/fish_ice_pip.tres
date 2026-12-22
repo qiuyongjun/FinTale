@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "ice_pip"
+DisplayName = "冰柱鱼"
+Description = "一种在极寒条件下生长的稀有鱼类。"
+SpritePath = "res://assets/art/fish/ice_pip.png"
+BasePrice = 500
+SilverPrice = 625
+GoldPrice = 750
+IridiumPrice = 1000
+Category = "common"
+Mode = "fight"
+Difficulty = 85
+Profile = "expert"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Ice Pip"
+SizeMinCm = 18
+SizeMaxCm = 23
+RequiresCatch = ""
+AvailabilityWeather = "any"

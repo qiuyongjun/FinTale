@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "octopus"
+DisplayName = "章鱼"
+Description = "一种神秘聪明的生物。"
+SpritePath = "res://assets/art/fish/octopus.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 95
+Profile = "master"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Octopus"
+SizeMinCm = 30
+SizeMaxCm = 124
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-13:00")

@@ -1,111 +1,257 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FinTale.Desktop;
 using FinTale.Fishing;
 using Godot;
 
 namespace FinTale.Gameplay;
 
-/// <summary>
-/// 玩法驱动：加载鱼种配置、持有 FishingSession、把鼠标输入翻译成状态机调用。
-/// 只负责输入/时间/配置的连接；画面由 MainWindow 读取 Session 状态渲染，这里不碰任何节点显示。
-/// 输入语义：
-/// - 游戏操作区（场景 ∪ 操作区）内的主按钮：待机按下=开始蓄力，蓄力中松开=抛竿（力度越大越远）；
-///   鱼讯期间按下=抬杆；
-/// - 遛鱼中：按住 = 接鱼条上浮，松开 = 下沉（不看鼠标位置、不因失焦/离开而暂停——离开后鱼跑了就重新抛竿）。
-/// </summary>
+/// <summary>把场景内的按下和全局松开交给钓鱼会话，避免拖出窗口后卡在蓄力状态；收起为悬浮球时不接收输入。</summary>
 public partial class FishingGameplay : Node
 {
-    private const string FishDefinitionPath = "res://data/fish_crucian.tres";
+    private const string DefaultSceneId = "river";
 
-    private Rect2[] _gameAreaRects = Array.Empty<Rect2>();
+    private const string ClockPath = "user://fishing-clock.cfg";
+    public FishingClock Clock { get; private set; } = null!;
+    private double _checkpointSeconds;
+    private Rect2 _sceneRect;
     private DesktopWindow? _desktop;
     private FishingSession? _session;
+    private FishCatchPool? _pool;
+    private CastSnapshot? _activeSnapshot;
     private bool _prevPrimaryDown;
     private FishingPhase _lastLoggedPhase = FishingPhase.Idle;
     private FailureReason _lastLoggedFailure = FailureReason.None;
 
     public FishingSession Session => _session!;
 
+    /// <summary>当前钓鱼场景；首版只开放河流。</summary>
+    public string CurrentSceneId => _pool?.SceneId ?? DefaultSceneId;
+
+    /// <summary>全部鱼种与场景的运行时清单（图鉴、抽取与品质共用）；加载失败时为 null。</summary>
+    public FishCatalog? Catalog { get; private set; }
+
+    /// <summary>最近一次成功钓获对应的松手快照（场景、力度分区与条件），供图鉴记录与保底归属使用。</summary>
+    public CastSnapshot? LastCatchSnapshot { get; private set; }
+
+    /// <summary>每次成功钓获时触发一次（进入成功结算的瞬间），供库存入库、图鉴更新与存档。</summary>
+    public event Action<FishCatch>? CatchCaught;
+
+    /// <summary>只在实际松手抽鱼失败时提示一次。</summary>
+    public event Action<string>? CastRejected;
+
+    /// <summary>保底状态提示：本竿触发保底，或保底机会就绪但缺少可钓新鱼时给出下一可钓条件。</summary>
+    public event Action<string>? GuaranteeNotice;
+
+    /// <summary>只同步主按钮基线、不推进玩法：鱼篓打开期间冻结钓鱼，并避免关闭时的按住/松开被误判成新点击。</summary>
+    public void SyncPointerBaseline()
+    {
+        if (_desktop != null)
+            _prevPrimaryDown = _desktop.IsPrimaryButtonDown();
+    }
+
     /// <summary>加载配置并创建会话。返回 false 表示配置加载失败（无会话）。</summary>
-    public bool Initialize(DesktopWindow desktop, Rect2[] gameAreaRects)
+    public bool Initialize(DesktopWindow desktop, Rect2 sceneRect)
     {
         _desktop = desktop;
-        _gameAreaRects = gameAreaRects;
+        _sceneRect = sceneRect;
 
-        FishConfig config;
         try
         {
-            FishDefinition? definition = GD.Load<FishDefinition>(FishDefinitionPath);
-            if (definition == null)
+            int seed = int.TryParse(System.Environment.GetEnvironmentVariable("FINTALE_SEED"), out int envSeed)
+                ? envSeed : Random.Shared.Next();
+
+            if (!FishCatalogLoader.TryLoad(out FishCatalog? catalog, out Dictionary<string, FishConfig>? configs,
+                    out string catalogMessage) || catalog == null || configs == null)
             {
-                GD.PushError($"[Game] 无法加载 {FishDefinitionPath}");
+                GD.PushError($"[Catalog] {catalogMessage}");
                 return false;
             }
-            config = definition.ToConfig();
+            Catalog = catalog;
+            GD.Print($"[Catalog] {catalogMessage}");
+
+            foreach (FishConfig fish in configs.Values)
+                ApplyEnvironmentOverrides(fish);
+
+            var file = new ConfigFile();
+            ClockState saved = default;
+            if (file.Load(ClockPath) == Error.Ok)
+                saved = new ClockState(file.GetValue("day", "seconds", 0).AsDouble(),
+                    file.GetValue("day", "weather", "").AsString(), file.GetValue("day", "streak", 0).AsInt32(),
+                    file.GetValue("day", "forecast", "").AsString());
+            Clock = new FishingClock(seed ^ 0x36AC791, saved);
+            SaveClock();
+
+            _pool = new FishCatchPool(catalog, configs, DefaultSceneId, ~seed);
+            FishConfig fallback = configs.TryGetValue("carp", out FishConfig? carp)
+                ? carp
+                : configs.Values.First();
+            _session = new FishingSession(fallback, seed, DrawForCast, rod: FishingRods.Bamboo);
+            _session.CatchSettled += OnCatchSettled;
+            SceneCatalog river = catalog.GetScene(DefaultSceneId);
+            GD.Print($"[Game] 场景={river.DisplayName} 图鉴格={river.Slots.Count} seed={seed}");
+            return true;
         }
         catch (Exception ex)
         {
             GD.PushError($"[Game] 配置加载失败：{ex.Message}");
             return false;
         }
-
-        // 开发用覆盖：方便快速试玩与复现，不改默认规则
-        if (TryEnvDouble("FINTALE_WAIT_MIN", out double waitMin))
-            config.WaitMinSeconds = waitMin;
-        if (TryEnvDouble("FINTALE_WAIT_MAX", out double waitMax))
-            config.WaitMaxSeconds = waitMax;
-        int seed = int.TryParse(System.Environment.GetEnvironmentVariable("FINTALE_SEED"), out int envSeed) ? envSeed : Random.Shared.Next();
-
-        _session = new FishingSession(config, seed);
-        GD.Print($"[Game] 鱼种={config.DisplayName} seed={seed} 等待={config.WaitMinSeconds:0.#}~{config.WaitMaxSeconds:0.#}s 鱼讯窗口={config.BiteWindowSeconds:0.#}s 蓄力={config.CastChargeSeconds:0.##}s 飞行={config.CastFlightSeconds:0.##}s 最小落点={config.MinCastPowerT:0.##} 进度+{config.ProgressGainPerSecond:0.###}/-{config.ProgressDecayPerSecond:0.###}每秒 接鱼条={config.BarHalfHeight * 2:0.##}量程 上浮/下沉={config.BarRiseSpeed:0.##}/{config.BarFallSpeed:0.##} 冲刺预警={config.DashTelegraphSeconds:0.##}s");
-        return true;
     }
 
-    /// <summary>每帧由 MainWindow 调用：读取主按钮状态并推进状态机（时间单位为秒）。</summary>
-    public void Tick(double deltaSeconds)
+    /// <summary>收起窗口和浏览图鉴时仍走时，每分钟和换日时保存。</summary>
+    public void AdvanceClock(double delta)
+    {
+        _checkpointSeconds += delta;
+        if (Clock.Advance(delta) || _checkpointSeconds >= 60)
+            SaveClock();
+    }
+
+    /// <summary>独立保存，避免定时重写整个鱼篓和图鉴。</summary>
+    public void SaveClock()
+    {
+        _checkpointSeconds = 0;
+        ClockState state = Clock.State;
+        var file = new ConfigFile();
+        file.SetValue("day", "seconds", state.Seconds);
+        file.SetValue("day", "weather", state.Weather);
+        file.SetValue("day", "streak", state.Streak);
+        file.SetValue("day", "forecast", state.Forecast);
+        Error error = file.Save(ClockPath);
+        if (error != Error.Ok)
+            GD.PushWarning($"游戏时间保存失败：{error}");
+    }
+
+    /// <summary>松手锁定环境，等待或遛鱼跨日都不重新抽取。</summary>
+    private FishDrawResult DrawForCast(CastDrawRequest request)
+    {
+        if (_pool == null)
+            return FishDrawResult.Fail("鱼池未初始化", isConfigError: true);
+
+        var snapshot = new CastSnapshot(_pool.SceneId, request.RawPower, request.Zone, Clock.Condition);
+        FishDrawResult result = _pool.Draw(snapshot);
+        if (result.Success && result.Fish != null)
+        {
+            _activeSnapshot = snapshot;
+            GD.Print($"[Game] 抽鱼：{result.Fish.DisplayName} 时刻={Clock.TimelineMinute / 60 % 24:00}:{Clock.TimelineMinute % 60:00} 天气={Clock.State.Weather} 力度={request.RawPower:0.00} 分区={CastZones.Label(snapshot.Zone)}");
+            if (result.UsedGuarantee)
+            {
+                GD.Print("[Game] 保底触发：本竿只抽当前可钓的未收集鱼种");
+                GuaranteeNotice?.Invoke("保底触发：本竿必出未收集鱼种");
+            }
+            else if (result.GuaranteeHint != null)
+            {
+                string notice = $"保底待命 · {result.GuaranteeHint}";
+                GD.Print($"[Game] {notice}");
+                GuaranteeNotice?.Invoke(notice);
+            }
+        }
+        else
+        {
+            _activeSnapshot = null;
+            if (result.IsConfigError)
+                GD.PushWarning($"[Game] 抽鱼配置错误：{result.Error}");
+        }
+        return result;
+    }
+
+    /// <summary>成功结算：先更新当地图鉴与分区保底，再通知库存/图鉴层统一入库与保存。</summary>
+    private void OnCatchSettled(FishCatch caught)
+    {
+        if (_pool != null && _activeSnapshot is { } snapshot)
+        {
+            try
+            {
+                _pool.RecordCatch(snapshot, caught.Id);
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[Game] 记录图鉴保底失败：{ex.Message}");
+            }
+            LastCatchSnapshot = snapshot;
+        }
+        CatchCaught?.Invoke(caught);
+    }
+
+    /// <summary>读档恢复：点亮指定场景的已发现鱼种（图鉴格）。</summary>
+    public void MarkDiscovered(string sceneId, string fishId) => _pool?.MarkLit(sceneId, fishId);
+
+    /// <summary>读档恢复：恢复指定场景+力度段的连续重复保底计数。</summary>
+    public void RestoreDuplicateCount(string sceneId, FishZone zone, int count) =>
+        _pool?.RestoreDuplicateCount(sceneId, zone, count);
+
+    public int DuplicateCount(string sceneId, FishZone zone) =>
+        _pool?.DuplicateCount(sceneId, zone) ?? 0;
+
+    /// <summary>每帧由 MainWindow 调用：展开时读取主按钮状态并推进状态机；收起为悬浮球时屏蔽输入并取消蓄力。</summary>
+    public void Tick(double deltaSeconds, bool interactive, bool canDismissResult)
     {
         if (_session == null || _desktop == null)
             return;
 
         bool down = _desktop.IsPrimaryButtonDown();
+        if (!interactive)
+        {
+            // 同步按键基线避免展开时把早已按下的键当成按下沿；蓄力中离开则收杆，遛鱼中无人按住自然下沉
+            _prevPrimaryDown = down;
+            if (_session.Phase == FishingPhase.Charging && _session.CancelFishing())
+                GD.Print("[Game] 离开主界面，取消蓄力并收杆");
+            _session.Advance(deltaSeconds, false);
+            LogPhaseChanges();
+            return;
+        }
+
         bool pressedEdge = down && !_prevPrimaryDown;
         bool releasedEdge = !down && _prevPrimaryDown;
         _prevPrimaryDown = down;
 
-        bool cursorInGameArea = _desktop.TryGetCursorLogical(out Vector2 logical) && IsInGameArea(logical);
-
-        switch (_session.Phase)
+        // 先更新按键状态，避免结算入场前的长按在卡片显示后被当成新点击。
+        if (pressedEdge && (!_session.IsSuccess || canDismissResult)
+            && _desktop.TryGetCursorLogical(out Vector2 cursor)
+            && _sceneRect.HasPoint(cursor) && _session.PressScene())
         {
-            case FishingPhase.Idle:
-                if (pressedEdge && cursorInGameArea && _session.BeginCharge())
-                    GD.Print("[Game] 开始蓄力抛竿");
-                break;
-            case FishingPhase.Charging:
-                if (releasedEdge && _session.ReleaseCast())
-                    GD.Print($"[Game] 抛竿：力度={_session.LastCastPower:0.00} 落点距离={_session.CastDistanceT:0.00}（0=近岸 1=最远）");
-                break;
-            case FishingPhase.Bite:
-                if (pressedEdge && cursorInGameArea && _session.Hook())
-                    GD.Print("[Game] 抬竿成功，进入遛鱼");
-                break;
+            GD.Print(_session.Phase switch
+            {
+                FishingPhase.Charging => "[Game] 开始蓄力抛竿",
+                FishingPhase.Fighting => "[Game] 抬竿成功，进入遛鱼",
+                FishingPhase.Idle => "[Game] 关闭结算，回到待机",
+                _ => "[Game] 玩家收杆",
+            });
+        }
+        else if (releasedEdge && _session.Phase == FishingPhase.Charging)
+        {
+            if (_session.ReleaseCast())
+            {
+                GD.Print($"[Game] 抛竿：力度={_session.LastCastPower:0.00} 落点距离={_session.CastDistanceT:0.00}（0=近岸 1=最远）");
+            }
+            else if (_session.LastDrawError != null)
+            {
+                GD.Print($"[Game] 抛竿取消：{_session.LastDrawError}");
+                CastRejected?.Invoke(_session.LastDrawConfigError ? "鱼池配置异常，本次抛竿已取消" : _session.LastDrawError);
+            }
         }
 
-        // 遛鱼：按住 = 接鱼条上浮，松开 = 下沉；抬竿那一下按住可直接延续
-        bool reelHeld = _session.Phase == FishingPhase.Fighting && down;
-        _session.Advance(deltaSeconds, reelHeld);
+        _session.Advance(deltaSeconds, _session.Phase == FishingPhase.Fighting && down);
         LogPhaseChanges();
     }
 
-    private bool IsInGameArea(Vector2 logicalPoint)
+    /// <summary>调试加速只在最后覆盖等待时长，不改动遛鱼、行为与品质参数；单独指定的等待时间优先。</summary>
+    private static void ApplyEnvironmentOverrides(FishConfig config)
     {
-        foreach (Rect2 rect in _gameAreaRects)
+        string? mode = System.Environment.GetEnvironmentVariable("FINTALE_EASY");
+        if (mode == "1" || (mode == null && OS.IsDebugBuild()))
         {
-            if (rect.HasPoint(logicalPoint))
-                return true;
+            config.WaitMinSeconds = 1;
+            config.WaitMaxSeconds = 2;
         }
-        return false;
+        if (TryEnvDouble("FINTALE_WAIT_MIN", out double waitMin))
+            config.WaitMinSeconds = waitMin;
+        if (TryEnvDouble("FINTALE_WAIT_MAX", out double waitMax))
+            config.WaitMaxSeconds = waitMax;
     }
 
+    /// <summary>只记录阶段切换，避免每帧重复输出。</summary>
     private void LogPhaseChanges()
     {
         FishingPhase phase = _session!.Phase;
@@ -122,7 +268,7 @@ public partial class FishingGameplay : Node
                 break;
             case FishingPhase.Result:
                 GD.Print(_session.IsSuccess
-                    ? $"[Game] 结算：成功（{_session.FishDisplayName}）"
+                    ? $"[Game] 结算：成功（{_session.Catch}）"
                     : $"[Game] 结算：失败（{failure}）");
                 break;
             case FishingPhase.Idle:
@@ -131,6 +277,7 @@ public partial class FishingGameplay : Node
         }
     }
 
+    /// <summary>读取可选的试玩时长。 </summary>
     private static bool TryEnvDouble(string name, out double value)
     {
         return double.TryParse(System.Environment.GetEnvironmentVariable(name), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);

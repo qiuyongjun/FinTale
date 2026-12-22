@@ -8,7 +8,7 @@ namespace FinTale.Desktop;
 public readonly record struct WindowRegion(Rect2 LogicalRect, int CornerRadius);
 
 /// <summary>
-/// 浮窗的桌面行为：窗口标志、窗口轮廓（局部穿透）、拖动移动、显示/隐藏、工作区夹取与显示器变化响应。
+/// 浮窗的桌面行为：窗口标志、窗口轮廓（局部穿透）、拖动移动、工作区夹取与显示器变化响应。
 /// 只管窗口层，不包含任何玩法规则。
 /// </summary>
 public partial class DesktopWindow : Node
@@ -18,7 +18,6 @@ public partial class DesktopWindow : Node
     private readonly List<WindowRegion> _regions = new();
     private IntPtr _hwnd;
     private bool _nativeReady;
-    private bool _shown = true;
     private Vector2 _logicalToClient = Vector2.One;
     private bool _clampPending;
     private bool _dragging;
@@ -26,6 +25,8 @@ public partial class DesktopWindow : Node
     private Vector2I _dragWindowStart;
 
     public bool IsNativeReady => _nativeReady;
+
+    public bool IsDragging => _dragging;
 
     public override void _Ready()
     {
@@ -94,7 +95,7 @@ public partial class DesktopWindow : Node
     }
 
     /// <summary>
-    /// 设置窗口轮廓（视口逻辑坐标，多块圆角矩形取并集）。
+    /// 设置窗口轮廓（视口逻辑坐标，多块圆角矩形取并集），并按新轮廓重新夹取窗口。
     /// 轮廓之外窗口不存在：点击由系统路由到下方任意窗口，轮廓外的绘制同时被裁掉。
     /// 因此所有可见内容必须落在轮廓内（或把装饰也纳入轮廓）。
     /// </summary>
@@ -104,6 +105,9 @@ public partial class DesktopWindow : Node
         _regions.AddRange(regions);
         RefreshClientScale();
         ApplyRegionToNative();
+        // 轮廓切换后按新轮廓重夹，保证切换后的可见轮廓（展开的场景 / 收起的球）完整留在工作区内
+        if (_nativeReady)
+            MoveClamped(NativeWindow.GetWindowRectangle(_hwnd).Position);
     }
 
     /// <summary>由拖动把手在左键按下时调用；之后每帧跟踪光标，松开左键结束。</summary>
@@ -136,33 +140,59 @@ public partial class DesktopWindow : Node
         return true;
     }
 
+    /// <summary>读取当前鼠标的屏幕物理坐标，供点击与拖动手势区分使用。</summary>
+    public bool TryGetCursorScreen(out Vector2I screen)
+    {
+        screen = default;
+        if (!_nativeReady)
+            return false;
+
+        screen = NativeWindow.GetCursorPosition();
+        return true;
+    }
+
+    /// <summary>把窗口中心移到指定逻辑点当前的屏幕位置，再按可见轮廓夹取。</summary>
+    public void CenterWindowOnLogicalPoint(Vector2 logicalPoint)
+    {
+        if (!_nativeReady)
+            return;
+
+        Rect2I rect = NativeWindow.GetWindowRectangle(_hwnd);
+        Vector2I screenPoint = new(
+            Mathf.RoundToInt(rect.Position.X + logicalPoint.X * _logicalToClient.X),
+            Mathf.RoundToInt(rect.Position.Y + logicalPoint.Y * _logicalToClient.Y));
+        MoveLogicalPointToScreen(logicalPoint, screenPoint, rect, centerWindow: true);
+    }
+
+    /// <summary>把指定逻辑点放回指定屏幕坐标，并按可见轮廓夹取窗口。</summary>
+    public void MoveLogicalPointToScreen(Vector2 logicalPoint, Vector2I screenPoint)
+    {
+        if (!_nativeReady)
+            return;
+
+        MoveLogicalPointToScreen(logicalPoint, screenPoint, NativeWindow.GetWindowRectangle(_hwnd), centerWindow: false);
+    }
+
+    private void MoveLogicalPointToScreen(Vector2 logicalPoint, Vector2I screenPoint, Rect2I rect, bool centerWindow)
+    {
+        Vector2I desired = centerWindow
+            ? new Vector2I(
+                Mathf.RoundToInt(screenPoint.X - rect.Size.X / 2f),
+                Mathf.RoundToInt(screenPoint.Y - rect.Size.Y / 2f))
+            : new Vector2I(
+                Mathf.RoundToInt(screenPoint.X - logicalPoint.X * _logicalToClient.X),
+                Mathf.RoundToInt(screenPoint.Y - logicalPoint.Y * _logicalToClient.Y));
+        NativeWindow.MoveWindow(_hwnd, ClampByVisibleRegion(desired));
+    }
+
     /// <summary>系统主按钮（交换主次键后为物理右键）当前是否按下。</summary>
     public bool IsPrimaryButtonDown() => _nativeReady && NativeWindow.IsPrimaryButtonDown();
 
-    /// <summary>
-    /// 托盘切换显示/隐藏。Godot 的 Window 不允许改根窗口可见性（会报 Can't change visibility of main window），
-    /// 所以直接用原生 ShowWindow：显示用 SW_SHOWNOACTIVATE 不抢焦点。返回切换后是否可见。
-    /// </summary>
-    public bool ToggleShown()
-    {
-        if (!_nativeReady)
-            return true;
+    /// <summary>ESC 键当前是否按下；窗口不抢焦点，键盘同样只能轮询原生状态。</summary>
+    public bool IsEscapeDown() => _nativeReady && NativeWindow.IsKeyDown(NativeWindow.VkEscape);
 
-        _shown = !_shown;
-        if (_shown)
-        {
-            // 隐藏期间显示器布局可能变化，显示前重新对齐轮廓并夹回工作区
-            RefreshClientScale();
-            ApplyRegionToNative();
-            MoveClamped(NativeWindow.GetWindowRectangle(_hwnd).Position);
-            NativeWindow.ShowWindowNoActivate(_hwnd);
-        }
-        else
-        {
-            NativeWindow.HideWindow(_hwnd);
-        }
-        return _shown;
-    }
+    /// <summary>读取并清空窗口收到的滚轮增量（一格 120）；未就绪或没有滚轮事件时为 0。</summary>
+    public int ConsumeWheelDelta() => _nativeReady ? NativeWindow.ConsumeWheelDelta() : 0;
 
     /// <summary>Godot 切换窗口标志（如置顶开关）会重写 exstyle，改完标志后调用这里恢复原生样式。</summary>
     public void ReapplyOverlayStyles()
@@ -195,17 +225,53 @@ public partial class DesktopWindow : Node
         var pieces = new List<NativeWindow.RegionPiece>(_regions.Count);
         foreach (WindowRegion region in _regions)
         {
-            var position = new Vector2I(
-                Mathf.RoundToInt(region.LogicalRect.Position.X * _logicalToClient.X),
-                Mathf.RoundToInt(region.LogicalRect.Position.Y * _logicalToClient.Y));
-            var size = new Vector2I(
-                Mathf.RoundToInt(region.LogicalRect.Size.X * _logicalToClient.X),
-                Mathf.RoundToInt(region.LogicalRect.Size.Y * _logicalToClient.Y));
             int cornerDiameter = Mathf.RoundToInt(region.CornerRadius * 2f * _logicalToClient.X);
-            pieces.Add(new NativeWindow.RegionPiece(new Rect2I(position, size), cornerDiameter));
+            pieces.Add(new NativeWindow.RegionPiece(ToClientRect(region.LogicalRect), cornerDiameter));
         }
 
         NativeWindow.ApplyWindowRegion(_hwnd, pieces);
+    }
+
+    /// <summary>当前可见轮廓（各区域并集）在客户区物理像素下的外接矩形；尚无轮廓时退化为整个客户区。</summary>
+    private Rect2I RegionBoundsClient()
+    {
+        if (_regions.Count == 0)
+            return new Rect2I(Vector2I.Zero, NativeWindow.GetClientSize(_hwnd));
+
+        int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+        foreach (WindowRegion region in _regions)
+        {
+            Rect2I r = ToClientRect(region.LogicalRect);
+            left = Math.Min(left, r.Position.X);
+            top = Math.Min(top, r.Position.Y);
+            right = Math.Max(right, r.End.X);
+            bottom = Math.Max(bottom, r.End.Y);
+        }
+        return new Rect2I(left, top, right - left, bottom - top);
+    }
+
+    private Rect2I ToClientRect(Rect2 logicalRect)
+    {
+        var position = new Vector2I(
+            Mathf.RoundToInt(logicalRect.Position.X * _logicalToClient.X),
+            Mathf.RoundToInt(logicalRect.Position.Y * _logicalToClient.Y));
+        var size = new Vector2I(
+            Mathf.RoundToInt(logicalRect.Size.X * _logicalToClient.X),
+            Mathf.RoundToInt(logicalRect.Size.Y * _logicalToClient.Y));
+        return new Rect2I(position, size);
+    }
+
+    /// <summary>
+    /// 按可见轮廓而不是整个窗口矩形夹取：候选位置下让可见轮廓完整落在其中心所在显示器的工作区内，返回夹取后的窗口左上角。
+    /// 收起态窗口只有右下角一小块是可见的球，其余透明边距从不显示，按整窗夹取会让球到不了屏幕边缘、也跨不了屏。
+    /// </summary>
+    private Vector2I ClampByVisibleRegion(Vector2I desiredTopLeft)
+    {
+        Rect2I visible = RegionBoundsClient();
+        var target = new Rect2I(desiredTopLeft + visible.Position, visible.Size);
+        Rect2I work = NativeWindow.GetWorkAreaForRect(target);
+        Vector2I clampedVisible = NativeWindow.ClampToWorkArea(work, visible.Size, target.Position);
+        return clampedVisible - visible.Position;
     }
 
     private void PlaceAtDefaultCorner()
@@ -223,10 +289,7 @@ public partial class DesktopWindow : Node
     private void MoveClamped(Vector2I desiredTopLeft)
     {
         Rect2I rect = NativeWindow.GetWindowRectangle(_hwnd);
-        var target = new Rect2I(desiredTopLeft, rect.Size);
-        // 按目标矩形中心所在显示器夹取：中心越过屏幕边界后即可拖到另一块显示器
-        Rect2I work = NativeWindow.GetWorkAreaForRect(target);
-        Vector2I clamped = NativeWindow.ClampToWorkArea(work, rect.Size, desiredTopLeft);
+        Vector2I clamped = ClampByVisibleRegion(desiredTopLeft);
         if (clamped != rect.Position)
             NativeWindow.MoveWindow(_hwnd, clamped);
     }

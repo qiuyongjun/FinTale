@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "void_salmon"
+DisplayName = "虚空鲑鱼"
+Description = "一条鲑鱼，被虚空力量所扭曲。新鲜的肉是墨黑色的，但当暴露于空气中时很快变成粉红色的了。"
+SpritePath = "res://assets/art/fish/void_salmon.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Void Salmon"
+SizeMinCm = 61
+SizeMaxCm = 168
+RequiresCatch = ""
+AvailabilityWeather = "any"

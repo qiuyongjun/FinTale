@@ -7,7 +7,11 @@
     <AssemblyName>FinTale.Tests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <!-- 直接链接纯 C# 的钓鱼核心源码，不依赖 Godot -->
+    <!-- 直接链接纯 C# 的钓鱼核心、库存与桌面辅助模块源码，不依赖 Godot -->
     <Compile Include="..\scripts\fishing\**\*.cs" LinkBase="fishing" />
+    <Compile Include="..\scripts\inventory\**\*.cs" LinkBase="inventory" />
+    <Compile Include="..\scripts\collection\**\*.cs" LinkBase="collection" />
+    <Compile Include="..\scripts\desktop\SingleInstanceGuard.cs" LinkBase="desktop" />
+    <Compile Include="..\scripts\gameplay\FishCatchPool.cs" LinkBase="gameplay" />
   </ItemGroup>
 </Project>

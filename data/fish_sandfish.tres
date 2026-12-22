@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "sandfish"
+DisplayName = "沙鱼"
+Description = "它用保护色隐藏自己。"
+SpritePath = "res://assets/art/fish/sandfish.png"
+BasePrice = 75
+SilverPrice = 93
+GoldPrice = 112
+IridiumPrice = 150
+Category = "common"
+Mode = "fight"
+Difficulty = 65
+Profile = "hard"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Sandfish"
+SizeMinCm = 20
+SizeMaxCm = 64
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-20:00")

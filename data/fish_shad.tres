@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "shad"
+DisplayName = "西鲱"
+Description = "结群生活在海里，但会回到河里产卵。"
+SpritePath = "res://assets/art/fish/shad.png"
+BasePrice = 60
+SilverPrice = 75
+GoldPrice = 90
+IridiumPrice = 120
+Category = "common"
+Mode = "fight"
+Difficulty = 45
+Profile = "normal"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Shad"
+SizeMinCm = 51
+SizeMaxCm = 124
+RequiresCatch = ""
+AvailabilityWeather = "rain"
+AvailabilityWindows = PackedStringArray("09:00-02:00")

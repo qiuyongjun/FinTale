@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "shrimp"
+DisplayName = "虾"
+Description = "在海洋地层觅食的清道夫。其肉广为人们喜爱。"
+SpritePath = "res://assets/art/fish/shrimp.png"
+BasePrice = 60
+SilverPrice = 75
+GoldPrice = 90
+IridiumPrice = 120
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Shrimp"
+SizeMinCm = 3
+SizeMaxCm = 13
+RequiresCatch = ""
+AvailabilityWeather = "any"

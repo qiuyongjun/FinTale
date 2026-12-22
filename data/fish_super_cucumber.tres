@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "super_cucumber"
+DisplayName = "大海参"
+Description = "一种稀有紫色品种的海参。"
+SpritePath = "res://assets/art/fish/super_cucumber.png"
+BasePrice = 250
+SilverPrice = 312
+GoldPrice = 375
+IridiumPrice = 500
+Category = "common"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Super Cucumber"
+SizeMinCm = 30
+SizeMaxCm = 94
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

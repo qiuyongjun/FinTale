@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "lingcod"
+DisplayName = "蛇齿单线鱼"
+Description = "可怕的捕食者，会吞下一切可以吃下的东西。"
+SpritePath = "res://assets/art/fish/lingcod.png"
+BasePrice = 120
+SilverPrice = 150
+GoldPrice = 180
+IridiumPrice = 240
+Category = "common"
+Mode = "fight"
+Difficulty = 85
+Profile = "expert"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Lingcod"
+SizeMinCm = 76
+SizeMaxCm = 130
+RequiresCatch = ""
+AvailabilityWeather = "any"

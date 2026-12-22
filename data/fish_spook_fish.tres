@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "spook_fish"
+DisplayName = "幽灵鱼"
+Description = "巨大的眼睛可以检测到猎物微弱的侧影。"
+SpritePath = "res://assets/art/fish/spook_fish.png"
+BasePrice = 220
+SilverPrice = 275
+GoldPrice = 330
+IridiumPrice = 440
+Category = "night-market"
+Mode = "fight"
+Difficulty = 60
+Profile = "hard"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Spook Fish"
+SizeMinCm = 20
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

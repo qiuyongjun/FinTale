@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "goby"
+DisplayName = "虾虎鱼"
+Description = "有些虾虎鱼能攀上瀑布。"
+SpritePath = "res://assets/art/fish/goby.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 55
+Profile = "hard"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Goby"
+SizeMinCm = 8
+SizeMaxCm = 33
+RequiresCatch = ""
+AvailabilityWeather = "any"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "lobster"
+DisplayName = "龙虾"
+Description = "居住在海中、尾部强壮的大型甲壳纲动物。"
+SpritePath = "res://assets/art/fish/lobster.png"
+BasePrice = 120
+SilverPrice = 150
+GoldPrice = 180
+IridiumPrice = 240
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Lobster"
+SizeMinCm = 5
+SizeMaxCm = 51
+RequiresCatch = ""
+AvailabilityWeather = "any"

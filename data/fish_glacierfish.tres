@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "glacierfish"
+DisplayName = "冰川鱼"
+Description = "会在冰川的底部搭巢。"
+SpritePath = "res://assets/art/fish/glacierfish.png"
+BasePrice = 1000
+SilverPrice = 1250
+GoldPrice = 1500
+IridiumPrice = 2000
+Category = "legendary"
+Mode = "fight"
+Difficulty = 100
+Profile = "master"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Glacierfish"
+SizeMinCm = 66
+SizeMaxCm = 71
+RequiresCatch = ""
+AvailabilityWeather = "any"

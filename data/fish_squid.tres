@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "squid"
+DisplayName = "鱿鱼"
+Description = "一种可以长得很大的深海生物。"
+SpritePath = "res://assets/art/fish/squid.png"
+BasePrice = 80
+SilverPrice = 100
+GoldPrice = 120
+IridiumPrice = 160
+Category = "common"
+Mode = "fight"
+Difficulty = 75
+Profile = "expert"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Squid"
+SizeMinCm = 30
+SizeMaxCm = 124
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

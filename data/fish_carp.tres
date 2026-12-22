@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "carp"
+DisplayName = "鲤鱼"
+Description = "一种常见的池鱼。"
+SpritePath = "res://assets/art/fish/carp.png"
+BasePrice = 30
+SilverPrice = 37
+GoldPrice = 45
+IridiumPrice = 60
+Category = "common"
+Mode = "fight"
+Difficulty = 15
+Profile = "easy"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Carp"
+SizeMinCm = 38
+SizeMaxCm = 130
+RequiresCatch = ""
+AvailabilityWeather = "any"
+FightOverride = true
+WaitMinSeconds = 60.0
+WaitMaxSeconds = 180.0
+BiteWindowSeconds = 7.0
+ResultDisplaySeconds = 3.0
+CastChargeSeconds = 0.8
+CastMaxHoldSeconds = 0.05
+CastFlightSeconds = 0.45
+MinCastPowerT = 0.15
+FightInitialProgress = 0.25
+FightInitialBar = 0.5
+FightInitialFish = 0.5
+BarHalfHeight = 0.13
+FishHalfHeight = 0.045
+BarRiseSpeed = 0.76
+BarFallSpeed = 0.62
+ProgressGainPerSecond = 0.08
+ProgressDecayPerSecond = 0.085
+LateFightStartProgress = 0.6
+LateFightSpeedBoost = 0.5
+FishMargin = 0.1
+CalmSpeedMin = 0.24
+CalmSpeedMax = 0.36
+CalmPauseMin = 0.2
+CalmPauseMax = 0.55
+CalmMoveMin = 0.1
+CalmMoveMax = 0.28
+PullIntervalMin = 3.5
+PullIntervalMax = 5.5
+PullBurstAmplitude = 0.08
+PullBurstStepSeconds = 0.24
+PullBurstStepsMin = 2
+PullBurstStepsMax = 4
+DashTelegraphSeconds = 0.7
+DashFirstDelayMin = 4.0
+DashFirstDelayMax = 6.0
+DashIntervalMin = 5.0
+DashIntervalMax = 8.0
+DashSpeed = 1.25
+MaxDashes = 2
+MaxStepSeconds = 0.1

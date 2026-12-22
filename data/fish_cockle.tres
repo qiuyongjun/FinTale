@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "cockle"
+DisplayName = "鸟蛤"
+Description = "一种常见的咸水蛤。"
+SpritePath = "res://assets/art/fish/cockle.png"
+BasePrice = 50
+SilverPrice = 62
+GoldPrice = 75
+IridiumPrice = 100
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Cockle"
+SizeMinCm = 3
+SizeMaxCm = 13
+RequiresCatch = ""
+AvailabilityWeather = "any"

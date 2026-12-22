@@ -5,26 +5,24 @@ using Godot;
 
 namespace FinTale.UI;
 
-/// <summary>
-/// 场景动效层（覆盖场景 288x236 局部坐标，纯展示，不参与玩法判定）：
-/// - 人物精灵（从原场景裁出，叠在无人物背景上）：待机呼吸起伏、蓄力后仰+满力抖动、松手前冲挥竿、
-///   鱼讯紧张抖动、遛鱼前倾、成功小跳、失败垂头；CurrentFisherOffset 供鱼线跟随竿尖。
-/// - 水面：波光闪烁、随机小涟漪、水下鱼影游动、浮标周围涟漪、落水/鱼讯像素水花、成功时鱼跃出水。
-/// - 环境：飘落花瓣与落叶、花丛边的蝴蝶扇翅。
-/// </summary>
+/// <summary>春溪塘的水面、角色和挥竿动画，只读取玩法状态。</summary>
 public partial class PondEffectsView : Control
 {
     public const int SceneW = 288;
     public const int SceneH = 236;
 
-    // 人物精灵（原场景中的人物+板凳+鱼竿裁剪块）与它在场景中的位置
-    private static readonly Rect2 FisherRect = new(108, 60, 116, 96);
-    // 水面取点范围（避开顶部芦苇与倒影区）
-    private const float WaterMinX = 12f;
-    private const float WaterMaxX = 146f;
-    private const float WaterMinY = 104f;
-    private const float WaterMaxY = 224f;
+    private static readonly Vector2 FisherPosition = new(194, 98);
+    private static readonly Vector2 Hand = FisherPosition + new Vector2(3, 20);
+    private const int WaistY = 25;
+    private const float RodLength = 45f;
+    private const float RetrieveSeconds = 0.54f;
+    private const float LineInFraction = 0.72f;
+    private const float WaterMinX = 17f;
+    private const float WaterMaxX = 174f;
+    private const float WaterMinY = 18f;
+    private const float WaterMaxY = 211f;
 
+    private readonly PondAtmosphere _atmosphere = new();
     private readonly Random _rng = new(20261221);
     private readonly List<Ripple> _ripples = new();
     private readonly List<SplashDrop> _drops = new();
@@ -34,7 +32,12 @@ public partial class PondEffectsView : Control
     private readonly List<Butterfly> _butterflies = new();
 
     private Texture2D? _fisherTexture;
+    private bool _femaleCharacter;
     private Texture2D? _fishTexture;
+    private Texture2D? _bankTexture;
+    private static readonly Vector2 BasketOpening = new(229, 132);
+    private const float TossStart = LandingSeconds + 0.36f;
+    private const float TossSeconds = 0.52f;
     private bool[]? _waterMask;
     private bool _initialized;
 
@@ -48,13 +51,35 @@ public partial class PondEffectsView : Control
     private Vector2 _landAnchor = new(94f, 152f);
     private float _ambientRippleTimer;
     private float _bobberRippleTimer;
-    private JumpFish _jump;
+    private const float LandingSeconds = 0.62f;
 
-    /// <summary>人物精灵当前相对原位（FisherRect.Position）的像素偏移，鱼线竿尖锚点需叠加它。</summary>
-    public Vector2I CurrentFisherOffset { get; private set; }
+    private Vector2 _offset;
+    private float _releaseAngle;
+    private float _rodAngle = 30f;
+    private Vector2 _castOrigin;
+    private Vector2 _retrieveOrigin;
+    private float _retrieveAngle;
+    private float _retrieveK = 1f;
+    public Vector2 RodTip { get; private set; }
+    public Vector2? BobberPosition { get; private set; }
+
+    /// <summary>鱼完成抛入鱼篓的动作后，结算面板才允许出现。</summary>
+    public bool IsCatchSettlementReady => _phase == FishingPhase.Result
+        && _resultSuccess && _phaseTime >= TossStart + TossSeconds;
+
+    /// <summary>仅将光照材质挂在场景底图上。</summary>
+    public void AttachLighting(TextureRect bank) => _atmosphere.Attach(bank);
+
+    /// <summary>按当前游戏时间更新环境，收起时不模拟雨滴。</summary>
+    public void UpdateWeather(float hour, bool raining, float delta)
+    {
+        EnsureInit();
+        _atmosphere.Update(hour, raining, delta);
+        QueueRedraw();
+    }
 
     /// <summary>每帧由 MainWindow 调用：传入会话状态与浮标落点（场景局部坐标），推进并排入重绘。</summary>
-    public void Sync(double delta, FishingSession s, Vector2 landAnchorLocal)
+    public void Sync(double delta, FishingSession s, Vector2 landAnchorLocal, Texture2D? catchIcon)
     {
         EnsureInit();
         float dt = (float)delta;
@@ -73,6 +98,23 @@ public partial class PondEffectsView : Control
         {
             switch (_phase)
             {
+                case FishingPhase.Idle when _prevPhase is FishingPhase.Casting or FishingPhase.Waiting:
+                    // 会话已清空落点，从上一帧的实际位置收线，空中收杆不产生水花。
+                    _retrieveK = 0f;
+                    _retrieveOrigin = BobberPosition ?? RodTip;
+                    _retrieveAngle = _rodAngle;
+                    if (_prevPhase == FishingPhase.Waiting)
+                    {
+                        SpawnSplash(_retrieveOrigin, 6, 0.85f);
+                        SpawnRipple(_retrieveOrigin, 12f, 0.55f, 0.7f);
+                    }
+                    break;
+                case FishingPhase.Casting:
+                    _releaseAngle = RaiseAngle((float)s.LastCastPower);
+                    _castOrigin = _prevPhase == FishingPhase.Charging
+                        ? RodTip
+                        : TipAt(Hand + new Vector2(1, -1), _releaseAngle);
+                    break;
                 case FishingPhase.Waiting when _prevPhase == FishingPhase.Casting:
                     SpawnSplash(_landAnchor, 8, 1.0f);
                     SpawnRipple(_landAnchor, 15f, 0.8f, 0.75f);
@@ -85,8 +127,8 @@ public partial class PondEffectsView : Control
                 case FishingPhase.Result:
                     if (s.IsSuccess)
                     {
-                        _jump = new JumpFish { Active = true, Age = 0f, From = _landAnchor };
-                        SpawnSplash(_landAnchor + new Vector2(-14f, 0f), 6, 0.9f);
+                        _fishTexture = catchIcon;
+                        SpawnSplash(_landAnchor, 6, 0.9f);
                     }
                     else if (s.Failure == FailureReason.HookOff)
                     {
@@ -97,7 +139,14 @@ public partial class PondEffectsView : Control
             _prevPhase = _phase;
         }
 
-        CurrentFisherOffset = FisherOffset();
+        // 收杆只占用画面，下一次按下可立即打断并开始蓄力。
+        if (_retrieveK < 1f)
+            _retrieveK = _phase == FishingPhase.Idle ? Mathf.Min(_phaseTime / RetrieveSeconds, 1f) : 1f;
+
+        _offset = FisherOffset();
+        _rodAngle = RodAngle();
+        RodTip = TipAt(Hand + _offset, _rodAngle);
+        BobberPosition = GetBobberPosition((float)s.CastDistanceT, (float)s.FishPosition);
 
         // 安静阶段的远处小涟漪（等待/蓄力/待机时水面不静止）
         if (_phase == FishingPhase.Idle || _phase == FishingPhase.Waiting || _phase == FishingPhase.Charging)
@@ -106,7 +155,7 @@ public partial class PondEffectsView : Control
             if (_ambientRippleTimer <= 0f)
             {
                 _ambientRippleTimer = 1.6f + (float)_rng.NextDouble() * 1.6f;
-                SpawnRipple(RandomWaterPoint(110f, 220f), 8f + (float)_rng.NextDouble() * 6f, 1.3f, 0.4f);
+                SpawnRipple(RandomWaterPoint(65f, 181f), 8f + (float)_rng.NextDouble() * 6f, 1.3f, 0.4f);
             }
         }
 
@@ -120,13 +169,14 @@ public partial class PondEffectsView : Control
                 SpawnRipple(_landAnchor, 12f, 0.9f, 0.55f);
             }
         }
-        else if (_phase == FishingPhase.Bite)
+        else if (_phase is FishingPhase.Bite or FishingPhase.Fighting)
         {
             _bobberRippleTimer -= dt;
             if (_bobberRippleTimer <= 0f)
             {
                 _bobberRippleTimer = 0.32f;
-                SpawnRipple(_landAnchor, 11f, 0.5f, 0.7f);
+                SpawnRipple(_phase == FishingPhase.Fighting ? BobberPosition ?? _landAnchor : _landAnchor,
+                    11f, 0.5f, 0.7f);
             }
         }
 
@@ -165,14 +215,14 @@ public partial class PondEffectsView : Control
         {
             FishShadow f = _fishShadows[i];
             f.X += f.Speed * f.Dir * dt;
-            if (f.X < 18f)
+            if (f.X < 40f)
             {
-                f.X = 18f;
+                f.X = 40f;
                 f.Dir = 1;
             }
-            else if (f.X > 116f)
+            else if (f.X > 148f)
             {
-                f.X = 116f;
+                f.X = 148f;
                 f.Dir = -1;
             }
             _fishShadows[i] = f;
@@ -185,16 +235,24 @@ public partial class PondEffectsView : Control
                 Mathf.Cos(_time * 0.75f + b.Phase) * 9f + Mathf.Sin(_time * 2.3f + b.Phase) * 3f);
             _butterflies[i] = b;
         }
-        if (_jump.Active)
-        {
-            _jump.Age += dt;
-            if (_jump.Age >= 0.75f)
-                _jump.Active = false;
-        }
 
         QueueRedraw();
     }
 
+    /// <summary>更换场景中的垂钓角色素材。</summary>
+    public void SetFemaleCharacter(bool isFemale)
+    {
+        _femaleCharacter = isFemale;
+        if (_initialized)
+            _fisherTexture = GD.Load<Texture2D>(GetFisherTexturePath());
+        QueueRedraw();
+    }
+
+    private string GetFisherTexturePath() => _femaleCharacter
+        ? "res://assets/art/spring/angler-female.png"
+        : "res://assets/art/spring/angler.png";
+
+    /// <summary>按水下、水面、人物和空中粒子的层次绘制。</summary>
     public override void _Draw()
     {
         if (!_initialized || _fisherTexture == null)
@@ -209,9 +267,9 @@ public partial class PondEffectsView : Control
             DrawCircle(Vector2.Zero, f.Size, shadowColor);
             DrawColoredPolygon(new[]
             {
-                new Vector2(f.Size * 0.6f * f.Dir, 0),
-                new Vector2(f.Size * 1.5f * f.Dir, f.Size * 0.55f),
-                new Vector2(f.Size * 1.5f * f.Dir, -f.Size * 0.55f),
+                new Vector2(-f.Size * 0.6f * f.Dir, 0),
+                new Vector2(-f.Size * 1.5f * f.Dir, f.Size * 0.55f),
+                new Vector2(-f.Size * 1.5f * f.Dir, -f.Size * 0.55f),
             }, shadowColor);
         }
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -222,7 +280,7 @@ public partial class PondEffectsView : Control
             float tw = Mathf.Sin(_time * sp.Speed + sp.Phase);
             if (tw <= 0.2f)
                 continue;
-            float a = Mathf.Clamp((tw - 0.2f) / 0.8f, 0f, 1f) * 0.55f;
+            float a = Mathf.Clamp((tw - 0.2f) / 0.8f, 0f, 1f) * 0.55f * _atmosphere.Sunshine;
             var c = new Color(0.92f, 0.99f, 1f, a);
             DrawRect(new Rect2(sp.Pos.X - sp.Size * 0.5f, sp.Pos.Y, sp.Size, 1f), c);
             DrawRect(new Rect2(sp.Pos.X - 0.5f, sp.Pos.Y - 1f, 1f, 3f), new Color(0.92f, 0.99f, 1f, a * 0.7f));
@@ -247,43 +305,171 @@ public partial class PondEffectsView : Control
             DrawRect(new Rect2(Mathf.Round(d.Pos.X), Mathf.Round(d.Pos.Y), 2f, 2f), new Color(0.88f, 0.98f, 1f, a));
         }
 
-        // ---- 人物精灵（像素级偏移动作） ----
-        DrawTextureRect(_fisherTexture, new Rect2(FisherRect.Position + CurrentFisherOffset, FisherRect.Size), false);
+        _atmosphere.DrawNight(this, _time);
+        _atmosphere.DrawRain(this, IsWater);
 
-        // ---- 鱼跃（成功结算时从左向右跃出水面） ----
-        if (_jump.Active && _fishTexture != null)
+        // ---- 人物精灵（像素级偏移动作） ----
+        DrawAngler(_fisherTexture);
+        DrawRod();
+        if (_phase == FishingPhase.Bite)
         {
-            float k = Mathf.Clamp(_jump.Age / 0.75f, 0f, 1f);
-            float x = Mathf.Lerp(_jump.From.X + 12f, _jump.From.X - 22f, k);
-            float y = _jump.From.Y - Mathf.Sin(k * Mathf.Pi) * 26f;
-            float tilt = Mathf.Cos(k * Mathf.Pi) * 0.55f;
-            DrawSetTransform(new Vector2(x, y), tilt, Vector2.One);
-            DrawTextureRect(_fishTexture, new Rect2(-16, -10, 32, 20), false);
-            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            Vector2 signal = _landAnchor + new Vector2(-2, -34 + Mathf.Round(Mathf.Sin(_time * 12f) * 2));
+            DrawRect(new Rect2(signal - Vector2.One * 2, new Vector2(8, 14)), new Color("602536"));
+            DrawRect(new Rect2(signal, new Vector2(4, 10)), new Color("ffdf56"));
+            DrawRect(new Rect2(signal + new Vector2(-1, 13), new Vector2(6, 6)), new Color("602536"));
+            DrawRect(new Rect2(signal + new Vector2(0, 14), new Vector2(4, 4)), new Color("ffdf56"));
         }
+
+        if (_resultSuccess && _fishTexture != null)
+            DrawLanding(_fishTexture);
+
+        if (_atmosphere.Sunshine <= 0)
+            return;
 
         // ---- 飘落花瓣与落叶 ----
         foreach (Petal pt in _petals)
-            DrawRect(new Rect2(Mathf.Round(pt.Pos.X), Mathf.Round(pt.Pos.Y), pt.Size, 2f), pt.Tint);
+            DrawRect(new Rect2(Mathf.Round(pt.Pos.X), Mathf.Round(pt.Pos.Y), pt.Size, 2f), new Color(pt.Tint, pt.Tint.A * _atmosphere.Sunshine));
 
         // ---- 蝴蝶（花丛边扇翅） ----
         foreach (Butterfly b in _butterflies)
         {
+            var wingColor = new Color(b.Wing, b.Wing.A * _atmosphere.Sunshine);
             float flap = Mathf.Sin(_time * 16f + b.Phase);
             float wing = 2.2f + Mathf.Abs(flap) * 2.2f;
             Vector2 c = b.Pos;
-            DrawColoredPolygon(new[] { c, c + new Vector2(-wing, -2.5f), c + new Vector2(-wing * 0.7f, 0.5f) }, b.Wing);
-            DrawColoredPolygon(new[] { c, c + new Vector2(wing, -2.5f), c + new Vector2(wing * 0.7f, 0.5f) }, b.Wing);
-            DrawRect(new Rect2(c.X - 0.5f, c.Y - 1.5f, 1.5f, 3.5f), new Color(0.2f, 0.16f, 0.1f, 0.9f));
+            DrawColoredPolygon(new[] { c, c + new Vector2(-wing, -2.5f), c + new Vector2(-wing * 0.7f, 0.5f) }, wingColor);
+            DrawColoredPolygon(new[] { c, c + new Vector2(wing, -2.5f), c + new Vector2(wing * 0.7f, 0.5f) }, wingColor);
+            DrawRect(new Rect2(c.X - 0.5f, c.Y - 1.5f, 1.5f, 3.5f), new Color(0.2f, 0.16f, 0.1f, 0.9f * _atmosphere.Sunshine));
         }
     }
 
-    // ---------- 人物动作 ----------
+    /// <summary>先收线到手，短暂停留后把鱼抛入岸边的鱼篓。</summary>
+    private void DrawLanding(Texture2D fish)
+    {
+        if (_phaseTime >= TossStart + TossSeconds)
+            return;
 
+        float t = Mathf.Clamp(_phaseTime / LandingSeconds, 0f, 1f);
+        Vector2 grip = Hand + _offset;
+        Vector2 mouth = _landAnchor.Lerp(grip, t) + Vector2.Up * (4f * t * (1f - t) * 48f);
+        if (t < 1f)
+            DrawLine(RodTip, mouth, new Color("fffbe5ec"), 1f, true);
+
+        // 交接时沿用鱼嘴的握持点，再绕鱼身中心翻转入篓。
+        float toss = Mathf.Max(0, (_phaseTime - TossStart) / TossSeconds);
+        float tilt = Mathf.Lerp(0.45f, -0.55f, t);
+        Vector2 center = mouth + new Vector2(-9, 9).Rotated(tilt);
+        center = center.Lerp(BasketOpening + Vector2.Down * 7, toss)
+            + Vector2.Up * (4f * toss * (1f - toss) * 43f);
+        float scale = 1f - 0.6f * Mathf.SmoothStep(0.55f, 1f, toss);
+        DrawSetTransform(center.Round(), tilt + toss * 2.9f, Vector2.One * scale);
+        DrawTextureRect(fish, new Rect2(-12, -12, 24, 24), false);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+
+        // 鱼篓画在背景上，鱼落下时重绘前沿，遮住已经入篓的部分。
+        if (toss > 0.7f && _bankTexture != null)
+        {
+            Rect2 front = new(220, 132, 19, 14);
+            DrawTextureRectRegion(_bankTexture, front, front, _atmosphere.ActorTint);
+        }
+    }
+
+    /// <summary>只在抛出后显示浮标。收杆时从当前位置沿弧线回到上扬的竿尖。</summary>
+    private Vector2? GetBobberPosition(float distance, float fishPosition)
+    {
+        switch (_phase)
+        {
+            case FishingPhase.Casting:
+                return _castOrigin.Lerp(_landAnchor, _castK)
+                    + Vector2.Up * Mathf.Sin(_castK * Mathf.Pi) * (24f + distance * 16f);
+            case FishingPhase.Waiting:
+                return _landAnchor + Vector2.Down * Mathf.Sin(_time * 2.4f) * 1.5f;
+            case FishingPhase.Bite:
+                return _landAnchor + new Vector2(Mathf.Sin(_time * 26f) * 2.5f, 5f + Mathf.Sin(_time * 18f) * 1.5f);
+            case FishingPhase.Fighting:
+                // 把鱼的活动范围映射到落点附近，保持鱼漂在水面上。
+                float pull = (fishPosition - 0.5f) * 24f;
+                return _landAnchor + new Vector2(pull, 2f + Mathf.Sin(_time * 12f) * 1.5f);
+            case FishingPhase.Idle when _retrieveK < LineInFraction:
+                float t = _retrieveK / LineInFraction;
+                float lift = Mathf.Clamp((_retrieveOrigin.Y - RodTip.Y) * 0.35f, 0f, 22f);
+                return _retrieveOrigin.Lerp(RodTip + Vector2.Down * 9f, t)
+                    + Vector2.Up * Mathf.Sin(t * Mathf.Pi) * lift;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>蓄力时从肩前抬起，竿尖始终留在画面内。</summary>
+    private static float RaiseAngle(float power) => 43f + power * 31f;
+
+    /// <summary>握把是旋转中心，竿尖同时供绘制竹竿与连接鱼线使用。</summary>
+    private static Vector2 TipAt(Vector2 grip, float degrees)
+    {
+        return (grip + Vector2.Left.Rotated(Mathf.DegToRad(degrees)) * RodLength).Round();
+    }
+
+    /// <summary>收杆时先向上提，等浮标收回再放下，抛竿时先下压再回弹。</summary>
+    private float RodAngle() => _phase switch
+    {
+        FishingPhase.Idle when _retrieveK < 0.55f =>
+            Mathf.Lerp(_retrieveAngle, 76f, Mathf.SmoothStep(0f, 0.55f, _retrieveK)),
+        FishingPhase.Idle when _retrieveK < 1f =>
+            Mathf.Lerp(76f, 30f, Mathf.SmoothStep(LineInFraction, 1f, _retrieveK)),
+        FishingPhase.Charging => RaiseAngle((float)_chargePower),
+        FishingPhase.Casting when _castK < 0.4f => Mathf.Lerp(_releaseAngle, 12f, _castK / 0.4f),
+        FishingPhase.Casting => Mathf.Lerp(12f, 30f, (_castK - 0.4f) / 0.6f),
+        FishingPhase.Bite => 26f + Mathf.Sin(_time * 18f) * 3f,
+        FishingPhase.Fighting => 47f + Mathf.Sin(_time * 6f) * 4f,
+        FishingPhase.Result when _resultSuccess =>
+            47f + 27f * Mathf.Sin(Mathf.Pi * Mathf.Clamp(_phaseTime / LandingSeconds, 0f, 1f)),
+        _ => 30f,
+    };
+
+    /// <summary>腰部重叠一行，呼吸和挥竿时只动上身，起鱼小跳时双脚才离地。</summary>
+    private void DrawAngler(Texture2D sprite)
+    {
+        Vector2 size = sprite.GetSize();
+        Vector2 feet = FisherPosition + new Vector2(11, size.Y - 1);
+        DrawRect(new Rect2(feet - new Vector2(9, 1), new Vector2(18, 3)), new Color("a4502b99"));
+        DrawRect(new Rect2(feet - new Vector2(7, 0), new Vector2(14, 2)), new Color("803a2399"));
+
+        Vector2 legs = new(0, WaistY);
+        Vector2 jump = _phase == FishingPhase.Result && _resultSuccess ? _offset : Vector2.Zero;
+        Vector2 upper = new(size.X, WaistY + 1);
+        DrawTextureRectRegion(sprite, new Rect2(FisherPosition + legs + jump, size - legs),
+            new Rect2(legs, size - legs), _atmosphere.ActorTint);
+        DrawTextureRectRegion(sprite, new Rect2(FisherPosition + _offset, upper),
+            new Rect2(Vector2.Zero, upper), _atmosphere.ActorTint);
+    }
+
+    /// <summary>细竹竿从手心向外逐渐收细，线轮跟随握柄转动。</summary>
+    private void DrawRod()
+    {
+        Vector2 grip = Hand + _offset;
+        Vector2 mid = grip.Lerp(RodTip, 0.52f).Round() + Vector2.Up * 2;
+        Color ink = new("492334");
+        DrawLine(grip, mid, ink, 3);
+        DrawLine(mid, RodTip, ink, 2);
+        DrawLine(grip, mid, new Color("ffbf55"), 1);
+        DrawLine(mid, RodTip, new Color("e59742"), 1);
+        DrawRect(new Rect2(mid - Vector2.One, new Vector2(2, 3)), ink);
+        Vector2 reel = grip.Lerp(mid, 0.22f).Round() + Vector2.Down;
+        DrawRect(new Rect2(reel - Vector2.One, Vector2.One * 4), ink);
+        DrawRect(new Rect2(reel, Vector2.One * 2), new Color("e3f5db"));
+    }
+
+    /// <summary>动作使用整数像素，避免小尺寸精灵产生采样抖动。</summary>
     private Vector2I FisherOffset()
     {
         switch (_phase)
         {
+            case FishingPhase.Idle when _retrieveK < 1f:
+            {
+                // 向后收肩带动握柄，双脚仍固定在岸边。
+                float pull = Mathf.Sin(_retrieveK * Mathf.Pi);
+                return new Vector2I(Mathf.RoundToInt(3f * pull), -Mathf.RoundToInt(pull));
+            }
             case FishingPhase.Idle:
             {
                 // 待机呼吸：约 3 秒一个周期，身体偶尔下沉 1px
@@ -322,22 +508,24 @@ public partial class PondEffectsView : Control
 
     // ---------- 初始化与生成 ----------
 
+    /// <summary>首次绘制前加载精灵。</summary>
     private void EnsureInit()
     {
         if (_initialized)
             return;
         _initialized = true;
-        _fisherTexture = GD.Load<Texture2D>("res://assets/art/fisher_sprite.png");
-        _fishTexture = GD.Load<Texture2D>("res://assets/placeholder/fish_marker.svg");
+        _fisherTexture = GD.Load<Texture2D>(GetFisherTexturePath());
+
         BuildWaterMask();
         SpawnAmbient();
     }
 
+    /// <summary>缓存青蓝色水面，避开睡莲和岸边。</summary>
     private void BuildWaterMask()
     {
         _waterMask = new bool[SceneW * SceneH];
-        Texture2D? bg = GD.Load<Texture2D>("res://assets/art/pond_scene_bg.png");
-        Image? img = bg?.GetImage();
+        _bankTexture = GD.Load<Texture2D>("res://assets/art/spring/bank.png");
+        Image? img = _bankTexture?.GetImage();
         if (img == null)
             return;
         if (img.IsCompressed())
@@ -351,11 +539,12 @@ public partial class PondEffectsView : Control
             {
                 Color c = img.GetPixel(x, y);
                 // 池水是青蓝色（蓝、绿明显高于红）；草地/土路红色分量高，会被排除
-                _waterMask[y * SceneW + x] = c.B > 0.42f && c.B > c.R + 0.12f && c.G > c.R + 0.10f;
+                _waterMask[y * SceneW + x] = c.B > 0.55f && c.B > c.R + 0.24f && c.B > c.G + 0.08f;
             }
         }
     }
 
+    /// <summary>在水面和花木旁分布常驻动效。</summary>
     private void SpawnAmbient()
     {
         for (int i = 0; i < 16; i++)
@@ -389,8 +578,8 @@ public partial class PondEffectsView : Control
         {
             _fishShadows.Add(new FishShadow
             {
-                X = 30f + (float)_rng.NextDouble() * 60f,
-                Y = 138f + i * 30f + (float)_rng.NextDouble() * 8f,
+                X = 40f + (float)_rng.NextDouble() * 60f,
+                Y = 118f + i * 34f + (float)_rng.NextDouble() * 8f,
                 Speed = 6f + (float)_rng.NextDouble() * 5f,
                 Phase = (float)_rng.NextDouble() * 6f,
                 Size = 6f + (float)_rng.NextDouble() * 3f,
@@ -398,11 +587,12 @@ public partial class PondEffectsView : Control
             });
         }
 
-        _butterflies.Add(new Butterfly { Pos = new Vector2(238, 116), Anchor = new Vector2(240, 120), Phase = 0.3f, Wing = new Color(1f, 0.92f, 0.6f, 0.95f) });
-        _butterflies.Add(new Butterfly { Pos = new Vector2(252, 180), Anchor = new Vector2(250, 176), Phase = 2.1f, Wing = new Color(1f, 0.78f, 0.84f, 0.95f) });
+        _butterflies.Add(new Butterfly { Pos = new Vector2(256, 102), Anchor = new Vector2(256, 102), Phase = 0.3f, Wing = new Color(1f, 0.92f, 0.6f, 0.95f) });
+        _butterflies.Add(new Butterfly { Pos = new Vector2(220, 202), Anchor = new Vector2(220, 202), Phase = 2.1f, Wing = new Color(1f, 0.78f, 0.84f, 0.95f) });
         _ambientRippleTimer = 0.8f;
     }
 
+    /// <summary>限制采样次数，换图后仍能回退到池心。</summary>
     private Vector2 RandomWaterPoint(float yMin, float yMax)
     {
         for (int i = 0; i < 60; i++)
@@ -415,6 +605,7 @@ public partial class PondEffectsView : Control
         return new Vector2(60f, 160f);
     }
 
+    /// <summary>拒绝越界的采样点。</summary>
     private bool IsWater(int x, int y)
     {
         if (_waterMask == null || x < 0 || y < 0 || x >= SceneW || y >= SceneH)
@@ -422,6 +613,7 @@ public partial class PondEffectsView : Control
         return _waterMask[y * SceneW + x];
     }
 
+    /// <summary>限制同时存在的波纹数。</summary>
     private void SpawnRipple(Vector2 at, float maxRadius, float life, float alpha)
     {
         if (_ripples.Count > 24)
@@ -429,6 +621,7 @@ public partial class PondEffectsView : Control
         _ripples.Add(new Ripple { Center = at, Age = 0f, Life = life, MaxRadius = maxRadius, Tint = new Color(0.85f, 0.97f, 1f, alpha) });
     }
 
+    /// <summary>按入水力度分散水滴。</summary>
     private void SpawnSplash(Vector2 at, int count, float strength)
     {
         for (int i = 0; i < count && _drops.Count < 60; i++)
@@ -500,12 +693,5 @@ public partial class PondEffectsView : Control
         public Vector2 Anchor;
         public float Phase;
         public Color Wing;
-    }
-
-    private struct JumpFish
-    {
-        public bool Active;
-        public float Age;
-        public Vector2 From;
     }
 }

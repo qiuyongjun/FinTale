@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "tiger_trout"
+DisplayName = "虎纹鳟鱼"
+Description = "一种不能繁殖后代的稀有杂交鳟鱼。"
+SpritePath = "res://assets/art/fish/tiger_trout.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 60
+Profile = "hard"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Tiger Trout"
+SizeMinCm = 25
+SizeMaxCm = 53
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

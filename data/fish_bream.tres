@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "bream"
+DisplayName = "鲷鱼"
+Description = "一种夜间活跃的常见河鱼。"
+SpritePath = "res://assets/art/fish/bream.png"
+BasePrice = 45
+SilverPrice = 56
+GoldPrice = 67
+IridiumPrice = 90
+Category = "common"
+Mode = "fight"
+Difficulty = 35
+Profile = "normal"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Bream"
+SizeMinCm = 30
+SizeMaxCm = 79
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

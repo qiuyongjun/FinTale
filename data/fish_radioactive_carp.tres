@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "radioactive_carp"
+DisplayName = "放射性鲤鱼"
+Description = "在有毒淤泥里待了很多年的鲤鱼。"
+SpritePath = "res://assets/art/fish/radioactive_carp.png"
+BasePrice = 1000
+SilverPrice = 1250
+GoldPrice = 1500
+IridiumPrice = 2000
+Category = "legendary-ii"
+Mode = "fight"
+Difficulty = 80
+Profile = "expert"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Radioactive Carp"
+SizeMinCm = 89
+SizeMaxCm = 94
+RequiresCatch = "mutant_carp"
+AvailabilityWeather = "any"

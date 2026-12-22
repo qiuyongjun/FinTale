@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "snail"
+DisplayName = "蜗牛"
+Description = "一种分布很广、居住在螺纹外壳中的软体生物。"
+SpritePath = "res://assets/art/fish/snail.png"
+BasePrice = 65
+SilverPrice = 81
+GoldPrice = 97
+IridiumPrice = 130
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Snail"
+SizeMinCm = 3
+SizeMaxCm = 13
+RequiresCatch = ""
+AvailabilityWeather = "any"

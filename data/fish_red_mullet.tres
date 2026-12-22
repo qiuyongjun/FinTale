@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "red_mullet"
+DisplayName = "红鲻鱼"
+Description = "从前它们被当做宠物饲养。"
+SpritePath = "res://assets/art/fish/red_mullet.png"
+BasePrice = 75
+SilverPrice = 93
+GoldPrice = 112
+IridiumPrice = 150
+Category = "common"
+Mode = "fight"
+Difficulty = 55
+Profile = "hard"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Red Mullet"
+SizeMinCm = 20
+SizeMaxCm = 58
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

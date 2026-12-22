@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "scorpion_carp"
+DisplayName = "蝎鲤鱼"
+Description = "它和普通的鲤鱼很像，但是它有锋利的毒刺。"
+SpritePath = "res://assets/art/fish/scorpion_carp.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 90
+Profile = "expert"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Scorpion Carp"
+SizeMinCm = 30
+SizeMaxCm = 84
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-20:00")

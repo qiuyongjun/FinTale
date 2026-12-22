@@ -6,7 +6,7 @@ using Godot;
 namespace FinTale.Desktop;
 
 /// <summary>
-/// 集中管理浮窗用到的全部 Win32 调用：扩展样式、窗口区域（局部穿透）、显示/隐藏、光标与显示器工作区。
+/// 集中管理浮窗用到的全部 Win32 调用：扩展样式、窗口区域（局部穿透）、光标与显示器工作区。
 /// 几何坐标一律为物理像素（进程按 Per-Monitor DPI 感知运行）；仅支持 Windows x64。
 /// </summary>
 internal static class NativeWindow
@@ -23,13 +23,12 @@ internal static class NativeWindow
     private const uint WM_SETTINGCHANGE = 0x001A;
     private const uint WM_DISPLAYCHANGE = 0x007E;
     private const uint WM_DPICHANGED = 0x02E0;
+    private const uint WM_MOUSEWHEEL = 0x020A;
 
     private const int SPI_SETWORKAREA = 0x002F;
     private const int SM_SWAPBUTTON = 23;
 
     private const int RGN_OR = 2;
-    private const int SW_HIDE = 0;
-    private const int SW_SHOWNOACTIVATE = 4;
 
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOZORDER = 0x0004;
@@ -39,6 +38,7 @@ internal static class NativeWindow
     private const uint SPI_GETWORKAREA = 0x0030;
     private const int VK_LBUTTON = 0x01;
     private const int VK_RBUTTON = 0x02;
+    public const int VkEscape = 0x1B;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -73,6 +73,7 @@ internal static class NativeWindow
     private static IntPtr _oldWndProc;
     private static IntPtr _hookedHwnd;
     private static Action? _onEnvironmentChanged;
+    private static int _wheelDelta;
 
     /// <summary>
     /// 让主窗口脱离任务栏与 Alt+Tab（WS_EX_TOOLWINDOW）。
@@ -103,12 +104,26 @@ internal static class NativeWindow
 
     private static IntPtr HookedWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
+        if (msg == WM_MOUSEWHEEL)
+            _wheelDelta += unchecked((short)((wParam.ToInt64() >> 16) & 0xFFFF));
+
         // WM_SETTINGCHANGE + SPI_SETWORKAREA：任务栏移动/改大小/切换自动隐藏导致工作区变化时会广播
         if (msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED || (msg == WM_SETTINGCHANGE && wParam.ToInt64() == SPI_SETWORKAREA))
             _onEnvironmentChanged?.Invoke();
 
         return CallWindowProcW(_oldWndProc, hWnd, msg, wParam, lParam);
     }
+
+    /// <summary>自上次读取以来窗口收到的滚轮增量（Windows 一格 120）；只在主线程轮询读取。</summary>
+    public static int ConsumeWheelDelta()
+    {
+        int delta = _wheelDelta;
+        _wheelDelta = 0;
+        return delta;
+    }
+
+    /// <summary>原生按键状态（不依赖窗口焦点）。</summary>
+    public static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
     /// <summary>
     /// 把窗口形状设为若干圆角矩形的并集（客户区物理像素），区域之外点击由系统直接路由到下方
@@ -142,12 +157,6 @@ internal static class NativeWindow
         SetWindowRgn(hwnd, region, true);
     }
 
-    public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, SW_HIDE);
-
-    public static void ShowWindowNoActivate(IntPtr hwnd) => ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-
-    public static bool IsWindowVisibleNative(IntPtr hwnd) => IsWindowVisible(hwnd);
-
     /// <summary>
     /// 系统“主按钮”是否按下：默认是物理左键，交换主次键后主按钮是物理右键（SM_SWAPBUTTON 非零）。
     /// Godot 的 MouseButton.Left 对应系统主按钮，这里必须同一语义，否则交换主次键后按下能开始拖动、
@@ -156,7 +165,7 @@ internal static class NativeWindow
     public static bool IsPrimaryButtonDown()
     {
         int vk = GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON;
-        return (GetAsyncKeyState(vk) & 0x8000) != 0;
+        return IsKeyDown(vk);
     }
 
     public static Vector2I GetCursorPosition()
@@ -185,15 +194,15 @@ internal static class NativeWindow
     }
 
     /// <summary>
-    /// 窗口矩形中心所在（或最近）显示器的工作区（不含任务栏），物理像素。
-    /// 按目标矩形选屏而不是按当前窗口选屏，拖动时才能跨到另一块显示器；原屏被移除时也能落到最近的屏。
+    /// 矩形中心所在（或最近）显示器的工作区（不含任务栏），物理像素。传入的是可见轮廓的屏幕矩形。
+    /// 按目标矩形选屏而不是按当前窗口选屏，拖动时轮廓中心越过屏幕边界即可跨到另一块显示器；原屏被移除时也能落到最近的屏。
     /// </summary>
-    public static Rect2I GetWorkAreaForRect(Rect2I windowRect)
+    public static Rect2I GetWorkAreaForRect(Rect2I rect)
     {
         var center = new POINT
         {
-            X = windowRect.Position.X + windowRect.Size.X / 2,
-            Y = windowRect.Position.Y + windowRect.Size.Y / 2,
+            X = rect.Position.X + rect.Size.X / 2,
+            Y = rect.Position.Y + rect.Size.Y / 2,
         };
         IntPtr monitor = MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
         var info = new MONITORINFO { CbSize = Marshal.SizeOf<MONITORINFO>() };
@@ -210,11 +219,11 @@ internal static class NativeWindow
         return new Rect2I(0, 0, 1280, 720);
     }
 
-    /// <summary>把窗口左上角夹在工作区内，保证窗口完整可见。</summary>
-    public static Vector2I ClampToWorkArea(Rect2I work, Vector2I windowSize, Vector2I desiredTopLeft)
+    /// <summary>把给定尺寸的矩形左上角夹在工作区内，保证它完整可见。</summary>
+    public static Vector2I ClampToWorkArea(Rect2I work, Vector2I size, Vector2I desiredTopLeft)
     {
-        int maxX = Math.Max(work.Position.X, work.Position.X + work.Size.X - windowSize.X);
-        int maxY = Math.Max(work.Position.Y, work.Position.Y + work.Size.Y - windowSize.Y);
+        int maxX = Math.Max(work.Position.X, work.Position.X + work.Size.X - size.X);
+        int maxY = Math.Max(work.Position.Y, work.Position.Y + work.Size.Y - size.Y);
         return new Vector2I(
             Math.Clamp(desiredTopLeft.X, work.Position.X, maxX),
             Math.Clamp(desiredTopLeft.Y, work.Position.Y, maxY));
@@ -230,14 +239,6 @@ internal static class NativeWindow
 
     [DllImport("user32.dll", EntryPoint = "CallWindowProcW")]
     private static extern IntPtr CallWindowProcW(IntPtr lpPrevWndFunc, IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "sunfish"
+DisplayName = "太阳鱼"
+Description = "一种常见的河鱼。"
+SpritePath = "res://assets/art/fish/sunfish.png"
+BasePrice = 30
+SilverPrice = 37
+GoldPrice = 45
+IridiumPrice = 60
+Category = "common"
+Mode = "fight"
+Difficulty = 30
+Profile = "easy"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Sunfish"
+SizeMinCm = 13
+SizeMaxCm = 41
+RequiresCatch = ""
+AvailabilityWeather = "sunny"
+AvailabilityWindows = PackedStringArray("06:00-19:00")

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "midnight_squid"
+DisplayName = "午夜鱿鱼"
+Description = "海洋暮色深处陌生且神秘的居民。"
+SpritePath = "res://assets/art/fish/midnight_squid.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "night-market"
+Mode = "fight"
+Difficulty = 55
+Profile = "hard"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Midnight Squid"
+SizeMinCm = 20
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

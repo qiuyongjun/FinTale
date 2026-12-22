@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "walleye"
+DisplayName = "大眼鱼"
+Description = "一种在夜间捕捉的淡水鱼。"
+SpritePath = "res://assets/art/fish/walleye.png"
+BasePrice = 105
+SilverPrice = 131
+GoldPrice = 157
+IridiumPrice = 210
+Category = "common"
+Mode = "fight"
+Difficulty = 45
+Profile = "normal"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Walleye"
+SizeMinCm = 25
+SizeMaxCm = 104
+RequiresCatch = ""
+AvailabilityWeather = "rain"
+AvailabilityWindows = PackedStringArray("12:00-02:00")

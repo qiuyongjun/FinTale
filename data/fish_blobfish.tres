@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "blobfish"
+DisplayName = "水滴鱼"
+Description = "这些古怪的生物漂浮在海底上，吃掉所经之地的任何可食材料。"
+SpritePath = "res://assets/art/fish/blobfish.png"
+BasePrice = 500
+SilverPrice = 625
+GoldPrice = 750
+IridiumPrice = 1000
+Category = "night-market"
+Mode = "fight"
+Difficulty = 75
+Profile = "expert"
+Behavior = "floater"
+QualityRule = "rod"
+SourceId = "Blobfish"
+SizeMinCm = 20
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("18:00-02:00")

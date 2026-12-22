@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "midnight_carp"
+DisplayName = "午夜鲤鱼"
+Description = "这种害羞的鱼只在晚上感到舒适。"
+SpritePath = "res://assets/art/fish/midnight_carp.png"
+BasePrice = 150
+SilverPrice = 187
+GoldPrice = 225
+IridiumPrice = 300
+Category = "common"
+Mode = "fight"
+Difficulty = 55
+Profile = "hard"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Midnight Carp"
+SizeMinCm = 30
+SizeMaxCm = 135
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("22:00-02:00")

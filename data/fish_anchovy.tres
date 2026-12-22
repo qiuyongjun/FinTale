@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "anchovy"
+DisplayName = "鳀鱼"
+Description = "一种海里的小银鱼。"
+SpritePath = "res://assets/art/fish/anchovy.png"
+BasePrice = 30
+SilverPrice = 37
+GoldPrice = 45
+IridiumPrice = 60
+Category = "common"
+Mode = "fight"
+Difficulty = 30
+Profile = "easy"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Anchovy"
+SizeMinCm = 3
+SizeMaxCm = 43
+RequiresCatch = ""
+AvailabilityWeather = "any"

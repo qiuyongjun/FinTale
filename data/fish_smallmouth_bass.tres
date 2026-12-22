@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "smallmouth_bass"
+DisplayName = "小嘴鲈鱼"
+Description = "一种对污染很敏感的淡水鱼。"
+SpritePath = "res://assets/art/fish/smallmouth_bass.png"
+BasePrice = 50
+SilverPrice = 62
+GoldPrice = 75
+IridiumPrice = 100
+Category = "common"
+Mode = "fight"
+Difficulty = 28
+Profile = "easy"
+Behavior = "mixed"
+QualityRule = "rod"
+SourceId = "Smallmouth Bass"
+SizeMinCm = 30
+SizeMaxCm = 64
+RequiresCatch = ""
+AvailabilityWeather = "any"

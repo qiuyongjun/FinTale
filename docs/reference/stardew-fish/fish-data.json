@@ -1,0 +1,3603 @@
+[
+  {
+    "id": "Pufferfish",
+    "name_en": "Pufferfish",
+    "name_zh": "河豚",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Pufferfish.png",
+    "description": "它受到威胁时会膨胀。",
+    "price": {
+      "normal": 200,
+      "silver": 250,
+      "gold": 300,
+      "iridium": 400
+    },
+    "price_fisher": {
+      "normal": 250,
+      "silver": 312,
+      "gold": 375,
+      "iridium": 500
+    },
+    "price_angler": {
+      "normal": 300,
+      "silver": 375,
+      "gold": 450,
+      "iridium": 600
+    },
+    "location": "海洋，姜岛 海洋",
+    "time_text": "12:00~16:00",
+    "time_windows": [
+      [
+        "12:00",
+        "16:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季（姜岛 任意季节）",
+    "seasons": [
+      "summer"
+    ],
+    "weather_text": "晴天",
+    "weather": [
+      "sunny"
+    ],
+    "size_cm": {
+      "min": 3,
+      "max": 94,
+      "text": "3~94"
+    },
+    "difficulty": 80,
+    "behavior_zh": "漂浮型",
+    "behavior": "floater",
+    "xp": 29,
+    "uses": "特色鱼类收集包 阿比盖尔（最爱的礼物）\"水产调查\"任务"
+  },
+  {
+    "id": "Anchovy",
+    "name_en": "Anchovy",
+    "name_zh": "鳀鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Anchovy.png",
+    "description": "一种海里的小银鱼。",
+    "price": {
+      "normal": 30,
+      "silver": 37,
+      "gold": 45,
+      "iridium": 60
+    },
+    "price_fisher": {
+      "normal": 37,
+      "silver": 46,
+      "gold": 56,
+      "iridium": 75
+    },
+    "price_angler": {
+      "normal": 45,
+      "silver": 55,
+      "gold": 67,
+      "iridium": 90
+    },
+    "location": "海洋",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "春季 秋季",
+    "seasons": [
+      "spring",
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 3,
+      "max": 43,
+      "text": "3~43"
+    },
+    "difficulty": 30,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 13,
+    "uses": ""
+  },
+  {
+    "id": "Tuna",
+    "name_en": "Tuna",
+    "name_zh": "金枪鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Tuna.png",
+    "description": "一种住在海里的大型鱼。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "海洋，姜岛 海洋",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 冬季（姜岛 任意季节）",
+    "seasons": [
+      "summer",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 155,
+      "text": "30~155"
+    },
+    "difficulty": 70,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 26,
+    "uses": "海鱼收集包 优质鱼收集包 鱼肉卷"
+  },
+  {
+    "id": "Sardine",
+    "name_en": "Sardine",
+    "name_zh": "沙丁鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Sardine.png",
+    "description": "一种常见的海鱼。",
+    "price": {
+      "normal": 40,
+      "silver": 50,
+      "gold": 60,
+      "iridium": 80
+    },
+    "price_fisher": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_angler": {
+      "normal": 60,
+      "silver": 75,
+      "gold": 90,
+      "iridium": 120
+    },
+    "location": "海洋",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 秋季 冬季",
+    "seasons": [
+      "spring",
+      "fall",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 3,
+      "max": 33,
+      "text": "3~33"
+    },
+    "difficulty": 30,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 13,
+    "uses": "海鱼收集包 海之菜肴"
+  },
+  {
+    "id": "Bream",
+    "name_en": "Bream",
+    "name_zh": "鲷鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Bream.png",
+    "description": "一种夜间活跃的常见河鱼。",
+    "price": {
+      "normal": 45,
+      "silver": 56,
+      "gold": 67,
+      "iridium": 90
+    },
+    "price_fisher": {
+      "normal": 56,
+      "silver": 70,
+      "gold": 83,
+      "iridium": 112
+    },
+    "price_angler": {
+      "normal": 67,
+      "silver": 84,
+      "gold": 100,
+      "iridium": 135
+    },
+    "location": "河流（小镇+森林）",
+    "time_text": "18:00~2:00",
+    "time_windows": [
+      [
+        "18:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 79,
+      "text": "30~79"
+    },
+    "difficulty": 35,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 14,
+    "uses": "夜间垂钓收集包 烤鱼"
+  },
+  {
+    "id": "Largemouth Bass",
+    "name_en": "Largemouth Bass",
+    "name_zh": "大嘴鲈鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Largemouth Bass.png",
+    "description": "一种住在湖里的受欢迎鱼类。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "深山湖泊",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 28,
+      "max": 79,
+      "text": "28~79"
+    },
+    "difficulty": 50,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 19,
+    "uses": "湖鱼收集包 优质鱼收集包 香酥鲈鱼 \"砂锅鱼\"任务"
+  },
+  {
+    "id": "Smallmouth Bass",
+    "name_en": "Smallmouth Bass",
+    "name_zh": "小嘴鲈鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Smallmouth Bass.png",
+    "description": "一种对污染很敏感的淡水鱼。",
+    "price": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_fisher": {
+      "normal": 62,
+      "silver": 77,
+      "gold": 93,
+      "iridium": 125
+    },
+    "price_angler": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "location": "河流（小镇）煤矿森林池塘",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "春季 秋季",
+    "seasons": [
+      "spring",
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 64,
+      "text": "30~64"
+    },
+    "difficulty": 28,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 12,
+    "uses": ""
+  },
+  {
+    "id": "Rainbow Trout",
+    "name_en": "Rainbow Trout",
+    "name_zh": "虹鳟鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Rainbow Trout.png",
+    "description": "一种身上有彩虹带的淡水鳟鱼。",
+    "price": {
+      "normal": 65,
+      "silver": 81,
+      "gold": 97,
+      "iridium": 130
+    },
+    "price_fisher": {
+      "normal": 81,
+      "silver": 101,
+      "gold": 121,
+      "iridium": 162
+    },
+    "price_angler": {
+      "normal": 97,
+      "silver": 121,
+      "gold": 145,
+      "iridium": 195
+    },
+    "location": "河流（小镇+森林）深山湖泊",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季",
+    "seasons": [
+      "summer"
+    ],
+    "weather_text": "晴天",
+    "weather": [
+      "sunny"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 66,
+      "text": "25~66"
+    },
+    "difficulty": 45,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 18,
+    "uses": "鳟鱼汤"
+  },
+  {
+    "id": "Salmon",
+    "name_en": "Salmon",
+    "name_zh": "鲑鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Salmon.png",
+    "description": "它会游到上游产卵。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "河流（小镇+森林）煤矿森林瀑布",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季",
+    "seasons": [
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 61,
+      "max": 168,
+      "text": "61~168"
+    },
+    "difficulty": 50,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 19,
+    "uses": "鲑鱼晚餐"
+  },
+  {
+    "id": "Walleye",
+    "name_en": "Walleye",
+    "name_zh": "大眼鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Walleye.png",
+    "description": "一种在夜间捕捉的淡水鱼。",
+    "price": {
+      "normal": 105,
+      "silver": 131,
+      "gold": 157,
+      "iridium": 210
+    },
+    "price_fisher": {
+      "normal": 131,
+      "silver": 163,
+      "gold": 196,
+      "iridium": 262
+    },
+    "price_angler": {
+      "normal": 157,
+      "silver": 196,
+      "gold": 235,
+      "iridium": 315
+    },
+    "location": "河流（小镇+森林）煤矿森林池塘 深山湖泊",
+    "time_text": "12:00~2:00",
+    "time_windows": [
+      [
+        "12:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季 冬季（使用 雨水图腾）",
+    "seasons": [
+      "fall",
+      "winter"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 104,
+      "text": "25~104"
+    },
+    "difficulty": 45,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 18,
+    "uses": "夜间垂钓收集包 优质鱼收集包"
+  },
+  {
+    "id": "Perch",
+    "name_en": "Perch",
+    "name_zh": "河鲈",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Perch.png",
+    "description": "一种冬季淡水鱼。",
+    "price": {
+      "normal": 55,
+      "silver": 68,
+      "gold": 82,
+      "iridium": 110
+    },
+    "price_fisher": {
+      "normal": 68,
+      "silver": 85,
+      "gold": 102,
+      "iridium": 137
+    },
+    "price_angler": {
+      "normal": 82,
+      "silver": 102,
+      "gold": 123,
+      "iridium": 165
+    },
+    "location": "河流（小镇+森林）煤矿森林池塘 深山湖泊",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "冬季",
+    "seasons": [
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 64,
+      "text": "25~64"
+    },
+    "difficulty": 35,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 14,
+    "uses": ""
+  },
+  {
+    "id": "Carp",
+    "name_en": "Carp",
+    "name_zh": "鲤鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Carp.png",
+    "description": "一种常见的池鱼。",
+    "price": {
+      "normal": 30,
+      "silver": 37,
+      "gold": 45,
+      "iridium": 60
+    },
+    "price_fisher": {
+      "normal": 37,
+      "silver": 46,
+      "gold": 56,
+      "iridium": 75
+    },
+    "price_angler": {
+      "normal": 45,
+      "silver": 55,
+      "gold": 67,
+      "iridium": 90
+    },
+    "location": "深山湖泊 下水道 秘密森林池塘",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "春季 夏季 秋季（任意季节 在 秘密森林，下水道 和 突变虫穴 的水域里）",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 38,
+      "max": 130,
+      "text": "38~130"
+    },
+    "difficulty": 15,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 8,
+    "uses": "湖鱼收集包 惊喜鲤鱼"
+  },
+  {
+    "id": "Catfish",
+    "name_en": "Catfish",
+    "name_zh": "鲶鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Catfish.png",
+    "description": "一种能在小溪里找到的罕见鱼类。",
+    "price": {
+      "normal": 200,
+      "silver": 250,
+      "gold": 300,
+      "iridium": 400
+    },
+    "price_fisher": {
+      "normal": 250,
+      "silver": 312,
+      "gold": 375,
+      "iridium": 500
+    },
+    "price_angler": {
+      "normal": 300,
+      "silver": 375,
+      "gold": 450,
+      "iridium": 600
+    },
+    "location": "河流（小镇+森林）秘密森林池塘 巫婆沼泽",
+    "time_text": "6:00~0:00",
+    "time_windows": [
+      [
+        "06:00",
+        "00:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 秋季（任意季节 在 秘密森林池塘 和 巫婆沼泽 的水域里）",
+    "seasons": [
+      "spring",
+      "fall"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 185,
+      "text": "30~185"
+    },
+    "difficulty": 75,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 28,
+    "uses": "河鱼收集包 威利（最爱的礼物）"
+  },
+  {
+    "id": "Pike",
+    "name_en": "Pike",
+    "name_zh": "狗鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Pike.png",
+    "description": "一种很难捕捉的淡水鱼。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "河流（小镇+森林）煤矿森林池塘",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "夏季 冬季",
+    "seasons": [
+      "summer",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 38,
+      "max": 155,
+      "text": "38~155"
+    },
+    "difficulty": 60,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 23,
+    "uses": ""
+  },
+  {
+    "id": "Sunfish",
+    "name_en": "Sunfish",
+    "name_zh": "太阳鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Sunfish.png",
+    "description": "一种常见的河鱼。",
+    "price": {
+      "normal": 30,
+      "silver": 37,
+      "gold": 45,
+      "iridium": 60
+    },
+    "price_fisher": {
+      "normal": 37,
+      "silver": 46,
+      "gold": 56,
+      "iridium": 75
+    },
+    "price_angler": {
+      "normal": 45,
+      "silver": 55,
+      "gold": 67,
+      "iridium": 90
+    },
+    "location": "河流（小镇+森林）",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 夏季",
+    "seasons": [
+      "spring",
+      "summer"
+    ],
+    "weather_text": "晴天",
+    "weather": [
+      "sunny"
+    ],
+    "size_cm": {
+      "min": 13,
+      "max": 41,
+      "text": "13~41"
+    },
+    "difficulty": 30,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 13,
+    "uses": "河鱼收集包 烤鱼"
+  },
+  {
+    "id": "Red Mullet",
+    "name_en": "Red Mullet",
+    "name_zh": "红鲻鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Red Mullet.png",
+    "description": "从前它们被当做宠物饲养。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "海洋",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 冬季",
+    "seasons": [
+      "summer",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 20,
+      "max": 58,
+      "text": "20~58"
+    },
+    "difficulty": 55,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 21,
+    "uses": ""
+  },
+  {
+    "id": "Herring",
+    "name_en": "Herring",
+    "name_zh": "鲱鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Herring.png",
+    "description": "一种常见的海鱼。",
+    "price": {
+      "normal": 30,
+      "silver": 37,
+      "gold": 45,
+      "iridium": 60
+    },
+    "price_fisher": {
+      "normal": 37,
+      "silver": 46,
+      "gold": 56,
+      "iridium": 75
+    },
+    "price_angler": {
+      "normal": 45,
+      "silver": 55,
+      "gold": 67,
+      "iridium": 90
+    },
+    "location": "海洋",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "春季 冬季",
+    "seasons": [
+      "spring",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 20,
+      "max": 53,
+      "text": "20~53"
+    },
+    "difficulty": 25,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 11,
+    "uses": ""
+  },
+  {
+    "id": "Eel",
+    "name_en": "Eel",
+    "name_zh": "鳗鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Eel.png",
+    "description": "一种长而滑溜的小鱼。",
+    "price": {
+      "normal": 85,
+      "silver": 106,
+      "gold": 127,
+      "iridium": 170
+    },
+    "price_fisher": {
+      "normal": 106,
+      "silver": 132,
+      "gold": 158,
+      "iridium": 212
+    },
+    "price_angler": {
+      "normal": 127,
+      "silver": 159,
+      "gold": 190,
+      "iridium": 255
+    },
+    "location": "海洋",
+    "time_text": "16:00~2:00",
+    "time_windows": [
+      [
+        "16:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 秋季",
+    "seasons": [
+      "spring",
+      "fall"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 206,
+      "text": "30~206"
+    },
+    "difficulty": 70,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 26,
+    "uses": "夜间垂钓收集包 炒鳗鱼 香辣鳗鱼"
+  },
+  {
+    "id": "Octopus",
+    "name_en": "Octopus",
+    "name_zh": "章鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Octopus.png",
+    "description": "一种神秘聪明的生物。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "海洋，姜岛 海洋",
+    "time_text": "6:00~13:00",
+    "time_windows": [
+      [
+        "06:00",
+        "13:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季（姜岛 任意季节）",
+    "seasons": [
+      "summer"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 124,
+      "text": "30~124"
+    },
+    "difficulty": 95,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 34,
+    "uses": "钓鱼大师收集包 威利（最爱的礼物）"
+  },
+  {
+    "id": "Red Snapper",
+    "name_en": "Red Snapper",
+    "name_zh": "红鲷鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Red Snapper.png",
+    "description": "一种身上是漂亮红色的受欢迎鱼类。",
+    "price": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_fisher": {
+      "normal": 62,
+      "silver": 77,
+      "gold": 93,
+      "iridium": 125
+    },
+    "price_angler": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "location": "海洋",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 秋季 冬季 使用 雨水图腾",
+    "seasons": [
+      "summer",
+      "fall",
+      "winter"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 20,
+      "max": 66,
+      "text": "20~66"
+    },
+    "difficulty": 40,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 16,
+    "uses": "海鱼收集包"
+  },
+  {
+    "id": "Squid",
+    "name_en": "Squid",
+    "name_zh": "鱿鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Squid.png",
+    "description": "一种可以长得很大的深海生物。",
+    "price": {
+      "normal": 80,
+      "silver": 100,
+      "gold": 120,
+      "iridium": 160
+    },
+    "price_fisher": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_angler": {
+      "normal": 120,
+      "silver": 150,
+      "gold": 180,
+      "iridium": 240
+    },
+    "location": "海洋",
+    "time_text": "18:00~2:00",
+    "time_windows": [
+      [
+        "18:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "冬季",
+    "seasons": [
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 124,
+      "text": "30~124"
+    },
+    "difficulty": 75,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 28,
+    "uses": "炸鱿鱼 \"捕条鱿鱼\"任务"
+  },
+  {
+    "id": "Sea Cucumber",
+    "name_en": "Sea Cucumber",
+    "name_zh": "海参",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Sea Cucumber.png",
+    "description": "一种在海底能找到的黏滑生物。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "海洋",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季 冬季",
+    "seasons": [
+      "fall",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 8,
+      "max": 53,
+      "text": "8~53"
+    },
+    "difficulty": 40,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 16,
+    "uses": "幸运午餐 威利（最爱的礼物）"
+  },
+  {
+    "id": "Super Cucumber",
+    "name_en": "Super Cucumber",
+    "name_zh": "大海参",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Super Cucumber.png",
+    "description": "一种稀有紫色品种的海参。",
+    "price": {
+      "normal": 250,
+      "silver": 312,
+      "gold": 375,
+      "iridium": 500
+    },
+    "price_fisher": {
+      "normal": 312,
+      "silver": 390,
+      "gold": 468,
+      "iridium": 625
+    },
+    "price_angler": {
+      "normal": 375,
+      "silver": 468,
+      "gold": 562,
+      "iridium": 750
+    },
+    "location": "海洋，姜岛 海洋",
+    "time_text": "18:00~2:00",
+    "time_windows": [
+      [
+        "18:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 秋季（姜岛 任意季节）",
+    "seasons": [
+      "summer",
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 94,
+      "text": "30~94"
+    },
+    "difficulty": 80,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 29,
+    "uses": "法师（最爱的礼物）"
+  },
+  {
+    "id": "Ghostfish",
+    "name_en": "Ghostfish",
+    "name_zh": "鬼鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Ghostfish.png",
+    "description": "一种在地下湖里能找到的苍白色的盲鱼。",
+    "price": {
+      "normal": 45,
+      "silver": 56,
+      "gold": 67,
+      "iridium": 90
+    },
+    "price_fisher": {
+      "normal": 56,
+      "silver": 70,
+      "gold": 83,
+      "iridium": 112
+    },
+    "price_angler": {
+      "normal": 67,
+      "silver": 84,
+      "gold": 100,
+      "iridium": 135
+    },
+    "location": "矿井（20、60）幽灵掉落",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 91,
+      "text": "25~91"
+    },
+    "difficulty": 50,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 19,
+    "uses": "特色鱼类收集包"
+  },
+  {
+    "id": "Stonefish",
+    "name_en": "Stonefish",
+    "name_zh": "石鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Stonefish.png",
+    "description": "一种形状像砖块的奇怪鱼类。",
+    "price": {
+      "normal": 300,
+      "silver": 375,
+      "gold": 450,
+      "iridium": 600
+    },
+    "price_fisher": {
+      "normal": 375,
+      "silver": 468,
+      "gold": 562,
+      "iridium": 750
+    },
+    "price_angler": {
+      "normal": 450,
+      "silver": 562,
+      "gold": 675,
+      "iridium": 900
+    },
+    "location": "矿井 20层",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 36,
+      "max": 41,
+      "text": "36~41"
+    },
+    "difficulty": 65,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 24,
+    "uses": ""
+  },
+  {
+    "id": "Ice Pip",
+    "name_en": "Ice Pip",
+    "name_zh": "冰柱鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Ice Pip.png",
+    "description": "一种在极寒条件下生长的稀有鱼类。",
+    "price": {
+      "normal": 500,
+      "silver": 625,
+      "gold": 750,
+      "iridium": 1000
+    },
+    "price_fisher": {
+      "normal": 625,
+      "silver": 781,
+      "gold": 937,
+      "iridium": 1250
+    },
+    "price_angler": {
+      "normal": 750,
+      "silver": 937,
+      "gold": 1125,
+      "iridium": 1500
+    },
+    "location": "矿井 60层",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 18,
+      "max": 23,
+      "text": "18~23"
+    },
+    "difficulty": 85,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 31,
+    "uses": ""
+  },
+  {
+    "id": "Lava Eel",
+    "name_en": "Lava Eel",
+    "name_zh": "岩浆鳗鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Lava Eel.png",
+    "description": "它可以在炽热的岩浆中生存。",
+    "price": {
+      "normal": 700,
+      "silver": 875,
+      "gold": 1050,
+      "iridium": 1400
+    },
+    "price_fisher": {
+      "normal": 875,
+      "silver": 1093,
+      "gold": 1312,
+      "iridium": 1750
+    },
+    "price_angler": {
+      "normal": 1050,
+      "silver": 1312,
+      "gold": 1575,
+      "iridium": 2100
+    },
+    "location": "矿井 100层 火山口",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 79,
+      "max": 84,
+      "text": "79~84"
+    },
+    "difficulty": 90,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 33,
+    "uses": "钓鱼大师收集包 矮人（最爱的礼物）"
+  },
+  {
+    "id": "Sandfish",
+    "name_en": "Sandfish",
+    "name_zh": "沙鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Sandfish.png",
+    "description": "它用保护色隐藏自己。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "沙漠",
+    "time_text": "6:00~20:00",
+    "time_windows": [
+      [
+        "06:00",
+        "20:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 20,
+      "max": 64,
+      "text": "20~64"
+    },
+    "difficulty": 65,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 24,
+    "uses": "特色鱼类收集包 潘妮（最爱的礼物）"
+  },
+  {
+    "id": "Scorpion Carp",
+    "name_en": "Scorpion Carp",
+    "name_zh": "蝎鲤鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Scorpion Carp.png",
+    "description": "它和普通的鲤鱼很像，但是它有锋利的毒刺。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "沙漠",
+    "time_text": "6:00~20:00",
+    "time_windows": [
+      [
+        "06:00",
+        "20:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 84,
+      "text": "30~84"
+    },
+    "difficulty": 90,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 33,
+    "uses": "钓鱼大师收集包"
+  },
+  {
+    "id": "Flounder",
+    "name_en": "Flounder",
+    "name_zh": "比目鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Flounder.png",
+    "description": "它生活在底部，所以两只眼睛都在它的头顶上。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "海洋，姜岛 海洋",
+    "time_text": "6:00~20:00",
+    "time_windows": [
+      [
+        "06:00",
+        "20:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 夏季（姜岛 任意季节）",
+    "seasons": [
+      "spring",
+      "summer"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 10,
+      "max": 43,
+      "text": "10~43"
+    },
+    "difficulty": 50,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 19,
+    "uses": "海泡布丁"
+  },
+  {
+    "id": "Midnight Carp",
+    "name_en": "Midnight Carp",
+    "name_zh": "午夜鲤鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Midnight Carp.png",
+    "description": "这种害羞的鱼只在晚上感到舒适。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "深山湖泊 煤矿森林池塘 姜岛 池塘与河流",
+    "time_text": "22:00~2:00",
+    "time_windows": [
+      [
+        "22:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季 冬季（姜岛 任意季节）",
+    "seasons": [
+      "fall",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 135,
+      "text": "30~135"
+    },
+    "difficulty": 55,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 21,
+    "uses": "海泡布丁"
+  },
+  {
+    "id": "Sturgeon",
+    "name_en": "Sturgeon",
+    "name_zh": "鲟鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Sturgeon.png",
+    "description": "古老的生物链底层生物，数量一直在减少。雌性的寿命长达 150 年。",
+    "price": {
+      "normal": 200,
+      "silver": 250,
+      "gold": 300,
+      "iridium": 400
+    },
+    "price_fisher": {
+      "normal": 250,
+      "silver": 312,
+      "gold": 375,
+      "iridium": 500
+    },
+    "price_angler": {
+      "normal": 300,
+      "silver": 375,
+      "gold": 450,
+      "iridium": 600
+    },
+    "location": "深山湖泊",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 冬季",
+    "seasons": [
+      "summer",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 155,
+      "text": "30~155"
+    },
+    "difficulty": 78,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 29,
+    "uses": "湖鱼收集包 威利（最爱的礼物）"
+  },
+  {
+    "id": "Tiger Trout",
+    "name_en": "Tiger Trout",
+    "name_zh": "虎纹鳟鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Tiger Trout.png",
+    "description": "一种不能繁殖后代的稀有杂交鳟鱼。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "河流（小镇+森林）",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季 冬季",
+    "seasons": [
+      "fall",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 53,
+      "text": "25~53"
+    },
+    "difficulty": 60,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 23,
+    "uses": "河鱼收集包"
+  },
+  {
+    "id": "Bullhead",
+    "name_en": "Bullhead",
+    "name_zh": "大头鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Bullhead.png",
+    "description": "鲶鱼的近亲，以湖底的多种食物为食。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "深山湖泊",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 79,
+      "text": "30~79"
+    },
+    "difficulty": 46,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 18,
+    "uses": "湖鱼收集包"
+  },
+  {
+    "id": "Tilapia",
+    "name_en": "Tilapia",
+    "name_zh": "罗非鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Tilapia.png",
+    "description": "一种主要食素、喜爱温水的鱼。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "海洋，姜岛 河流",
+    "time_text": "6:00~14:00",
+    "time_windows": [
+      [
+        "06:00",
+        "14:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季 秋季（姜岛 任意时间）",
+    "seasons": [
+      "summer",
+      "fall"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 28,
+      "max": 79,
+      "text": "28~79"
+    },
+    "difficulty": 50,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 19,
+    "uses": "海鱼收集包"
+  },
+  {
+    "id": "Chub",
+    "name_en": "Chub",
+    "name_zh": "鲢鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Chub.png",
+    "description": "一种常见的淡水鱼，因贪吃的食性而广为人知。",
+    "price": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_fisher": {
+      "normal": 62,
+      "silver": 77,
+      "gold": 93,
+      "iridium": 125
+    },
+    "price_angler": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "location": "河流（森林）深山湖泊",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 30,
+      "max": 64,
+      "text": "30~64"
+    },
+    "difficulty": 35,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 14,
+    "uses": "土地研究收集包"
+  },
+  {
+    "id": "Dorado",
+    "name_en": "Dorado",
+    "name_zh": "麻哈脂鲤",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Dorado.png",
+    "description": "凶猛的肉食鱼，有着绚烂的橙色鳞片。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "河流（森林）",
+    "time_text": "6:00~19:00",
+    "time_windows": [
+      [
+        "06:00",
+        "19:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "夏季",
+    "seasons": [
+      "summer"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 61,
+      "max": 84,
+      "text": "61~84"
+    },
+    "difficulty": 78,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 29,
+    "uses": ""
+  },
+  {
+    "id": "Albacore",
+    "name_en": "Albacore",
+    "name_zh": "青花鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Albacore.png",
+    "description": "喜欢温度的\"交界处\"，即指冷水与温水交界的地方。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "海洋",
+    "time_text": "6:00~11:00 18:00~2:00",
+    "time_windows": [
+      [
+        "06:00",
+        "11:00"
+      ],
+      [
+        "18:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "秋季 冬季",
+    "seasons": [
+      "fall",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 51,
+      "max": 104,
+      "text": "51~104"
+    },
+    "difficulty": 60,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 23,
+    "uses": "\"烩鱼汤\"任务"
+  },
+  {
+    "id": "Shad",
+    "name_en": "Shad",
+    "name_zh": "西鲱",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Shad.png",
+    "description": "结群生活在海里，但会回到河里产卵。",
+    "price": {
+      "normal": 60,
+      "silver": 75,
+      "gold": 90,
+      "iridium": 120
+    },
+    "price_fisher": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_angler": {
+      "normal": 90,
+      "silver": 112,
+      "gold": 135,
+      "iridium": 180
+    },
+    "location": "河流（小镇+森林）",
+    "time_text": "9:00~2:00",
+    "time_windows": [
+      [
+        "09:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 夏季 秋季",
+    "seasons": [
+      "spring",
+      "summer",
+      "fall"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 51,
+      "max": 124,
+      "text": "51~124"
+    },
+    "difficulty": 45,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 18,
+    "uses": "河鱼收集包 优质鱼收集包"
+  },
+  {
+    "id": "Lingcod",
+    "name_en": "Lingcod",
+    "name_zh": "蛇齿单线鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Lingcod.png",
+    "description": "可怕的捕食者，会吞下一切可以吃下的东西。",
+    "price": {
+      "normal": 120,
+      "silver": 150,
+      "gold": 180,
+      "iridium": 240
+    },
+    "price_fisher": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_angler": {
+      "normal": 180,
+      "silver": 225,
+      "gold": 270,
+      "iridium": 360
+    },
+    "location": "河流（小镇+森林）深山湖泊",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "冬季",
+    "seasons": [
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 76,
+      "max": 130,
+      "text": "76~130"
+    },
+    "difficulty": 85,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 31,
+    "uses": "\"捕捞蛇齿单线鱼\"任务"
+  },
+  {
+    "id": "Halibut",
+    "name_en": "Halibut",
+    "name_zh": "大比目鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Halibut.png",
+    "description": "形状扁平、居住在大洋底的鱼。",
+    "price": {
+      "normal": 80,
+      "silver": 100,
+      "gold": 120,
+      "iridium": 160
+    },
+    "price_fisher": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_angler": {
+      "normal": 120,
+      "silver": 150,
+      "gold": 180,
+      "iridium": 240
+    },
+    "location": "海洋",
+    "time_text": "6:00~11:00 19:00~2:00",
+    "time_windows": [
+      [
+        "06:00",
+        "11:00"
+      ],
+      [
+        "19:00",
+        "02:00"
+      ]
+    ],
+    "any_time": false,
+    "season_text": "春季 夏季 冬季",
+    "seasons": [
+      "spring",
+      "summer",
+      "winter"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 25,
+      "max": 86,
+      "text": "25~86"
+    },
+    "difficulty": 50,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 19,
+    "uses": ""
+  },
+  {
+    "id": "Woodskip",
+    "name_en": "Woodskip",
+    "name_zh": "木跃鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Woodskip.png",
+    "description": "一种十分敏感的鱼，只能在森林深处的水池中生存。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": 140,
+      "iridium": 187
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": 168,
+      "iridium": 225
+    },
+    "location": "秘密森林池塘 森林农场",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 28,
+      "max": 79,
+      "text": "28~79"
+    },
+    "difficulty": 50,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 19,
+    "uses": "特色鱼类收集包"
+  },
+  {
+    "id": "Void Salmon",
+    "name_en": "Void Salmon",
+    "name_zh": "虚空鲑鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Void Salmon.png",
+    "description": "一条鲑鱼，被虚空力量所扭曲。新鲜的肉是墨黑色的，但当暴露于空气中时很快变成粉红色的了。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "巫婆沼泽",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 61,
+      "max": 168,
+      "text": "61~168"
+    },
+    "difficulty": 80,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 29,
+    "uses": "失踪的收集包"
+  },
+  {
+    "id": "Slimejack",
+    "name_en": "Slimejack",
+    "name_zh": "史莱姆鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Slimejack.png",
+    "description": "它身上裹了厚厚一层粘液，拿在手里总是要滑脱！",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "突变虫穴",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 20,
+      "max": 66,
+      "text": "20~66"
+    },
+    "difficulty": 55,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 21,
+    "uses": ""
+  },
+  {
+    "id": "Stingray",
+    "name_en": "Stingray",
+    "name_zh": "黄貂鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Stingray.png",
+    "description": "虽然有毒刺，但这种鱼很害羞，喜欢避开人类。",
+    "price": {
+      "normal": 180,
+      "silver": 225,
+      "gold": 270,
+      "iridium": 360
+    },
+    "price_fisher": {
+      "normal": 225,
+      "silver": 281,
+      "gold": 337,
+      "iridium": 450
+    },
+    "price_angler": {
+      "normal": 270,
+      "silver": 337,
+      "gold": 405,
+      "iridium": 540
+    },
+    "location": "海盗湾（姜岛）",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 46,
+      "max": 155,
+      "text": "46~155"
+    },
+    "difficulty": 80,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 29,
+    "uses": ""
+  },
+  {
+    "id": "Lionfish",
+    "name_en": "Lionfish",
+    "name_zh": "狮子鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Lionfish.png",
+    "description": "好斗的食肉性鱼，有毒刺。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "location": "姜岛 海洋",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 8,
+      "max": 33,
+      "text": "8~33"
+    },
+    "difficulty": 50,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 19,
+    "uses": ""
+  },
+  {
+    "id": "Blue Discus",
+    "name_en": "Blue Discus",
+    "name_zh": "蓝铁饼鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Blue Discus.png",
+    "description": "色彩鲜艳的热带鱼，在水族馆很受欢迎。",
+    "price": {
+      "normal": 120,
+      "silver": 150,
+      "gold": 180,
+      "iridium": 240
+    },
+    "price_fisher": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_angler": {
+      "normal": 180,
+      "silver": 225,
+      "gold": 270,
+      "iridium": 360
+    },
+    "location": "姜岛 池塘和河流",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 5,
+      "max": 25,
+      "text": "5~25"
+    },
+    "difficulty": 60,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 23,
+    "uses": ""
+  },
+  {
+    "id": "Goby",
+    "name_en": "Goby",
+    "name_zh": "虾虎鱼",
+    "category": "common",
+    "category_zh": "常规鱼类",
+    "sprite": "common/Goby.png",
+    "description": "有些虾虎鱼能攀上瀑布。",
+    "price": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "price_fisher": {
+      "normal": 187,
+      "silver": 233,
+      "gold": 281,
+      "iridium": 375
+    },
+    "price_angler": {
+      "normal": 225,
+      "silver": 280,
+      "gold": 337,
+      "iridium": 450
+    },
+    "location": "瀑布（煤矿森林）",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任何",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 8,
+      "max": 33,
+      "text": "8~33"
+    },
+    "difficulty": 55,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 21,
+    "uses": ""
+  },
+  {
+    "id": "Midnight Squid",
+    "name_en": "Midnight Squid",
+    "name_zh": "午夜鱿鱼",
+    "category": "night-market",
+    "category_zh": "夜市鱼",
+    "sprite": "night-market/Midnight Squid.png",
+    "description": "海洋暮色深处陌生且神秘的居民。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": 150,
+      "iridium": 200
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": 187,
+      "iridium": 250
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": 225,
+      "iridium": 300
+    },
+    "size_cm": {
+      "min": 20,
+      "max": 66,
+      "text": "20~66"
+    },
+    "difficulty": 55,
+    "behavior_zh": "下坠型",
+    "behavior": "sinker",
+    "xp": 21,
+    "uses": ""
+  },
+  {
+    "id": "Spook Fish",
+    "name_en": "Spook Fish",
+    "name_zh": "幽灵鱼",
+    "category": "night-market",
+    "category_zh": "夜市鱼",
+    "sprite": "night-market/Spook Fish.png",
+    "description": "巨大的眼睛可以检测到猎物微弱的侧影。",
+    "price": {
+      "normal": 220,
+      "silver": 275,
+      "gold": 330,
+      "iridium": 440
+    },
+    "price_fisher": {
+      "normal": 275,
+      "silver": 343,
+      "gold": 412,
+      "iridium": 550
+    },
+    "price_angler": {
+      "normal": 330,
+      "silver": 412,
+      "gold": 495,
+      "iridium": 660
+    },
+    "size_cm": {
+      "min": 20,
+      "max": 66,
+      "text": "20~66"
+    },
+    "difficulty": 60,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 23,
+    "uses": ""
+  },
+  {
+    "id": "Blobfish",
+    "name_en": "Blobfish",
+    "name_zh": "水滴鱼",
+    "category": "night-market",
+    "category_zh": "夜市鱼",
+    "sprite": "night-market/Blobfish.png",
+    "description": "这些古怪的生物漂浮在海底上，吃掉所经之地的任何可食材料。",
+    "price": {
+      "normal": 500,
+      "silver": 625,
+      "gold": 750,
+      "iridium": 1000
+    },
+    "price_fisher": {
+      "normal": 625,
+      "silver": 781,
+      "gold": 937,
+      "iridium": 1250
+    },
+    "price_angler": {
+      "normal": 750,
+      "silver": 937,
+      "gold": 1125,
+      "iridium": 1500
+    },
+    "size_cm": {
+      "min": 20,
+      "max": 66,
+      "text": "20~66"
+    },
+    "difficulty": 75,
+    "behavior_zh": "漂浮型",
+    "behavior": "floater",
+    "xp": 28,
+    "uses": "钓鱼大师收集包"
+  },
+  {
+    "id": "Crimsonfish",
+    "name_en": "Crimsonfish",
+    "name_zh": "绯红鱼",
+    "category": "legendary",
+    "category_zh": "传说鱼类",
+    "sprite": "legendary/Crimsonfish.png",
+    "description": "它住在深海里但是喜欢在温暖的夏天产卵。",
+    "price": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "price_fisher": {
+      "normal": 1875,
+      "silver": 2343,
+      "gold": 2812,
+      "iridium": 3750
+    },
+    "price_angler": {
+      "normal": 2250,
+      "silver": 2812,
+      "gold": 3375,
+      "iridium": 4500
+    },
+    "location": "穿过断桥，来到 沙滩 的最东侧（码头或海岸均可）。需要钓鱼技能不低于5级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "夏季",
+    "seasons": [
+      "summer"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 48,
+      "max": 53,
+      "text": "48~53"
+    },
+    "difficulty": 95,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 170
+  },
+  {
+    "id": "Angler",
+    "name_en": "Angler",
+    "name_zh": "鮟鱇鱼",
+    "category": "legendary",
+    "category_zh": "传说鱼类",
+    "sprite": "legendary/Angler.png",
+    "description": "它用发光的拟饵来吸引猎物。",
+    "price": {
+      "normal": 900,
+      "silver": 1125,
+      "gold": 1350,
+      "iridium": 1800
+    },
+    "price_fisher": {
+      "normal": 1125,
+      "silver": 1406,
+      "gold": 1687,
+      "iridium": 2250
+    },
+    "price_angler": {
+      "normal": 1350,
+      "silver": 1687,
+      "gold": 2025,
+      "iridium": 2700
+    },
+    "location": "鹈鹕镇 河流的最北端（Joja超市 以北的木桥附近）。需要钓鱼技能不低于3级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "秋季",
+    "seasons": [
+      "fall"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 43,
+      "max": 48,
+      "text": "43~48"
+    },
+    "difficulty": 85,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 155
+  },
+  {
+    "id": "Legend",
+    "name_en": "Legend",
+    "name_zh": "传说之鱼",
+    "category": "legendary",
+    "category_zh": "传说鱼类",
+    "sprite": "legendary/Legend.png",
+    "description": "万鱼之王！传说它永远不会被抓到。",
+    "price": {
+      "normal": 5000,
+      "silver": 6250,
+      "gold": 7500,
+      "iridium": 10000
+    },
+    "price_fisher": {
+      "normal": 6250,
+      "silver": 7812,
+      "gold": 9375,
+      "iridium": 12500
+    },
+    "price_angler": {
+      "normal": 7500,
+      "silver": 9375,
+      "gold": 11250,
+      "iridium": 15000
+    },
+    "location": "深山湖泊 的 离岸距离 大于等于 4 的水中。需要钓鱼技能不低于10级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "春季",
+    "seasons": [
+      "spring"
+    ],
+    "weather_text": "雨天",
+    "weather": [
+      "rain"
+    ],
+    "size_cm": {
+      "min": 124,
+      "max": 130,
+      "text": "124~130"
+    },
+    "difficulty": 110,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 195
+  },
+  {
+    "id": "Glacierfish",
+    "name_en": "Glacierfish",
+    "name_zh": "冰川鱼",
+    "category": "legendary",
+    "category_zh": "传说鱼类",
+    "sprite": "legendary/Glacierfish.png",
+    "description": "会在冰川的底部搭巢。",
+    "price": {
+      "normal": 1000,
+      "silver": 1250,
+      "gold": 1500,
+      "iridium": 2000
+    },
+    "price_fisher": {
+      "normal": 1250,
+      "silver": 1562,
+      "gold": 1875,
+      "iridium": 2500
+    },
+    "price_angler": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "location": "煤矿森林 箭形小岛的最南部。需要钓鱼技能不低于6级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "冬季",
+    "seasons": [
+      "winter"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 66,
+      "max": 71,
+      "text": "66~71"
+    },
+    "difficulty": 100,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 180
+  },
+  {
+    "id": "Mutant Carp",
+    "name_en": "Mutant Carp",
+    "name_zh": "变种鲤鱼",
+    "category": "legendary",
+    "category_zh": "传说鱼类",
+    "sprite": "legendary/Mutant Carp.png",
+    "description": "下水道中古怪的水让这条鲤鱼变得畸形了。",
+    "price": {
+      "normal": 1000,
+      "silver": 1250,
+      "gold": 1500,
+      "iridium": 2000
+    },
+    "price_fisher": {
+      "normal": 1250,
+      "silver": 1562,
+      "gold": 1875,
+      "iridium": 2500
+    },
+    "price_angler": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "location": "下水道",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 89,
+      "max": 94,
+      "text": "89~94"
+    },
+    "difficulty": 80,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 145
+  },
+  {
+    "id": "Son of Crimsonfish",
+    "name_en": "Son of Crimsonfish",
+    "name_zh": "绯红鱼之子",
+    "category": "legendary-ii",
+    "category_zh": "传说鱼类二代",
+    "sprite": "legendary-ii/Son of Crimsonfish.png",
+    "description": "它在温暖的夏水中孵化而出，追随父亲的足迹。",
+    "price": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "price_fisher": {
+      "normal": 1875,
+      "silver": 2343,
+      "gold": 2812,
+      "iridium": 3750
+    },
+    "price_angler": {
+      "normal": 2250,
+      "silver": 2812,
+      "gold": 3375,
+      "iridium": 4500
+    },
+    "location": "穿过断桥，来到 沙滩 的最东侧（码头或海岸均可）。需要钓鱼技能不低于5级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 48,
+      "max": 53,
+      "text": "48~53"
+    },
+    "difficulty": 95,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 170
+  },
+  {
+    "id": "Ms. Angler",
+    "name_en": "Ms. Angler",
+    "name_zh": "雌鮟鱇鱼",
+    "category": "legendary-ii",
+    "category_zh": "传说鱼类二代",
+    "sprite": "legendary-ii/Ms. Angler.png",
+    "description": "它用发光的拟饵来吸引猎物。",
+    "price": {
+      "normal": 900,
+      "silver": 1125,
+      "gold": 1350,
+      "iridium": 1800
+    },
+    "price_fisher": {
+      "normal": 1125,
+      "silver": 1406,
+      "gold": 1687,
+      "iridium": 2250
+    },
+    "price_angler": {
+      "normal": 1350,
+      "silver": 1687,
+      "gold": 2025,
+      "iridium": 2700
+    },
+    "location": "鹈鹕镇 河流的最北端（Joja超市 以北的木桥附近）。需要钓鱼技能不低于3级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 43,
+      "max": 48,
+      "text": "43~48"
+    },
+    "difficulty": 85,
+    "behavior_zh": "平滑型",
+    "behavior": "smooth",
+    "xp": 155
+  },
+  {
+    "id": "Legend II",
+    "name_en": "Legend II",
+    "name_zh": "传说之鱼二代",
+    "category": "legendary-ii",
+    "category_zh": "传说鱼类二代",
+    "sprite": "legendary-ii/Legend II.png",
+    "description": "传说之鱼的继任者。",
+    "price": {
+      "normal": 5000,
+      "silver": 6250,
+      "gold": 7500,
+      "iridium": 10000
+    },
+    "price_fisher": {
+      "normal": 6250,
+      "silver": 7812,
+      "gold": 9375,
+      "iridium": 12500
+    },
+    "price_angler": {
+      "normal": 7500,
+      "silver": 9375,
+      "gold": 11250,
+      "iridium": 15000
+    },
+    "location": "深山湖泊 的深水区（包括木桩附近）。需要钓鱼技能不低于10级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 124,
+      "max": 130,
+      "text": "124~130"
+    },
+    "difficulty": 110,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 170
+  },
+  {
+    "id": "Glacierfish Jr.",
+    "name_en": "Glacierfish Jr.",
+    "name_zh": "小冰川鱼",
+    "category": "legendary-ii",
+    "category_zh": "传说鱼类二代",
+    "sprite": "legendary-ii/Glacierfish Jr..png",
+    "description": "冰川鱼有了子嗣……",
+    "price": {
+      "normal": 1000,
+      "silver": 1250,
+      "gold": 1500,
+      "iridium": 2000
+    },
+    "price_fisher": {
+      "normal": 1250,
+      "silver": 1562,
+      "gold": 1875,
+      "iridium": 2500
+    },
+    "price_angler": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "location": "煤矿森林 箭形小岛的最南部。需要钓鱼技能不低于6级。",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 66,
+      "max": 71,
+      "text": "66~71"
+    },
+    "difficulty": 100,
+    "behavior_zh": "混合型",
+    "behavior": "mixed",
+    "xp": 180
+  },
+  {
+    "id": "Radioactive Carp",
+    "name_en": "Radioactive Carp",
+    "name_zh": "放射性鲤鱼",
+    "category": "legendary-ii",
+    "category_zh": "传说鱼类二代",
+    "sprite": "legendary-ii/Radioactive Carp.png",
+    "description": "在有毒淤泥里待了很多年的鲤鱼。",
+    "price": {
+      "normal": 1000,
+      "silver": 1250,
+      "gold": 1500,
+      "iridium": 2000
+    },
+    "price_fisher": {
+      "normal": 1250,
+      "silver": 1562,
+      "gold": 1875,
+      "iridium": 2500
+    },
+    "price_angler": {
+      "normal": 1500,
+      "silver": 1875,
+      "gold": 2250,
+      "iridium": 3000
+    },
+    "location": "下水道",
+    "time_text": "任意时间",
+    "time_windows": null,
+    "any_time": true,
+    "season_text": "任意季节",
+    "seasons": [
+      "all"
+    ],
+    "weather_text": "任意天气",
+    "weather": [
+      "any"
+    ],
+    "size_cm": {
+      "min": 89,
+      "max": 94,
+      "text": "89~94"
+    },
+    "difficulty": 80,
+    "behavior_zh": "猛冲型",
+    "behavior": "dart",
+    "xp": 145
+  },
+  {
+    "id": "Lobster",
+    "name_en": "Lobster",
+    "name_zh": "龙虾",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Lobster.png",
+    "description": "居住在海中、尾部强壮的大型甲壳纲动物。",
+    "price": {
+      "normal": 120,
+      "silver": 150,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 150,
+      "silver": 187,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 180,
+      "silver": 225,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 4,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 5,
+      "max": 51,
+      "text": "5~51"
+    },
+    "uses": "龙虾浓汤 \"征集：龙虾\" 任务 艾利欧特（最爱的礼物）"
+  },
+  {
+    "id": "Clam",
+    "name_en": "Clam",
+    "name_zh": "蛤",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Clam.png",
+    "description": "有东西曾在这里面住过。",
+    "price": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_fisher": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_angler": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 9,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": "海鲜杂烩汤"
+  },
+  {
+    "id": "Crayfish",
+    "name_en": "Crayfish",
+    "name_zh": "小龙虾",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Crayfish.png",
+    "description": "龙虾的小型淡水亲属。",
+    "price": {
+      "normal": 75,
+      "silver": 93,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 93,
+      "silver": 116,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 112,
+      "silver": 139,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "淡水",
+    "crab_pot_chance": {
+      "without_mariner": 21,
+      "with_mariner": 33
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 20,
+      "text": "3~20"
+    },
+    "uses": "烩鱼汤"
+  },
+  {
+    "id": "Crab",
+    "name_en": "Crab",
+    "name_zh": "螃蟹",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Crab.png",
+    "description": "长着两个强壮螯的海生甲壳纲生物。",
+    "price": {
+      "normal": 100,
+      "silver": 125,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 125,
+      "silver": 156,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 150,
+      "silver": 187,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 8,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 51,
+      "text": "3~51"
+    },
+    "uses": "蟹黄糕"
+  },
+  {
+    "id": "Cockle",
+    "name_en": "Cockle",
+    "name_zh": "鸟蛤",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Cockle.png",
+    "description": "一种常见的咸水蛤。",
+    "price": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_fisher": {
+      "normal": 62,
+      "silver": 77,
+      "gold": 93,
+      "iridium": 125
+    },
+    "price_angler": {
+      "normal": 75,
+      "silver": 93,
+      "gold": 112,
+      "iridium": 150
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 12,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": ""
+  },
+  {
+    "id": "Mussel",
+    "name_en": "Mussel",
+    "name_zh": "蚌",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Mussel.png",
+    "description": "结群生活的双壳类生物。",
+    "price": {
+      "normal": 30,
+      "silver": 37,
+      "gold": 45,
+      "iridium": 60
+    },
+    "price_fisher": {
+      "normal": 37,
+      "silver": 46,
+      "gold": 56,
+      "iridium": 75
+    },
+    "price_angler": {
+      "normal": 45,
+      "silver": 55,
+      "gold": 67,
+      "iridium": 90
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 10,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": "烩鱼汤"
+  },
+  {
+    "id": "Shrimp",
+    "name_en": "Shrimp",
+    "name_zh": "虾",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Shrimp.png",
+    "description": "在海洋地层觅食的清道夫。其肉广为人们喜爱。",
+    "price": {
+      "normal": 60,
+      "silver": 75,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 75,
+      "silver": 93,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 90,
+      "silver": 112,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 10,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": "椰汁汤 虾鸡尾酒"
+  },
+  {
+    "id": "Snail",
+    "name_en": "Snail",
+    "name_zh": "蜗牛",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Snail.png",
+    "description": "一种分布很广、居住在螺纹外壳中的软体生物。",
+    "price": {
+      "normal": 65,
+      "silver": 81,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 81,
+      "silver": 101,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 97,
+      "silver": 121,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "淡水",
+    "crab_pot_chance": {
+      "without_mariner": 20,
+      "with_mariner": 33
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": "法式田螺 文森特（最爱的礼物）"
+  },
+  {
+    "id": "Periwinkle",
+    "name_en": "Periwinkle",
+    "name_zh": "玉黍螺",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Periwinkle.png",
+    "description": "一种居住在蓝色贝壳里的小型淡水蜗牛。",
+    "price": {
+      "normal": 20,
+      "silver": 25,
+      "gold": null,
+      "iridium": null
+    },
+    "price_fisher": {
+      "normal": 25,
+      "silver": 31,
+      "gold": null,
+      "iridium": null
+    },
+    "price_angler": {
+      "normal": 30,
+      "silver": 37,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "淡水",
+    "crab_pot_chance": {
+      "without_mariner": 21,
+      "with_mariner": 33
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 8,
+      "text": "3~8"
+    },
+    "uses": "奇怪的小面包 烩鱼汤"
+  },
+  {
+    "id": "Oyster",
+    "name_en": "Oyster",
+    "name_zh": "牡蛎",
+    "category": "crab-pot",
+    "category_zh": "蟹笼鱼类",
+    "sprite": "crab-pot/Oyster.png",
+    "description": "以滤水的方式觅食。在这个过程中，会清除环境中的有毒有害物质。",
+    "price": {
+      "normal": 40,
+      "silver": 50,
+      "gold": 60,
+      "iridium": 80
+    },
+    "price_fisher": {
+      "normal": 50,
+      "silver": 62,
+      "gold": 75,
+      "iridium": 100
+    },
+    "price_angler": {
+      "normal": 60,
+      "silver": 75,
+      "gold": 90,
+      "iridium": 120
+    },
+    "location": "海洋",
+    "crab_pot_chance": {
+      "without_mariner": 10,
+      "with_mariner": 14
+    },
+    "size_cm": {
+      "min": 3,
+      "max": 13,
+      "text": "3~13"
+    },
+    "uses": ""
+  },
+  {
+    "id": "Seaweed",
+    "name_en": "Seaweed",
+    "name_zh": "海草",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/Seaweed.png",
+    "description": "它可以被用于烹饪。",
+    "price": {
+      "normal": 20,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "海洋",
+    "uses": "生鱼寿司 鱼塘"
+  },
+  {
+    "id": "Green Algae",
+    "name_en": "Green Algae",
+    "name_zh": "绿藻",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/Green Algae.png",
+    "description": "它黏黏的。",
+    "price": {
+      "normal": 15,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "除 标准农场 池塘 以外的所有淡水水体",
+    "uses": "海藻汤 鳟鱼汤 鱼塘"
+  },
+  {
+    "id": "White Algae",
+    "name_en": "White Algae",
+    "name_zh": "白藻",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/White Algae.png",
+    "description": "它超级黏。",
+    "price": {
+      "normal": 25,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "矿井、下水道、突变虫穴 或 巫婆沼泽",
+    "uses": "清汤"
+  },
+  {
+    "id": "Sea Jelly",
+    "name_en": "Sea Jelly",
+    "name_zh": "海凝胶",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/Sea Jelly.png",
+    "description": "存在于海里的罕见凝胶。",
+    "price": {
+      "normal": 200,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "海洋",
+    "uses": "熏鱼机"
+  },
+  {
+    "id": "River Jelly",
+    "name_en": "River Jelly",
+    "name_zh": "河凝胶",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/River Jelly.png",
+    "description": "存在于淡水里的罕见凝胶。",
+    "price": {
+      "normal": 125,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "淡水",
+    "uses": "熏鱼机"
+  },
+  {
+    "id": "Cave Jelly",
+    "name_en": "Cave Jelly",
+    "name_zh": "洞穴凝胶",
+    "category": "other",
+    "category_zh": "其他",
+    "sprite": "other/Cave Jelly.png",
+    "description": "存在于地下湖泊里的罕见凝胶。",
+    "price": {
+      "normal": 180,
+      "silver": null,
+      "gold": null,
+      "iridium": null
+    },
+    "location": "矿井 20层、60层和100层",
+    "uses": "熏鱼机"
+  }
+]

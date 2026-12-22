@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "lionfish"
+DisplayName = "狮子鱼"
+Description = "好斗的食肉性鱼，有毒刺。"
+SpritePath = "res://assets/art/fish/lionfish.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Lionfish"
+SizeMinCm = 8
+SizeMaxCm = 33
+RequiresCatch = ""
+AvailabilityWeather = "any"

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "slimejack"
+DisplayName = "史莱姆鱼"
+Description = "它身上裹了厚厚一层粘液，拿在手里总是要滑脱！"
+SpritePath = "res://assets/art/fish/slimejack.png"
+BasePrice = 100
+SilverPrice = 125
+GoldPrice = 150
+IridiumPrice = 200
+Category = "common"
+Mode = "fight"
+Difficulty = 55
+Profile = "hard"
+Behavior = "dart"
+QualityRule = "rod"
+SourceId = "Slimejack"
+SizeMinCm = 20
+SizeMaxCm = 66
+RequiresCatch = ""
+AvailabilityWeather = "any"

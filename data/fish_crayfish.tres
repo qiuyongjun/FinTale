@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "crayfish"
+DisplayName = "小龙虾"
+Description = "龙虾的小型淡水亲属。"
+SpritePath = "res://assets/art/fish/crayfish.png"
+BasePrice = 75
+SilverPrice = 93
+GoldPrice = 112
+IridiumPrice = 150
+Category = "crab-pot"
+Mode = "fight"
+Difficulty = 20
+Profile = "easy"
+Behavior = "smooth"
+QualityRule = "rod"
+SourceId = "Crayfish"
+SizeMinCm = 3
+SizeMaxCm = 20
+RequiresCatch = ""
+AvailabilityWeather = "any"

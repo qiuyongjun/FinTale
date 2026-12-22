@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FishDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/FishDefinition.cs" id="1_fishdef"]
+
+[resource]
+script = ExtResource("1_fishdef")
+Id = "halibut"
+DisplayName = "大比目鱼"
+Description = "形状扁平、居住在大洋底的鱼。"
+SpritePath = "res://assets/art/fish/halibut.png"
+BasePrice = 80
+SilverPrice = 100
+GoldPrice = 120
+IridiumPrice = 160
+Category = "common"
+Mode = "fight"
+Difficulty = 50
+Profile = "normal"
+Behavior = "sinker"
+QualityRule = "rod"
+SourceId = "Halibut"
+SizeMinCm = 25
+SizeMaxCm = 86
+RequiresCatch = ""
+AvailabilityWeather = "any"
+AvailabilityWindows = PackedStringArray("06:00-11:00", "19:00-02:00")

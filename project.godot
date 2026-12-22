@@ -16,12 +16,16 @@ run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="FinTale"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
-config/icon="res://assets/placeholder/icon.svg"
+boot_splash/bg_color=Color(0, 0, 0, 0)
+boot_splash/use_filter=false
+boot_splash/image="res://assets/art/spring/boot-splash.png"
+config/icon="res://assets/art/spring/app-icon.png"
+boot_splash/minimum_display_time=2500
 
 [display]
 
-window/size/viewport_width=320
-window/size/viewport_height=400
+window/size/viewport_width=288
+window/size/viewport_height=236
 window/size/resizable=false
 window/size/borderless=true
 window/size/always_on_top=true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SceneDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/SceneDefinition.cs" id="1_scenedef"]
+
+[resource]
+script = ExtResource("1_scenedef")
+Id = "underground"
+DisplayName = "地下河"
+BackgroundPath = ""
+PrerequisiteScene = "ocean"
+NearFishIds = PackedStringArray("ghostfish", "stonefish", "sandfish", "slimejack", "white_algae", "angler", "ms_angler")
+NearWeights = PackedInt32Array(25, 20, 16, 14, 5, 1, 1)
+MiddleFishIds = PackedStringArray("ice_pip", "catfish", "carp", "cave_jelly", "glacierfish", "glacierfish_jr")
+MiddleWeights = PackedInt32Array(25, 20, 16, 5, 1, 1)
+FarFishIds = PackedStringArray("lava_eel", "scorpion_carp", "void_salmon", "mutant_carp", "radioactive_carp", "legend", "legend_ii", "crimsonfish", "son_of_crimsonfish")
+FarWeights = PackedInt32Array(25, 20, 16, 1, 1, 1, 1, 1, 1)
