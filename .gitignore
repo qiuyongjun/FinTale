@@ -10,3 +10,6 @@ obj/
 # Local dev artifacts
 .screenshots/
 *.tmp
+
+# Export output
+build/

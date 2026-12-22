@@ -73,6 +73,10 @@ dotnet run --project tests/FinTale.Tests.csproj
 
 更多命令行、日志说明与调试方法见 [docs/run.md](docs/run.md)。
 
+### 下载发布版
+
+从 [Releases](https://github.com/qiuyongjun/FinTale/releases) 下载 `FinTale-<tag>-windows-x64.zip`（附 `.sha256` 校验文件），解压后运行 `FinTale.exe`。`data_FinTale_windows_x86_64/` 内是随包分发的 .NET 10 运行时与程序集，必须与 `FinTale.exe` 保持在同一目录，无需另装 Godot 或 .NET 运行时。
+
 ### 调试用环境变量
 
 | 变量 | 作用 |
@@ -123,6 +127,8 @@ python tools/check_fish_catalog.py
 
 ```text
 project.godot / FinTale.csproj     工程与版本固定
+FinTale.sln                       解决方案文件（Godot 导出 C# 项目必需）
+export_presets.cfg                Windows Desktop 导出预设（Release 工作流使用）
 scenes/main.tscn                   主浮窗场景
 scripts/
   desktop/                         Win32 原生调用、浮窗行为、托盘、单实例
@@ -165,6 +171,16 @@ docs/                              运行说明、验收表、已知问题、数
 - 渲染为满帧循环，尚未做待机降帧与隐藏停更。
 - 中文文本依赖系统字体回退，未内置字体文件。
 - 更多细节与历史记录以 [docs/known-issues.md](docs/known-issues.md) 为准。
+
+## 持续集成与发布
+
+- **CI**（`.github/workflows/ci.yml`）：推送到 `main`、Pull Request 与手动触发时，在 `windows-latest` 上构建主程序集（警告视为错误）、运行 58 项自动测试、重跑数值导入与校验并检查生成产物与提交一致；另用 Godot 4.8 完成资源导入与 8 帧无头冒烟。
+- **Release**（`.github/workflows/release.yml`）：推送 `v*` 标签时复跑同一套校验，导出 Windows x64 版本并对导出产物做无头冒烟，生成 `FinTale-<tag>-windows-x64.zip` 与 `.sha256`，创建 GitHub Release；标签带 `-`（如 `v0.1.0-beta.1`）时自动标记为预发布。
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ## 贡献
 

@@ -20,6 +20,8 @@ dotnet run --project tests/FinTale.Tests.csproj
 
 要求构建 0 警告 0 错误、自动测试全部通过；涉及界面、桌面行为或手感的改动，请在 PR 中说明实机验证结果（Windows 版本、缩放、是否多屏等）。
 
+CI 会在 Windows runner 上重跑上述检查，并额外执行 `python tools/import_fish_catalog.py`、`python tools/check_fish_catalog.py` 与 Godot 4.8 资源导入 / 无头冒烟；生成产物与提交不一致会导致 CI 失败。发布流程见 [README.md](README.md#持续集成与发布)。
+
 ## 代码约定
 
 - C# 使用文件范围命名空间、4 空格缩进，保持 `Nullable` 启用且无警告。

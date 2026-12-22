@@ -1,0 +1,171 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_EDITOR: Godot_v4.8-stable_mono_win64
+  GODOT_TEMPLATE_DIR: 4.8.stable.mono
+  EXPORT_PRESET: Windows Desktop
+
+jobs:
+  release:
+    name: 构建并发布 Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 构建主程序集（警告视为错误）
+        run: dotnet build FinTale.csproj -warnaserror
+
+      - name: 运行自动测试
+        run: dotnet run --project tests/FinTale.Tests.csproj
+
+      - name: 重新生成数值产物并校验
+        run: |
+          python tools/import_fish_catalog.py
+          python tools/check_fish_catalog.py
+
+      - name: 检查生成产物与仓库一致
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::生成产物与提交不一致，终止发布"
+            exit 1
+          fi
+
+      - name: 缓存 Godot 编辑器与导出模板
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/godot
+            ${{ runner.temp }}/godot-templates
+          key: godot-4.8-stable-mono-win64-templates-v1
+
+      - name: 下载 Godot 编辑器与导出模板
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          GODOT_DOWNLOAD_BASE: https://github.com/godotengine/godot-builds/releases/download
+        run: |
+          $ErrorActionPreference = "Stop"
+          $base = "$env:GODOT_DOWNLOAD_BASE/$env:GODOT_VERSION"
+
+          $godotDir = "$env:RUNNER_TEMP\godot"
+          $console = "$godotDir\$env:GODOT_EDITOR\${env:GODOT_EDITOR}_console.exe"
+          if (-not (Test-Path $console)) {
+            New-Item -ItemType Directory -Force -Path $godotDir | Out-Null
+            $zip = "$godotDir\editor.zip"
+            & curl.exe -L --fail --retry 3 --output $zip "$base/$env:GODOT_EDITOR.zip"
+            if ($LASTEXITCODE -ne 0) { throw "下载 Godot 失败" }
+            Expand-Archive -Path $zip -DestinationPath $godotDir -Force
+            Remove-Item $zip -Force
+          }
+
+          # 只解出 Windows 模板与 version.txt，避免解压其他平台上 GB 级文件。
+          $tplDir = "$env:RUNNER_TEMP\godot-templates\$env:GODOT_TEMPLATE_DIR"
+          if (-not (Test-Path "$tplDir\windows_release_x86_64.exe")) {
+            New-Item -ItemType Directory -Force -Path (Split-Path $tplDir) | Out-Null
+            $tpz = "$env:RUNNER_TEMP\godot-templates\templates.tpz"
+            & curl.exe -L --fail --retry 3 --output $tpz "$base/Godot_v${env:GODOT_VERSION}_mono_export_templates.tpz"
+            if ($LASTEXITCODE -ne 0) { throw "下载导出模板失败" }
+            python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); out=pathlib.Path(sys.argv[2]); out.mkdir(parents=True,exist_ok=True); [out.joinpath(n.split('/')[-1]).write_bytes(z.read(n)) for n in z.namelist() if n.startswith('templates/') and (n.split('/')[-1].startswith('windows_') or n.split('/')[-1]=='version.txt')]" $tpz $tplDir
+            if ($LASTEXITCODE -ne 0) { throw "解压导出模板失败" }
+            Remove-Item $tpz -Force
+          }
+          if (-not (Test-Path "$tplDir\windows_release_x86_64.exe")) { throw "未找到 Windows 导出模板" }
+
+      - name: 安装导出模板
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $src = "$env:RUNNER_TEMP\godot-templates\$env:GODOT_TEMPLATE_DIR"
+          $dest = Join-Path $env:APPDATA "Godot\export_templates\$env:GODOT_TEMPLATE_DIR"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item "$src\windows_*" -Destination $dest -Force
+          Copy-Item "$src\version.txt" -Destination $dest -Force
+          Get-ChildItem $dest | Select-Object Name, Length
+
+      - name: 导入资源并导出 Windows 版本
+        shell: pwsh
+        run: |
+          # 与 CI 相同：用带窗口显示驱动 + dummy 渲染器绕开 headless 编辑器崩溃（见 docs/known-issues.md）。
+          $godot = "$env:RUNNER_TEMP\godot\$env:GODOT_EDITOR\${env:GODOT_EDITOR}_console.exe"
+          if (-not (Test-Path $godot)) { throw "未找到 Godot：$godot" }
+
+          $importLog = "$env:RUNNER_TEMP\godot-import.log"
+          & $godot --display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --import *> $importLog
+          $code = $LASTEXITCODE
+          Get-Content $importLog -Tail 15
+          if ($code -ne 0) { exit $code }
+          if (Select-String -Path $importLog -Pattern '^ERROR:|^SCRIPT ERROR:') { throw "Godot 资源导入日志包含错误" }
+
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $exportLog = "$env:RUNNER_TEMP\godot-export.log"
+          & $godot --display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --export-release "$env:EXPORT_PRESET" "build/FinTale.exe" *> $exportLog
+          $code = $LASTEXITCODE
+          Get-Content $exportLog -Tail 25
+          if ($code -ne 0) { exit $code }
+          # Godot 导出失败时退出码仍可能为 0，必须检查日志与关键产物（例如缺少 .sln 时 C# 程序集不会打包）。
+          if (Select-String -Path $exportLog -Pattern '^ERROR:|^SCRIPT ERROR:|completed with warnings') {
+            throw "Godot 导出日志包含错误或警告"
+          }
+          foreach ($required in @("build\FinTale.exe", "build\data_FinTale_windows_x86_64\FinTale.dll")) {
+            if (-not (Test-Path $required)) { throw "导出产物缺失：$required" }
+          }
+          Get-ChildItem build -Recurse | Measure-Object -Property Length -Sum | Select-Object Count, Sum
+
+      - name: 冒烟运行导出产物（无头 8 帧）
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Resolve-Path "build\FinTale.exe"
+          $proc = Start-Process -FilePath $exe -WorkingDirectory (Resolve-Path build) `
+            -ArgumentList "--headless", "--audio-driver", "Dummy", "--quit-after", "8" -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) { throw "导出产物冒烟失败：exit $($proc.ExitCode)" }
+
+      - name: 打包发布产物
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+          $tag = "${{ github.ref_name }}"
+          $zip = "FinTale-$tag-windows-x64.zip"
+          Compress-Archive -Path "build\*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ascii
+          Get-Item $zip, "$zip.sha256" | Select-Object Name, Length
+
+      - name: 创建 GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip="FinTale-${TAG}-windows-x64.zip"
+          if [[ "$TAG" == *-* ]]; then
+            gh release create "$TAG" "$zip" "$zip.sha256" --verify-tag --title "FinTale ${TAG}" --generate-notes --prerelease
+          else
+            gh release create "$TAG" "$zip" "$zip.sha256" --verify-tag --title "FinTale ${TAG}" --generate-notes
+          fi

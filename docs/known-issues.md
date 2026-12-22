@@ -33,7 +33,7 @@
    `ERROR: Parameter "_p" is null. at: _unref (core/variant/dictionary.cpp:371)` 并段错误退出（exit 139）。
    已确认：空工程、或删掉 `.csproj` 的工程不崩；Godot 自己生成的模板 csproj 同样崩；带窗口的 `--import` 正常退出并完成导入；
    无头**运行**游戏（非编辑器）正常。与工程内容和 csproj 写法无关。
-   规避：资源导入用带窗口的 `--import`（`docs/run.md`）；该问题不影响编辑器正常使用与游戏运行。
+   规避：资源导入用带窗口的 `--import`（`docs/run.md`）；CI 与导出场景改用 `--display-driver windows --rendering-driver dummy`（仍是带窗口显示驱动，无需 GPU，不触发该崩溃）。该问题不影响编辑器正常使用与游戏运行。
 2. 托盘图标为 256×256 PNG（Godot 用 `CreateIconFromResourceEx` + `LR_DEFAULTSIZE` 生成 HICON），16/20/24px 显示下的细节清晰度建议高 DPI 实机复核。
 3. T2 手感数值（升降条速度、进度增减、鱼速与冲刺频率）仅在自动“简单跟踪”策略下验证：该策略成功遛鱼实测 10~12.1s
    （目标 10–20s），真人通常更慢；需真人试玩校准（改 `data/fish_crucian.tres` 即可，无需动代码）。

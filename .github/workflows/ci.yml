@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_EDITOR: Godot_v4.8-stable_mono_win64
+
+jobs:
+  verify:
+    name: 构建、测试与配置校验
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 构建主程序集（警告视为错误）
+        run: dotnet build FinTale.csproj -warnaserror
+
+      - name: 运行自动测试
+        run: dotnet run --project tests/FinTale.Tests.csproj
+
+      - name: 重新生成数值产物并校验
+        run: |
+          python tools/import_fish_catalog.py
+          python tools/check_fish_catalog.py
+
+      - name: 检查生成产物与仓库一致
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::生成产物与提交不一致，请运行 tools/import_fish_catalog.py 与 tools/check_fish_catalog.py 后提交生成结果"
+            exit 1
+          fi
+
+  godot-smoke:
+    name: Godot 导入与无头冒烟
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 缓存 Godot 编辑器
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-4.8-stable-mono-win64
+
+      - name: 下载 Godot 4.8 .NET 编辑器
+        shell: pwsh
+        env:
+          GODOT_DOWNLOAD_BASE: https://github.com/godotengine/godot-builds/releases/download
+        run: |
+          $godotDir = "$env:RUNNER_TEMP\godot\$env:GODOT_EDITOR"
+          $console = "$godotDir\${env:GODOT_EDITOR}_console.exe"
+          if (-not (Test-Path $console)) {
+            $zip = "$env:RUNNER_TEMP\godot\editor.zip"
+            New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\godot" | Out-Null
+            & curl.exe -L --fail --retry 3 --output $zip "$env:GODOT_DOWNLOAD_BASE/$env:GODOT_VERSION/$env:GODOT_EDITOR.zip"
+            if ($LASTEXITCODE -ne 0) { throw "下载 Godot 失败" }
+            Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\godot" -Force
+            Remove-Item $zip -Force
+          }
+          if (-not (Test-Path $console)) { throw "Godot 解压后未找到 $console" }
+
+      - name: 构建 C# 程序集（警告视为错误）
+        run: dotnet build FinTale.csproj -warnaserror
+
+      - name: 导入 Godot 资源
+        shell: pwsh
+        run: |
+          # Godot 4.8.0 在 Windows 上以 --headless 启动编辑器会段错误（见 docs/known-issues.md）；
+          # 这里改用带窗口显示驱动 + dummy 渲染器，无需 GPU，也不触发该崩溃。
+          $godot = "$env:RUNNER_TEMP\godot\$env:GODOT_EDITOR\${env:GODOT_EDITOR}_console.exe"
+          if (-not (Test-Path $godot)) { throw "未找到 Godot：$godot" }
+          $log = "$env:RUNNER_TEMP\godot-import.log"
+          & $godot --display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --import *> $log
+          $code = $LASTEXITCODE
+          Get-Content $log -Tail 15
+          if ($code -ne 0) { exit $code }
+          if (Select-String -Path $log -Pattern '^ERROR:|^SCRIPT ERROR:') {
+            throw "Godot 资源导入日志包含错误"
+          }
+
+      - name: 无头冒烟（8 帧）
+        shell: pwsh
+        run: |
+          $godot = "$env:RUNNER_TEMP\godot\$env:GODOT_EDITOR\${env:GODOT_EDITOR}_console.exe"
+          & $godot --headless --audio-driver Dummy --path . --quit-after 8
+          exit $LASTEXITCODE

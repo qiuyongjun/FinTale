@@ -15,7 +15,7 @@ $Godot = "<Godot 安装目录>\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mo
 | 目标框架 | net10.0（GodotSharp 4.8.0 仅带 net10.0 程序集） | `FinTale.csproj`，`Godot.NET.Sdk/4.8.0` |
 | 渲染 | Compatibility（`gl_compatibility`） | `project.godot` |
 | 平台 | Windows x64 | 任务书首版范围 |
-| 导出模板 | 未安装 | T5 导出时再装（.NET 导出模板约 1GB+） |
+| 导出模板 | Godot 4.8-stable（.NET）导出模板 | CI / Release 自动下载；本地导出需安装到 `%APPDATA%\Godot\export_templates\4.8.stable.mono\`（约 1.2 GB） |
 
 ## 构建
 
@@ -34,6 +34,21 @@ dotnet build FinTale.csproj
 ```
 
 注意：**不要加 `--headless`**。Godot 4.8.0 在 Windows 上以 headless 编辑器模式打开「工程根目录存在 .csproj」的工程时启动即段错误（`_unref dictionary.cpp:371`，空工程/无 csproj 不复现，带窗口编辑器正常，详见 `docs/known-issues.md`）。运行游戏时的 `--headless` 不受影响。
+
+## 导出 Windows 版本
+
+`export_presets.cfg` 定义 `Windows Desktop` 预设（x86_64、内嵌 PCK、仅调试版带控制台包装）；`FinTale.sln` 是 Godot 导出 C# 项目必需的解决方案文件，不要删除。导出产物为 `build/FinTale.exe` 与 `build/data_FinTale_windows_x86_64/`（随包 .NET 10 运行时与程序集），分发时两者必须放在一起。
+
+GitHub Actions 的 `Release` 工作流会在推送 `v*` 标签时自动完成测试、校验、导入、导出、冒烟、打包与创建 Release；本地复现（需先安装表格中的导出模板）：
+
+```powershell
+# 与 CI 一致：带窗口显示驱动 + dummy 渲染器，绕开 headless 编辑器崩溃
+& $Godot --display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --import
+& $Godot --display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --export-release "Windows Desktop" "build/FinTale.exe"
+& .\build\FinTale.exe --headless --audio-driver Dummy --quit-after 8
+```
+
+Godot 导出失败时进程退出码仍可能为 0（例如缺少 `.sln` 时只在日志输出 `ERROR: Export .NET Project`，产物缺少 `data_FinTale_windows_x86_64/FinTale.dll`），因此工作流会同时检查导出日志与关键产物。
 
 ## 数值配置（单一数据源）
 
@@ -92,6 +107,8 @@ dotnet run --project tests/FinTale.Tests.csproj
 
 ```text
 project.godot / FinTale.csproj     工程与版本固定（csproj 排除 tests/）
+FinTale.sln                       解决方案文件（Godot 导出 C# 项目必需）
+export_presets.cfg                Windows Desktop 导出预设
 scenes/main.tscn                   主浮窗（根节点挂 scripts/ui/MainWindow.cs）
 scripts/
   desktop/NativeWindow.cs          全部 Win32 调用（扩展样式、窗口区域、工作区/光标）

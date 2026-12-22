@@ -1,0 +1,19 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 2012
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinTale", "FinTale.csproj", "{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		ExportDebug|Any CPU = ExportDebug|Any CPU
+		ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{7008DE02-FAEF-5F64-9AE4-B7E9CC2C5740}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
