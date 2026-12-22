@@ -100,5 +100,5 @@ def make_table():
 
 
 if __name__ == "__main__":
-    (BASE / "fintale-balance.md").write_text(make_table(), encoding="utf-8")
+    (BASE / "fintale-balance.md").write_text(make_table(), encoding="utf-8", newline="\n")
     print("OK: 77 items, 80 slots, 9 pools, 4 time/weather modes")

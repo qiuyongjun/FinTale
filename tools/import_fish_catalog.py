@@ -137,7 +137,7 @@ def write_fish_resources():
     for fish_id, item in ITEMS.items():
         lines = fish_fields(fish_id, item, legacy_cache.get(fish_id))
         body = "".join(f"{key} = {value}\n" for key, value in lines)
-        (out_dir / f"fish_{fish_id}.tres").write_text(FISH_HEADER + body, encoding="utf-8")
+        (out_dir / f"fish_{fish_id}.tres").write_text(FISH_HEADER + body, encoding="utf-8", newline="\n")
     return len(ITEMS), override_ids
 
 
@@ -167,7 +167,7 @@ def write_scene_resources():
     for scene_id in DATA["scene_order"]:
         lines = scene_fields(scene_id)
         body = "".join(f"{key} = {value}\n" for key, value in lines)
-        (out_dir / f"scene_{scene_id}.tres").write_text(SCENE_HEADER + body, encoding="utf-8")
+        (out_dir / f"scene_{scene_id}.tres").write_text(SCENE_HEADER + body, encoding="utf-8", newline="\n")
     return len(DATA["scene_order"])
 
 
@@ -325,7 +325,7 @@ def write_rules_csharp():
     lines += ["    };", "}", ""]
 
     out = ROOT / "scripts/fishing/FishingRules.Generated.cs"
-    out.write_text(RULES_CS_HEADER + "\n".join(lines), encoding="utf-8")
+    out.write_text(RULES_CS_HEADER + "\n".join(lines), encoding="utf-8", newline="\n")
     return out
 
 
