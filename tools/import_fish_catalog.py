@@ -28,6 +28,8 @@ SCENE_BACKGROUNDS = {
     "underground": "",
 }
 SCENE_PREREQUISITES = {"river": "", "ocean": "river", "underground": "ocean"}
+# 正式版本等待上限：玩家不会长时间盯守，难点放在遛鱼而非等待。
+MAX_WAIT_SECONDS = 30
 
 # 旧版鲤鱼、鲢鱼资源里的完整遛鱼/抛竿参数：保留原手感，不套用难度档位与行为修正。
 LEGACY_FIGHT_FIELDS = [
@@ -117,14 +119,25 @@ def fish_fields(fish_id, item, legacy_fields=None):
     if windows:
         lines.append(("AvailabilityWindows", "PackedStringArray(" + ", ".join(literal(w) for w in windows) + ")"))
 
+    wait = item.get("wait_override_seconds")
+    if wait is not None:
+        if direct:
+            raise SystemExit(f"{fish_id} 是直收类，等待时间由难度档位决定，不应设置 wait_override_seconds")
+        if len(wait) != 2 or not (0 < wait[0] <= wait[1] <= MAX_WAIT_SECONDS):
+            raise SystemExit(
+                f"{fish_id} 的 wait_override_seconds 应为 [最小, 最大] 且不超过 {MAX_WAIT_SECONDS} 秒"
+            )
     if item.get("fight_override"):
-        wait = item.get("wait_override_seconds")
         if not wait:
             raise SystemExit(f"{fish_id} 标记了完整覆写但缺少 wait_override_seconds")
         lines.append(("FightOverride", "true"))
         lines.append(("WaitMinSeconds", f"{wait[0]:.1f}"))
         lines.append(("WaitMaxSeconds", f"{wait[1]:.1f}"))
         lines.extend(legacy_fields or [])
+    elif wait:
+        # 普通鱼只覆盖落水后等待时间，其余遛鱼/抛竿参数仍按难度档位与行为修正生成。
+        lines.append(("WaitMinSeconds", f"{wait[0]:.1f}"))
+        lines.append(("WaitMaxSeconds", f"{wait[1]:.1f}"))
     return lines
 
 
@@ -236,8 +249,11 @@ def validate_rules():
         if len(values) != len(order) or min(values) < 0 or sum(values) != 100:
             raise SystemExit(f"rules.quality_percent.{rod} 应为 {len(order)} 档、非负且总和 100")
     for key, profile in rules["profiles"].items():
-        if len(profile.get("wait_seconds", [])) != 2:
-            raise SystemExit(f"rules.profiles.{key}.wait_seconds 应为 [最小, 最大]")
+        wait = profile.get("wait_seconds", [])
+        if len(wait) != 2 or not (0 < wait[0] <= wait[1] <= MAX_WAIT_SECONDS):
+            raise SystemExit(
+                f"rules.profiles.{key}.wait_seconds 应为 [最小, 最大] 且不超过 {MAX_WAIT_SECONDS} 秒"
+            )
         if key != "direct" and len(profile.get("calm_speed", [])) != 2:
             raise SystemExit(f"rules.profiles.{key}.calm_speed 应为 [最小, 最大]")
     for key, modifier in rules["behavior_modifiers"].items():

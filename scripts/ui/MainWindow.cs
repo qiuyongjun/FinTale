@@ -441,7 +441,10 @@ public partial class MainWindow : Control
         {
             int skipped = compendium.LoadFrom(loadResult.Compendium);
             if (skipped > 0)
+            {
                 GD.PushWarning($"[Compendium] 图鉴数据有 {skipped} 项无效条目已忽略");
+                ProtectDiscardedCompendium();
+            }
             if (loadResult.Version <= 0 && loadResult.Status == InventoryLoadStatus.Missing)
                 compendium.LoadFrom(null);
         }
@@ -466,6 +469,31 @@ public partial class MainWindow : Control
         }
         SceneProgress river = compendium.GetProgress("river");
         GD.Print($"[Compendium] 图鉴：河流 {river.Discovered}/{river.Total}，已解锁场景={string.Join("、", compendium.UnlockedScenes)}，上次场景={compendium.LastScene}");
+    }
+
+    /// <summary>
+    /// 图鉴段在按运行时鱼种清单校验时丢弃了条目（读档结构校验无法识别未知鱼种/场景）：
+    /// 覆盖原存档前先备份原文件（读档阶段已备份则复用），备份失败时禁止本次会话继续保存。
+    /// </summary>
+    private void ProtectDiscardedCompendium()
+    {
+        if (_inventoryStore == null)
+            return;
+        bool wasBlocked = !_inventoryStore.CanSave;
+        if (_inventoryStore.ProtectCompendiumBeforeOverwrite(out bool createdBackup, out string? backupError))
+        {
+            if (createdBackup)
+            {
+                GD.PushWarning($"[Compendium] 首次保存前已备份原存档为 {_inventoryStore.BackupPath}（保留被忽略的图鉴记录）");
+                SetNotice("图鉴有异常内容：已备份原文件");
+            }
+            return;
+        }
+        if (wasBlocked)
+            return;
+        GD.PushWarning($"[Compendium] 图鉴异常且备份失败，已保留原文件并停止自动保存：{backupError}（{_inventoryStore.Path}）");
+        _blockedBannerText = "图鉴异常且备份失败：无法保存";
+        RefreshBanner();
     }
 
     private static bool TryParseZone(string? zone, out FishZone result)
@@ -767,10 +795,14 @@ public partial class MainWindow : Control
         if (_quitDialogLayer != null)
             _quitDialogLayer.Visible = false;
         ClearQuitDialogHovers();
+        // 关闭弹窗时仍按住的鼠标不能延续为场景点击（开始蓄力/抬竿）。
+        _gameplay?.SyncPointerBaseline();
     }
 
     private void UpdateQuitDialog(bool hasCursor, Vector2 cursor, bool pressed, bool escapePressed)
     {
+        // 弹窗期间钓鱼状态机冻结：每帧同步主按钮基线，取消/ESC 关闭后的按住或松开不会被误判成新的场景点击。
+        _gameplay?.SyncPointerBaseline();
         if (escapePressed)
         {
             CloseQuitDialog();

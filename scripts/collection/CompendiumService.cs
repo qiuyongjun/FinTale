@@ -229,7 +229,10 @@ public sealed class CompendiumService
         return true;
     }
 
-    /// <summary>用存档数据替换当前图鉴状态；无效或未知条目忽略并返回忽略数量。读档后会补齐遗漏的解锁资格，不重复累计纪录。</summary>
+    /// <summary>
+    /// 用存档数据替换当前图鉴状态；无效或未知条目（含运行时鱼种清单中不存在的鱼种/场景）忽略并返回忽略数量。
+    /// 读档后会补齐遗漏的解锁资格，不重复累计纪录；调用方在覆盖原存档前应先备份原文件（由 InventoryStore 处理）。
+    /// </summary>
     public int LoadFrom(CompendiumSaveData? data)
     {
         ResetState();

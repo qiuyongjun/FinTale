@@ -3,12 +3,15 @@ import json
 from collections import Counter
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parents[1] / "docs/reference/stardew-fish"
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "docs/reference/stardew-fish"
 DATA = json.loads((BASE / "fintale-catalog.json").read_text(encoding="utf-8"))
 RULES = DATA["rules"]
 ITEMS = DATA["items"]
 ZONES = {"near": "近岸", "middle": "中距离", "far": "远水"}
 WEATHER = {"any": "不限", "sunny": "晴", "rain": "雨"}
+# 正式版本等待上限：玩家不会长时间盯守，难点放在遛鱼而非等待。
+MAX_WAIT_SECONDS = 30
 
 
 def minute(clock):
@@ -58,7 +61,9 @@ def make_table():
     lines = ["# FinTale 逐鱼概率与可钓时间", "",
              "由 tools/check_fish_catalog.py 生成。当前游戏已启用时段与天气筛选；下表“初始 / 二代全开放”两列是关闭时段和天气、未触发保底时的基准概率，便于对比调参。实际每竿概率会按松手时的时刻和天气剔除不可钓项后变化，例如河流近岸鲤鱼基准 20.33%，晴天 12:00 剔除鲷鱼后为 22.94%。初始列锁住全部二代，开放列已解锁全部二代。百分比四舍五入。", "",
              "时段和天气列是实际筛选条件，起点包含、终点不包含；次日 02:00 结束，24:00 表示游戏日终点，全天按游戏日计算。夜市鱼的夜间窗口是项目建议。难度括号内为参考分，蟹笼类为暂定分。品质“随竿”指竹竿普通、银、金、铱依次为 70%、25%、5%、0%，完美升一档。", "",
-             "详见[实施规则](../../fish-balance-plan.md)和[图鉴与价格](fintale-catalog.md)。", ""]
+             "详见[实施规则](../../fish-balance-plan.md)和[图鉴与价格](fintale-catalog.md)。等待秒数为正式配置的落水后等待区间，各档位均不超过 30 秒。", ""]
+    assert all(0 < p["wait_seconds"][0] <= p["wait_seconds"][1] <= MAX_WAIT_SECONDS
+               for p in RULES["profiles"].values()), "存在超过 30 秒的等待档位"
     total = Counter()
     for scene, title, count in zip(DATA["scene_order"], ["河流","海洋","地下河"], [26,32,22], strict=True):
         slots = DATA["scenes"][scene]
@@ -78,9 +83,11 @@ def make_table():
                 parent = x["requires_catch"]
                 a = x["availability"]
                 profile = RULES["profiles"][x["profile"]]
-                low, high = x.get("wait_override_seconds", profile["wait_seconds"])
-                assert 0 < low <= high and (BASE / x["sprite"]).is_file()
                 direct = x["mode"] == "direct"
+                assert not (direct and "wait_override_seconds" in x), (x["id"], "直收类不应配置等待覆盖")
+                low, high = x.get("wait_override_seconds", profile["wait_seconds"])
+                assert 0 < low <= high <= MAX_WAIT_SECONDS, (x["id"], low, high)
+                assert (BASE / x["sprite"]).is_file()
                 assert (x["quality_rule"] == "normal_only") == direct
                 assert direct or x["behavior"] in RULES["behavior_modifiers"]
                 score = profile["label"] + ("" if direct else f"（{x['difficulty']}）")
@@ -99,6 +106,31 @@ def make_table():
     return "\n".join(lines)
 
 
+def check_generated_wait_fields():
+    """生成资源必须与配置草案的逐鱼等待设置一致，含普通鱼单独设置的 wait_override_seconds。"""
+    for fish_id, item in ITEMS.items():
+        path = ROOT / "data" / f"fish_{fish_id}.tres"
+        assert path.is_file(), f"缺少生成资源：{path.relative_to(ROOT)}"
+        fields = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition(" = ")
+            if sep:
+                fields[key.strip()] = value.strip()
+        wait = item.get("wait_override_seconds")
+        if wait is None:
+            assert "WaitMinSeconds" not in fields and "WaitMaxSeconds" not in fields, (
+                f"{fish_id} 未设置等待覆盖，但生成资源包含 WaitMin/Max 字段"
+            )
+            continue
+        assert len(wait) == 2 and 0 < wait[0] <= wait[1] <= MAX_WAIT_SECONDS, (fish_id, wait)
+        actual = (fields.get("WaitMinSeconds"), fields.get("WaitMaxSeconds"))
+        expected = (f"{wait[0]:.1f}", f"{wait[1]:.1f}")
+        assert actual == expected, (
+            f"{fish_id} 生成资源等待覆盖 {actual} 与配置草案 {wait} 不一致；请重新运行 tools/import_fish_catalog.py"
+        )
+
+
 if __name__ == "__main__":
+    check_generated_wait_fields()
     (BASE / "fintale-balance.md").write_text(make_table(), encoding="utf-8", newline="\n")
-    print("OK: 77 items, 80 slots, 9 pools, 4 time/weather modes")
+    print("OK: 77 items, 80 slots, 9 pools, 4 time/weather modes; generated wait overrides match catalog")

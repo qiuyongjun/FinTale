@@ -15,7 +15,7 @@ namespace FinTale.Tests;
 ///   dotnet run --project tests/FinTale.Tests.csproj
 /// 遛鱼为星露谷式升降条（按住上浮/松开下沉，接鱼条与鱼重叠时进度上升、否则下降；无暂停/暂挂）。
 /// 覆盖：状态流转不卡死、漏鱼/脱钩失败路径、蓄力条来回摆动与落点距离（含 MAX 命中窗口）、升降条物理与边界、重叠判定与进度增减规则、
-/// 冲刺预警先于冲刺、后期加压（进度越高鱼越快且只升不降、后期越强越难）、大间隔保护、默认参数时序范围（等待 60–180s、鱼讯 6–8s、遛鱼 10–20s）、随机种子可复现。
+/// 冲刺预警先于冲刺、后期加压（进度越高鱼越快且只升不降、后期越强越难）、大间隔保护、默认参数时序范围（等待 5–30s 且上限 30s、鱼讯 6–8s、遛鱼 10–20s）、随机种子可复现。
 /// </summary>
 internal static partial class Program
 {
@@ -39,7 +39,7 @@ internal static partial class Program
         Run("重叠才涨进度、离开就掉进度（静止鱼逐段验证）", OverlapProgressRule);
         Run("冲刺前约 0.7s 有预警，冲刺结束/结算后不再报预警", TelegraphBeforeDash);
         Run("大时间间隔（休眠模拟）不直接推进玩法", LargeDeltaDropped);
-        Run("默认参数：等待 60–180s、鱼讯 6–8s、遛鱼目标 10–20s（多种子）", DefaultTiming);
+        Run("默认参数：等待 5–30s（上限 30s）、鱼讯 6–8s、遛鱼目标 10–20s（多种子）", DefaultTiming);
         Run("遛鱼后期：进度越高鱼越快、只升不降、后期加速越大越难", LateFightEscalation);
         Run("同一种子可复现、不同种子过程不同", SeedDeterminism);
         Run("鱼篓库存：同鱼种同品质堆叠、不同品质分格、数量与价值统计", InventoryStackingAndStats);
@@ -48,6 +48,7 @@ internal static partial class Program
         Run("鱼篓库存：移除接口（后续出售/消耗预留）", InventoryRemove);
         Run("存档守卫：损坏存档先备份再允许覆盖，缺失存档正常新建", InventoryCorruptBackup);
         Run("存档守卫：版本过高或暂时读取失败时禁止覆盖原存档", InventorySaveProtection);
+        Run("存档读取：仅文件不存在按新游戏处理，无权限或不可读路径禁止覆盖", InventoryLoadMissingOnlyWhenAbsent);
         Run("单实例：命名互斥锁阻止第二个实例，退出后可重新获取", SingleInstanceBlocksSecondInstance);
         Run("鱼篓库存：出售单条/整格、锁定不可出售、金币累计", InventorySellAndLock);
         Run("鱼篓库存：一键出售跳过锁定格并计入金币", InventorySellAllUnlocked);
@@ -84,6 +85,7 @@ internal static partial class Program
         Run("保底提示：待命条件与条件满足后兑现", GuaranteeHints);
         Run("图鉴：存档导出读入、无效条目与旧档迁移", CompendiumSaveLoadAndMigration);
         Run("存档 v3：图鉴段往返、严格校验与异常恢复", InventorySaveV3CompendiumValidation);
+        Run("存档 v3：丢弃未知鱼种/场景图鉴记录前先备份，备份失败禁止覆盖", CompendiumDiscardBacksUpBeforeOverwrite);
         Run("存档会话：补存重试保留 v3 图鉴数据", SaveSessionRetryPreservesCompendium);
 
         Console.WriteLine($"==== {_passed} 通过 / {_failed} 失败 ====");
@@ -494,7 +496,12 @@ internal static partial class Program
     private static void DefaultTiming()
     {
         var cfg = new FishConfig { Id = "crucian", DisplayName = "鲫鱼" };
-        Assert(cfg.WaitMinSeconds == 60 && cfg.WaitMaxSeconds == 180, "默认等待范围应为 60–180s");
+        DifficultyProfile easy = FishingRules.Profiles[FishProfiles.Easy];
+        Assert(cfg.WaitMinSeconds == easy.WaitMinSeconds && cfg.WaitMaxSeconds == easy.WaitMaxSeconds,
+            "默认等待范围应取简单档");
+        Assert(FishingRules.Profiles.Values.All(p => p.WaitMaxSeconds <= 30),
+            "所有难度档位的等待上限不应超过 30s");
+        Assert(cfg.WaitMaxSeconds <= 30, "默认等待上限不应超过 30s");
         Assert(cfg.BiteWindowSeconds >= 6 && cfg.BiteWindowSeconds <= 8, "默认鱼讯窗口应在 6–8s");
         Assert(Math.Abs(cfg.FightInitialBar - cfg.FightInitialFish) <= cfg.BarHalfHeight + cfg.FishHalfHeight, "默认初始位置应保证开局重叠");
 
@@ -504,9 +511,10 @@ internal static partial class Program
         {
             var s = new FishingSession(cfg, seed);
             Cast(s, 0.5);
-            double wait = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 200);
-            Assert(s.Phase == FishingPhase.Bite, $"seed={seed} 应在 200s 内进入鱼讯");
-            Assert(wait >= 60 - 1e-9 && wait <= 180 + Step + 1e-9, $"seed={seed} 等待时长越界：{wait:0.##}s");
+            double wait = StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 60);
+            Assert(s.Phase == FishingPhase.Bite, $"seed={seed} 应在 60s 内进入鱼讯");
+            Assert(wait >= easy.WaitMinSeconds - 1e-9 && wait <= easy.WaitMaxSeconds + Step + 1e-9,
+                $"seed={seed} 等待时长越界：{wait:0.##}s");
 
             Assert(s.Hook(), "抬竿应成功");
             // 简易“正常玩家”策略：接鱼条追着鱼走（鱼偏上就按住，偏下就松开）
@@ -859,6 +867,47 @@ internal static partial class Program
             Assert(!lockedStore.Save(inv.Items, 0, out string? lockedError) && !string.IsNullOrEmpty(lockedError),
                 "读取失败后的保存应被拒绝");
             Assert(File.ReadAllText(path) == existing, "读取失败后原存档内容不应被覆盖");
+        }
+        finally
+        {
+            DeleteTestDir(dir);
+        }
+    }
+
+    private static void InventoryLoadMissingOnlyWhenAbsent()
+    {
+        string dir = NewTestDir();
+        try
+        {
+            // 只有文件确实不存在（含父目录不存在）才按新游戏处理
+            InventoryLoadResult missing = InventorySave.Load(Path.Combine(dir, "missing.json"));
+            Assert(missing.Status == InventoryLoadStatus.Missing && missing.Items.Count == 0,
+                $"文件不存在应判为 Missing：{missing.Status}");
+
+            InventoryLoadResult noParent = InventorySave.Load(Path.Combine(dir, "no-such-dir", "inventory.json"));
+            Assert(noParent.Status == InventoryLoadStatus.Missing && noParent.Items.Count == 0,
+                $"父目录不存在（没有存档）应判为 Missing：{noParent.Status}");
+
+            // 路径被同名目录占用时 File.Exists 返回 false，但读取会抛 UnauthorizedAccessException；
+            // 与“目录没有读取权限”同属路径不可读，必须判为 ReadFailed 而不是 Missing，避免后续保存覆盖原数据。
+            string occupied = Path.Combine(dir, "occupied.json");
+            Directory.CreateDirectory(occupied);
+            string sentinel = Path.Combine(occupied, "keep.txt");
+            File.WriteAllText(sentinel, "旧数据");
+            var store = new InventoryStore(occupied);
+            InventoryLoadResult occupiedResult = store.Load();
+            Assert(occupiedResult.Status == InventoryLoadStatus.ReadFailed && !string.IsNullOrEmpty(occupiedResult.Error)
+                && occupiedResult.Items.Count == 0,
+                $"不可读路径应判为 ReadFailed 而不是 Missing：{occupiedResult.Status} {occupiedResult.Error}");
+            Assert(!store.CanSave && !string.IsNullOrEmpty(store.SaveBlockReason),
+                "读取失败必须禁止本次会话覆盖原存档");
+
+            var inv = new InventoryService();
+            inv.Add(new InventoryItem { ItemId = "carp", DisplayName = "鲤鱼", Quality = ItemQuality.Normal, UnitPrice = 30, Count = 1 });
+            Assert(!store.Save(inv.Items, 0, out string? saveError) && !string.IsNullOrEmpty(saveError),
+                "读取失败后保存应被拒绝并给出原因");
+            Assert(File.ReadAllText(sentinel) == "旧数据" && Directory.Exists(occupied),
+                "读取失败后原路径内容应保持原样");
         }
         finally
         {
@@ -1238,11 +1287,11 @@ internal static partial class Program
         string path = Path.Combine(dir, "inventory.json");
         try
         {
-            // 把目标路径占成同名目录，让 Save 的 File.Move 失败，模拟写盘失败
-            Directory.CreateDirectory(path);
+            // 新档路径先完成读取（Missing 才允许保存），再把目标路径占成同名目录，让 Save 的 File.Move 失败，模拟写盘失败
             var store = new InventoryStore(path);
             InventoryLoadResult load = store.Load();
-            Assert(load.Status == InventoryLoadStatus.Missing && store.CanSave, "同名目录不阻挡初始化，会话仍应允许尝试保存");
+            Assert(load.Status == InventoryLoadStatus.Missing && store.CanSave, "没有存档时应返回 Missing 并允许尝试保存");
+            Directory.CreateDirectory(path);
 
             var session = new InventorySaveSession(store);
             var items = new List<InventoryItem>

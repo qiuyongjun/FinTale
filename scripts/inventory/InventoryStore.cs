@@ -9,7 +9,8 @@ namespace FinTale.Inventory;
 /// - 内容损坏：先把原文件另存备份，备份成功后才从空鱼篓开始并允许写入新存档；
 /// - 内容含异常条目或越界金币（Recovered）：先把原文件另存备份，备份成功后才允许用恢复后的库存覆盖；
 /// - 版本高于当前程序：禁止覆盖，原文件原样保留；
-/// - I/O 或权限导致暂时读取失败：禁止覆盖，原文件原样保留（避免把没读出来的库存当成空鱼篓写回）。
+/// - I/O 或权限导致暂时读取失败：禁止覆盖，原文件原样保留（避免把没读出来的库存当成空鱼篓写回）；
+/// - 读档结构有效但按运行时鱼种清单丢弃图鉴条目（未知鱼种/场景等）：先备份原文件，备份失败则禁止覆盖。
 /// </summary>
 public sealed class InventoryStore
 {
@@ -59,6 +60,34 @@ public sealed class InventoryStore
                 break;
         }
         return result;
+    }
+
+    /// <summary>
+    /// 图鉴恢复阶段发现需丢弃的条目（例如未知鱼种/场景，读档时的结构校验无法识别）：
+    /// 覆盖原存档前必须先备份。读档时已生成备份则直接视为受保护；否则以 compendium 标记备份原文件，
+    /// 备份失败时禁止本次会话继续保存，避免下次自动保存静默删除原记录。
+    /// </summary>
+    /// <param name="createdBackup">本次调用是否新创建了备份；已有备份或失败时为 false。</param>
+    /// <param name="error">失败原因；成功时为 null。</param>
+    public bool ProtectCompendiumBeforeOverwrite(out bool createdBackup, out string? error)
+    {
+        createdBackup = false;
+        error = null;
+        if (_blockReason != null)
+        {
+            error = _blockReason;
+            return false;
+        }
+        if (BackupPath != null)
+            return true;
+        if (TryCreateBackup("compendium", out string? backupError))
+        {
+            createdBackup = true;
+            return true;
+        }
+        _blockReason = $"图鉴含异常条目且备份失败，已停止自动保存以保留原文件：{backupError}";
+        error = backupError;
+        return false;
     }
 
     private bool TryCreateBackup(string tag, out string? error)

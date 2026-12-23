@@ -58,16 +58,16 @@
         "label": "直收",
         "max_difficulty": 0,
         "wait_seconds": [
-          25,
-          50
+          5,
+          10
         ]
       },
       "easy": {
         "label": "简单",
         "max_difficulty": 30,
         "wait_seconds": [
-          45,
-          90
+          8,
+          16
         ],
         "bar_half_height": 0.13,
         "progress_gain_per_second": 0.08,
@@ -83,8 +83,8 @@
         "label": "普通",
         "max_difficulty": 50,
         "wait_seconds": [
-          60,
-          120
+          10,
+          20
         ],
         "bar_half_height": 0.115,
         "progress_gain_per_second": 0.075,
@@ -100,8 +100,8 @@
         "label": "较难",
         "max_difficulty": 70,
         "wait_seconds": [
-          75,
-          135
+          12,
+          24
         ],
         "bar_half_height": 0.105,
         "progress_gain_per_second": 0.07,
@@ -117,8 +117,8 @@
         "label": "困难",
         "max_difficulty": 90,
         "wait_seconds": [
-          90,
-          150
+          15,
+          27
         ],
         "bar_half_height": 0.1,
         "progress_gain_per_second": 0.065,
@@ -134,8 +134,8 @@
         "label": "极难",
         "max_difficulty": 110,
         "wait_seconds": [
-          105,
-          165
+          18,
+          30
         ],
         "bar_half_height": 0.095,
         "progress_gain_per_second": 0.06,
@@ -562,8 +562,8 @@
       "quality_rule": "rod",
       "fight_override": "data/fish_carp.tres",
       "wait_override_seconds": [
-        60,
-        180
+        8,
+        16
       ]
     },
     "catfish": {
@@ -1342,8 +1342,8 @@
       "quality_rule": "rod",
       "fight_override": "data/fish_chub.tres",
       "wait_override_seconds": [
-        60,
-        180
+        10,
+        20
       ]
     },
     "dorado": {

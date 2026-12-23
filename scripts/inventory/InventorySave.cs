@@ -81,19 +81,22 @@ public static class InventorySave
     };
 
     /// <summary>
-    /// 只读读取存档，不修改任何文件。文件不存在返回 Missing；结构损坏（非法 JSON、缺少 version/items/gold 等必要字段、
-    /// 字段类型错误）返回 Corrupt；I/O 或权限错误返回 ReadFailed；版本过高返回 VersionTooNew；
-    /// 含非法条目或越界金币时返回 Recovered 并给出可用部分；全部有效返回 Ok。
+    /// 只读读取存档，不修改任何文件。只有文件确实不存在（<see cref="FileNotFoundException"/> /
+    /// <see cref="DirectoryNotFoundException"/>）才返回 Missing；结构损坏（非法 JSON、缺少 version/items/gold 等必要字段、
+    /// 字段类型错误）返回 Corrupt；I/O 或权限错误（含 <see cref="File.Exists"/> 会静默返回 false 的路径不可读、
+    /// 同名目录占用等）返回 ReadFailed；版本过高返回 VersionTooNew；含非法条目或越界金币时返回 Recovered 并给出可用部分；
+    /// 全部有效返回 Ok。不能先调用 <see cref="File.Exists"/> 再判断缺失，否则无读取权限时会被误判为“没有存档”。
     /// </summary>
     public static InventoryLoadResult Load(string path)
     {
-        if (!File.Exists(path))
-            return new InventoryLoadResult { Status = InventoryLoadStatus.Missing };
-
         string json;
         try
         {
             json = File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new InventoryLoadResult { Status = InventoryLoadStatus.Missing };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

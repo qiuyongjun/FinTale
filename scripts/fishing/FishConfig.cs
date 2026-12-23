@@ -32,9 +32,9 @@ public sealed class FishConfig
     public int SizeMinCm;
     public int SizeMaxCm;
 
-    // 等待与鱼讯（鱼讯窗口与初始进度引用 FishingRules 生成表，避免与配置草案重复维护）
-    public double WaitMinSeconds = 60;
-    public double WaitMaxSeconds = 180;
+    // 等待与鱼讯（等待、鱼讯窗口与初始进度引用 FishingRules 生成表，避免与配置草案重复维护）
+    public double WaitMinSeconds = FishingRules.Profiles[FishProfiles.Easy].WaitMinSeconds;
+    public double WaitMaxSeconds = FishingRules.Profiles[FishProfiles.Easy].WaitMaxSeconds;
     public double BiteWindowSeconds = FishingRules.BiteWindowSeconds;
     public double ResultDisplaySeconds = 2.5;
 

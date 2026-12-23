@@ -43,15 +43,15 @@ public static partial class FishingRules
         {
             Label = "直收",
             MaxDifficulty = 0,
-            WaitMinSeconds = 25,
-            WaitMaxSeconds = 50,
+            WaitMinSeconds = 5,
+            WaitMaxSeconds = 10,
         },
         ["easy"] = new()
         {
             Label = "简单",
             MaxDifficulty = 30,
-            WaitMinSeconds = 45,
-            WaitMaxSeconds = 90,
+            WaitMinSeconds = 8,
+            WaitMaxSeconds = 16,
             BarHalfHeight = 0.13,
             ProgressGainPerSecond = 0.08,
             ProgressDecayPerSecond = 0.085,
@@ -64,8 +64,8 @@ public static partial class FishingRules
         {
             Label = "普通",
             MaxDifficulty = 50,
-            WaitMinSeconds = 60,
-            WaitMaxSeconds = 120,
+            WaitMinSeconds = 10,
+            WaitMaxSeconds = 20,
             BarHalfHeight = 0.115,
             ProgressGainPerSecond = 0.075,
             ProgressDecayPerSecond = 0.095,
@@ -78,8 +78,8 @@ public static partial class FishingRules
         {
             Label = "较难",
             MaxDifficulty = 70,
-            WaitMinSeconds = 75,
-            WaitMaxSeconds = 135,
+            WaitMinSeconds = 12,
+            WaitMaxSeconds = 24,
             BarHalfHeight = 0.105,
             ProgressGainPerSecond = 0.07,
             ProgressDecayPerSecond = 0.1,
@@ -92,8 +92,8 @@ public static partial class FishingRules
         {
             Label = "困难",
             MaxDifficulty = 90,
-            WaitMinSeconds = 90,
-            WaitMaxSeconds = 150,
+            WaitMinSeconds = 15,
+            WaitMaxSeconds = 27,
             BarHalfHeight = 0.1,
             ProgressGainPerSecond = 0.065,
             ProgressDecayPerSecond = 0.105,
@@ -106,8 +106,8 @@ public static partial class FishingRules
         {
             Label = "极难",
             MaxDifficulty = 110,
-            WaitMinSeconds = 105,
-            WaitMaxSeconds = 165,
+            WaitMinSeconds = 18,
+            WaitMaxSeconds = 30,
             BarHalfHeight = 0.095,
             ProgressGainPerSecond = 0.06,
             ProgressDecayPerSecond = 0.11,

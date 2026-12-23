@@ -6,8 +6,8 @@
 script = ExtResource("1_fishdef")
 Id = "crucian"
 DisplayName = "鲫鱼"
-WaitMinSeconds = 60.0
-WaitMaxSeconds = 180.0
+WaitMinSeconds = 8.0
+WaitMaxSeconds = 16.0
 BiteWindowSeconds = 7.0
 ResultDisplaySeconds = 2.5
 CastChargeSeconds = 0.8

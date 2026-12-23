@@ -422,15 +422,86 @@ internal static partial class Program
         }
     }
 
+    private static void CompendiumDiscardBacksUpBeforeOverwrite()
+    {
+        string dir = NewTestDir();
+        string path = Path.Combine(dir, "inventory.json");
+        try
+        {
+            FishCatalog catalog = MakeThreeSceneCatalog();
+            string original =
+                "{\"version\":3,\"gold\":321,\"items\":[" +
+                "{\"category\":\"fish\",\"itemId\":\"carp\",\"displayName\":\"鲤鱼\",\"quality\":\"普通\",\"unitPrice\":30,\"count\":10}]," +
+                "\"compendium\":{\"records\":[" +
+                "{\"sceneId\":\"river\",\"fishId\":\"a\",\"count\":2,\"maxLengthCm\":30,\"bestQuality\":\"普通\",\"read\":true}," +
+                "{\"sceneId\":\"river\",\"fishId\":\"ghost_fish\",\"count\":1,\"maxLengthCm\":10,\"bestQuality\":\"普通\",\"read\":false}," +
+                "{\"sceneId\":\"ghost_scene\",\"fishId\":\"a\",\"count\":1,\"maxLengthCm\":10,\"bestQuality\":\"普通\",\"read\":false}]," +
+                "\"duplicates\":[],\"unlockedScenes\":[\"river\",\"ghost_scene\"],\"lastScene\":\"ghost_scene\"}}";
+            File.WriteAllText(path, original);
+            var store = new InventoryStore(path);
+            InventoryLoadResult loaded = store.Load();
+            Assert(loaded.Status == InventoryLoadStatus.Ok && store.CanSave && store.BackupPath == null
+                && loaded.Gold == 321 && loaded.Items.Count == 1 && loaded.Items[0].Count == 10,
+                $"结构合法但含未知图鉴条目的存档在结构校验阶段应为 Ok：{loaded.Status}");
+
+            var compendium = new CompendiumService(catalog);
+            int skipped = compendium.LoadFrom(loaded.Compendium);
+            Assert(skipped == 4, $"未知鱼种/场景的纪录、解锁场景与上次场景应被忽略共 4 项：{skipped}");
+
+            Assert(store.ProtectCompendiumBeforeOverwrite(out bool createdBackup, out string? backupError)
+                && createdBackup && backupError == null,
+                $"丢弃图鉴条目前应先创建备份：{backupError}");
+            Assert(store.CanSave && store.BackupPath != null && File.Exists(store.BackupPath)
+                && store.BackupPath.Contains(".compendium-") && File.ReadAllText(store.BackupPath) == original,
+                "备份应保留含未知图鉴记录的完整原存档");
+            Assert(store.ProtectCompendiumBeforeOverwrite(out bool secondCreated, out _) && !secondCreated,
+                "本次会话已有备份时不应重复备份");
+            Assert(Directory.GetFiles(dir, "*.compendium-*.bak").Length == 1, "同一会话只应生成一份图鉴备份");
+
+            Assert(store.Save(loaded.Items, loaded.Gold, out string? saveError, compendium.ExportSave())
+                && saveError == null, $"备份后应允许写入新存档：{saveError}");
+            Assert(File.ReadAllText(store.BackupPath!) == original, "新存档不应改动图鉴备份");
+            InventoryLoadResult reloaded = InventorySave.Load(path);
+            Assert(reloaded.Status == InventoryLoadStatus.Ok && reloaded.Compendium.Records.Count == 1
+                && reloaded.Compendium.Records[0].FishId == "a",
+                $"新存档应只保留有效图鉴记录：{reloaded.Status} records={reloaded.Compendium.Records.Count}");
+
+            // 备份失败：禁止继续保存，原存档保持原样
+            string blockedDir = Path.Combine(dir, "blocked");
+            Directory.CreateDirectory(blockedDir);
+            string blockedPath = Path.Combine(blockedDir, "inventory.json");
+            File.WriteAllText(blockedPath, original);
+            var blockedStore = new InventoryStore(blockedPath);
+            Assert(blockedStore.Load().Status == InventoryLoadStatus.Ok, "原存档应可读取");
+            bool backupFailed;
+            string? backupFailError;
+            using (var lockStream = new FileStream(blockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                backupFailed = !blockedStore.ProtectCompendiumBeforeOverwrite(out _, out backupFailError);
+            }
+            Assert(backupFailed && !string.IsNullOrEmpty(backupFailError), "备份原文件失败时应返回失败原因");
+            Assert(!blockedStore.CanSave && !string.IsNullOrEmpty(blockedStore.SaveBlockReason),
+                "图鉴备份失败后应禁止本次会话继续保存");
+            Assert(!blockedStore.Save(loaded.Items, loaded.Gold, out string? blockedError, compendium.ExportSave())
+                && !string.IsNullOrEmpty(blockedError), "禁止保存后写入应被拒绝");
+            Assert(File.ReadAllText(blockedPath) == original, "备份失败时原存档不应被改动");
+        }
+        finally
+        {
+            DeleteTestDir(dir);
+        }
+    }
+
     private static void SaveSessionRetryPreservesCompendium()
     {
         string dir = NewTestDir();
         string path = Path.Combine(dir, "inventory.json");
         try
         {
-            Directory.CreateDirectory(path); // 让保存写盘失败，模拟暂时无法写入
             var store = new InventoryStore(path);
-            store.Load();
+            InventoryLoadResult load = store.Load(); // 新档路径：Missing 且允许保存
+            Assert(load.Status == InventoryLoadStatus.Missing && store.CanSave, "新档路径应允许尝试保存");
+            Directory.CreateDirectory(path); // 读档后再占成同名目录，让保存写盘失败，模拟暂时无法写入
             var session = new InventorySaveSession(store);
             var compendium = new CompendiumSaveData
             {

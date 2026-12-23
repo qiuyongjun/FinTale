@@ -98,6 +98,7 @@ internal static partial class Program
             double[] wait = value.GetProperty("wait_seconds").EnumerateArray().Select(e => e.GetDouble()).ToArray();
             Assert(Math.Abs(profile.WaitMinSeconds - wait[0]) < 1e-9 && Math.Abs(profile.WaitMaxSeconds - wait[1]) < 1e-9,
                 $"{entry.Name} 等待区间不一致");
+            Assert(profile.WaitMinSeconds > 0 && profile.WaitMaxSeconds <= 30, $"{entry.Name} 等待区间应不超过 30 秒");
             if (entry.Name == FishProfiles.Direct)
             {
                 Assert(value.EnumerateObject().All(prop => prop.Name is "label" or "max_difficulty" or "wait_seconds"),
@@ -683,9 +684,9 @@ internal static partial class Program
             Assert(Math.Abs(floater.DownChance - 0.35) < 1e-9, "漂浮型向下概率应为 35%");
         }
 
-        FishSpecies overrideWait = MakeFish("carp", profile: FishProfiles.Easy, difficulty: 15, waitMin: 60, waitMax: 180);
+        FishSpecies overrideWait = MakeFish("carp", profile: FishProfiles.Easy, difficulty: 15, waitMin: 12, waitMax: 24);
         FishConfig overrideCfg = DifficultyPresets.BuildConfig(overrideWait);
-        Assert(Math.Abs(overrideCfg.WaitMinSeconds - 60) < 1e-9 && Math.Abs(overrideCfg.WaitMaxSeconds - 180) < 1e-9,
+        Assert(Math.Abs(overrideCfg.WaitMinSeconds - 12) < 1e-9 && Math.Abs(overrideCfg.WaitMaxSeconds - 24) < 1e-9,
             "显式等待覆盖应优先于档位等待");
 
         Assert(FishingRules.ProfileForDifficulty(-1) == FishProfiles.Direct
@@ -730,8 +731,8 @@ internal static partial class Program
             "直收类应标记直收、固定普通品质与 direct 档位");
         Assert(cfg.Difficulty == 0 && cfg.Category == FishCategories.Other && cfg.Behavior == "",
             "直收类不应有难度分值、行为标签应为空");
-        Assert(Math.Abs(cfg.WaitMinSeconds - 25) < 1e-9 && Math.Abs(cfg.WaitMaxSeconds - 50) < 1e-9,
-            "直收类等待应为 25–50 秒");
+        Assert(Math.Abs(cfg.WaitMinSeconds - 5) < 1e-9 && Math.Abs(cfg.WaitMaxSeconds - 10) < 1e-9,
+            "直收类等待应为 5–10 秒");
         Assert(Math.Abs(cfg.BiteWindowSeconds - 7) < 1e-9, "直收类鱼讯窗口应为 7 秒");
         Assert(cfg.BasePrice == 15 && cfg.SilverPrice == 0 && cfg.GoldPrice == 0 && cfg.IridiumPrice == 0,
             "直收类只使用普通价");

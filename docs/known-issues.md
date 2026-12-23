@@ -175,6 +175,18 @@
       每帧推进重试并在成功时输出补存日志；读档失败/版本过高/备份失败时持久显示“存档…：本次无法保存”。
       托盘退出时先立即重试，仍失败则展开主界面弹出确认框（取消 / 重试保存 / 仍然退出，ESC 取消），避免误以为已保存而退出；
       出售或入库因上限失败时横幅提示且保持原状态。
+14. **评审修复：读取失败判定、退出弹窗输入、图鉴丢弃备份与普通鱼等待覆盖（2026-12-23）**
+    - 存档缺失判定：`InventorySave.Load` 不再先调用 `File.Exists`（权限不足或路径不可读时它会静默返回 false），
+      改为直接 `File.ReadAllText` 并按异常分类：仅 `FileNotFoundException` / `DirectoryNotFoundException` 返回 `Missing`；
+      其余 `IOException` / `UnauthorizedAccessException` / `NotSupportedException`（含无读取权限、同名目录占用）返回 `ReadFailed`，
+      由 `InventoryStore` 禁止本次会话覆盖原存档。
+    - 退出确认框：`UpdateQuitDialog` 每帧与 `CloseQuitDialog` 同步 `FishingGameplay.SyncPointerBaseline()`，
+      弹窗期间冻结状态机时仍跟踪主按钮基线，取消/ESC 关闭时仍按住的鼠标不会被下一帧当成新的场景按下沿。
+    - 图鉴异常记录备份：`InventorySave.Load` 只做结构校验，无法识别未知鱼种/场景；`CompendiumService.LoadFrom` 丢弃条目后，
+      `MainWindow.ProtectDiscardedCompendium` 调用 `InventoryStore.ProtectCompendiumBeforeOverwrite`：本次会话尚无备份时先复制为
+      `inventory.json.compendium-<时间>.bak`（已有备份则复用），备份失败设置禁止保存并提示“图鉴异常且备份失败：无法保存”。
+    - 普通鱼等待覆盖：`tools/import_fish_catalog.py` 对未设置 `fight_override` 但配置了 `wait_override_seconds` 的鱼种也写出
+      `WaitMinSeconds` / `WaitMaxSeconds`（直收类禁止等待覆盖）；`tools/check_fish_catalog.py` 核对生成资源与 JSON 逐鱼等待设置一致。
 
 ## 自动验证记录
 
@@ -481,6 +493,38 @@
 - 修复：`CompendiumView.BuildInfoText` 徽章状态改用与总进度行一致的简称「印章+徽章 · 铱星 24/24」（整行 163px），重新截图确认单行完整显示；`docs/run.md` 对应文案同步。
 - 验证：`dotnet build FinTale.csproj` 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj` 58/58 通过；`python tools/check_fish_catalog.py` 通过（77 鱼种 / 80 格 / 9 鱼池）；临时探针已删除后再次编译通过；核对截图留在 `.screenshots/.tmp/review-*.png`。
 - 仍未覆盖：正式节奏（第 22 轮第 5 项）为 2,000 种子模拟值，需真人按正式等待试玩校准；保底待命顶部提示（如「保底待命 · 鲶鱼 · 雨天 06:00–24:00」）的横幅排版未单独截图，仅确认文案由第 22 轮的自动测试覆盖。
+
+### 2026-12-23 第 24 轮（正式版等待时间上限压缩到 30 秒）
+
+- 用户反馈：正式版本上鱼等待时间控制到 30 秒以内，避免玩家等太久；玩家不会长时间关注，游戏难点应放在遛鱼而不是等待时间上。
+- 改动：
+  - `docs/reference/stardew-fish/fintale-catalog.json`：`rules.profiles.wait_seconds` 全部压缩为直收 5–10、简单 8–16、普通 10–20、较难 12–24、困难 15–27、极难 18–30 秒（档位仍按难度小幅递增，上限 30 秒）；鲤鱼、鲢鱼 `wait_override_seconds` 60–180 → 8–16 / 10–20（对齐简单 / 普通档）。
+  - 重新运行 `python tools/import_fish_catalog.py`：同步 `scripts/fishing/FishingRules.Generated.cs`、`data/fish_carp.tres`、`data/fish_chub.tres`；未引用旧资源 `data/fish_crucian.tres` 等待同步改为 8/16。
+  - `tools/import_fish_catalog.py` 与 `tools/check_fish_catalog.py` 新增 30 秒上限校验（档位、等待覆写、逐鱼有效区间），后续配置超限直接失败；`docs/reference/stardew-fish/fintale-balance.md` 重新生成并注明等待上限。
+  - `FishConfig` 默认等待改读 `FishingRules.Profiles[FishProfiles.Easy]`（不再硬编码 60/180）；`tests/Program.cs`、`tests/FishingCatalogTests.cs` 同步断言（所有档位 ≤30 秒、直收 5–10 秒、显式覆盖用例改为 12–24 秒）。
+  - 文档同步：`README.md`、`docs/run.md`、`docs/development-plan.md`、`docs/acceptance-t2.md`、`docs/fish-balance-plan.md` 的等待数值与说明。
+- 节奏重算：同一 2,000 种子模型（每个力度段集齐、4 次重复保底、时段/天气筛选、40 分钟/游戏日、全成功、每竿约 2 秒操作间隔）下，河流集齐中位数约 240 竿；纯等待中位数约 56.9 分钟（中间 80% 约 33.8–99.1 分钟）；计入遛鱼与操作约 101.6 分钟（中间 80% 约 60.9–179.2 分钟，约 2.5 个游戏日）；此前 25–180 秒配置为约 162 分钟 / 4.1 个游戏日。等待缩短使单竿周期由约 100 秒降到约 25 秒，但受雨天/夜间窗口限制，集齐所需竿数变多。
+- 验证：`python tools/import_fish_catalog.py`、`python tools/check_fish_catalog.py` 通过；`dotnet build FinTale.csproj` 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj` 58/58 通过。
+- 未覆盖：无头冒烟/实机未执行，等待新旧节奏与遛鱼手感需重启游戏后实机确认。
+
+### 2026-12-23 第 25 轮（评审修复：读取失败误判、取消退出误触、图鉴丢弃备份、普通鱼等待覆盖）
+
+- 对应评审四项：
+  1. **[高] 读取失败误判为没有存档**：`File.Exists` 在目录无读取权限等错误下返回 false；改为直接读取并按异常区分
+     `Missing`（仅文件/目录不存在）与 `ReadFailed`（权限、I/O、同名目录占用等），读取失败会话继续禁止覆盖原存档。
+  2. **[中] 取消退出可能误触钓鱼**：退出弹窗期间每帧同步 `FishingGameplay` 主按钮基线，关闭弹窗时再同步一次，
+     按住取消/ESC 关闭后的鼠标状态不会被当成场景新按下。
+  3. **[中] 丢弃异常图鉴记录前没有备份**：`CompendiumService.LoadFrom` 忽略未知鱼种/场景后，由 `InventoryStore`
+     先备份为 `.compendium-<时间>.bak` 才允许保存；备份失败禁止覆盖并显示横幅提示。
+  4. **[中] 普通鱼单独设置等待时间不生效**：生成器对非 `fight_override` 的 `wait_override_seconds` 也写出
+     `WaitMinSeconds` / `WaitMaxSeconds`；校验脚本核对生成资源与草案一致（直收类禁止等待覆盖）。
+- 验证：`dotnet build FinTale.csproj -warnaserror` 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj`
+  **60/60 通过**（新增「存档读取：仅文件不存在按新游戏处理，无权限或不可读路径禁止覆盖」「存档 v3：丢弃未知鱼种/场景图鉴记录前先备份，备份失败禁止覆盖」；
+  保存失败模拟改为读档后再用同名目录占位）；`python tools/import_fish_catalog.py`、`python tools/check_fish_catalog.py` 通过；
+  临时副本中给鲷鱼（bream）加入 `wait_override_seconds: [12, 24]` 后生成资源含 `WaitMinSeconds = 12.0` / `WaitMaxSeconds = 24.0`，
+  且删掉这两行后校验脚本报错，确认回归保护有效；仓库重新生成产物无额外差异。
+- 未覆盖：退出弹窗取消/ESC 的鼠标状态为代码路径修复，未做窗口实机交互；存档读取权限场景用同名目录占位模拟（同属 `File.Exists` 返回 false、读取抛
+  `UnauthorizedAccessException` 的路径），未改用户真实 `%APPDATA%\FinTale\inventory.json`。
 
 ## 待实机确认（T2 动效版复测关注点，详见 `docs/acceptance-t2.md`）
 
