@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using FinTale.Desktop;
 using FinTale.Fishing;
@@ -27,9 +28,12 @@ internal static partial class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
 
+        Run("鱼饵提示与实际时段、天气、钓场、前置和保底一致", BaitAvailability);
+        Run("鱼饵、浮漂与渔具存档", TackleShop);
+        Run("商店升级、抛竿快照与装备存档", RodShop);
         Run("渔获品质与每竿抽鱼", CatchRules);
         Run("完整流程：抛竿→等待→鱼讯→抬竿→遛鱼→成功→回待机", FullSuccessFlow);
-        Run("漏鱼：鱼讯超时→失败(MissedBite)→自动回待机且可再次抛竿", MissedBite);
+        Run("漏鱼：鱼讯超时→失败(MissedBite)→点击回待机且可再次抛竿", MissedBite);
         Run("抛竿蓄力：力度条来回摆动、松开锁定力度定远近、有最小距离保护", ChargePowerAndCastDistance);
         Run("鱼咬钩前可收杆，咬钩后必须钓上来或跑鱼", RetrieveFishingRod);
         Run("场景点击按阶段收杆、抬竿、结算结束后重抛", SceneClicks);
@@ -93,7 +97,154 @@ internal static partial class Program
         return _failed == 0 ? 0 : 1;
     }
 
-    // ---------- 用例 ----------
+    /// <summary>固定随机落点验证饵效，并逐档检查满配高度。</summary>
+    private static void TackleShop()
+    {
+        var target = new FishSpecies { Id = "rare", Profile = FishProfiles.Master, Weather = FishingWeather.Rain };
+        var direct = new FishSpecies { Id = "weed", Mode = FishModes.Direct };
+        var catalog = new FishCatalog(new[] { target, direct }, new[]
+        {
+            new SceneCatalog { Id = "test", Slots = new[] {
+                new SceneSlot("rare", FishZone.Near, 2), new SceneSlot("weed", FishZone.Near, 5) } }
+        });
+        var picker = new FishPoolPicker(catalog, 1);
+        var cast = new CastSnapshot("test", 0, FishZone.Near, new FishingCondition(600, FishingWeather.Rain, false, true));
+        Assert(picker.DrawWithRoll(cast, 2).Fish == direct, "空钩维持原权重");
+        var common = cast with { Bait = Tackle.Universal };
+        var special = cast with { Bait = "rare" };
+        Assert(picker.DrawWithRoll(common, 3).Fish == target && picker.DrawWithRoll(common, 4).Fish == direct, "通用饵双倍");
+        Assert(picker.DrawWithRoll(special, 5).Fish == target && picker.DrawWithRoll(special, 6).Fish == direct
+            && picker.Draw(special).BaitUsed == "rare", "专用饵三倍");
+        Assert(picker.Draw(special with { Condition = cast.Condition with { Weather = FishingWeather.Sunny } }).BaitUsed == "",
+            "天气不符不扣饵");
+        picker.MarkLit("test", "rare");
+        picker.RestoreDuplicateCount("test", FishZone.Near, FishingRules.DuplicateLimit);
+        var guaranteed = picker.Draw(special);
+        Assert(guaranteed.UsedGuarantee && guaranteed.Fish == direct && guaranteed.BaitUsed == "", "保底优先");
+        var inv = new InventoryService();
+        inv.Load(Array.Empty<InventoryItem>(), 29250, FishingRods.Iridium);
+        Assert(!inv.TryUpgradeFloat(2) && inv.TryUpgradeFloat(1) && inv.TryUpgradeFloat(2)
+            && inv.TryUpgradeFloat(3) && !inv.TryUpgradeFloat(4), "浮漂逐级购买");
+        Assert(!inv.TryBuyBait("weed", catalog) && inv.TryBuyBait(Tackle.Universal, catalog)
+            && inv.TryBuyBait("rare", catalog) && inv.Gold == 0 && !inv.TryBuyBait("rare", catalog), "核价与扣款");
+        Assert(inv.TryEquipBait("") && !inv.TryConsumeBait("rare") && inv.TryEquipBait("rare"), "卸下和切换");
+        for (int n = 0; n < Tackle.Pack; n++)
+            Assert(inv.TryConsumeBait("rare"), "每竿一颗");
+        Assert(inv.Gear.Active == "" && inv.TryEquipBait(Tackle.Universal), "耗尽自动卸下");
+        for (var rod = FishingRods.Find(FishingRods.Bamboo); rod != null; rod = FishingRods.Next(rod.Id))
+        {
+            double previousGain = 0;
+            for (int level = 1; level < Tackle.Floats.Count; level++)
+            {
+                double gain = Tackle.HalfHeight(rod, level) / Tackle.HalfHeight(rod, level - 1) - 1;
+                Assert(gain > previousGain, $"{rod.Name} 的浮漂升级增幅应逐级提高");
+                previousGain = gain;
+            }
+        }
+        foreach (var key in FishingRules.Profiles.Keys)
+        {
+            if (key == FishProfiles.Direct)
+                continue;
+            var cfg = FastConfig();
+            cfg.Profile = key;
+            var basic = new FishingSession(cfg, 42);
+            Assert(Math.Abs(basic.BarHalfHeight * 2 - 0.23) < 1e-10, $"{key} 基础条长统一为 23%");
+            var session = new FishingSession(cfg, 42, rod: inv.Rod) { FloatLevel = inv.Gear.FloatLevel };
+            Assert(session.BeginCharge() && session.ReleaseCast(), "抛竿成功");
+            session.FloatLevel = 0;
+            Assert(session.CastFloatLevel == 3, "抛出后浮漂外观保持不变");
+            Assert(Math.Abs(session.BarHalfHeight * 2 - 1.0 / 3) < 1e-10, "满配锁定三分之一");
+        }
+        string path = Path.GetTempFileName();
+        try
+        {
+            Assert(InventorySave.Save(path, inv.Items, inv.Gold, out _, null, inv.Rod, inv.Gear), "保存渔具");
+            var saved = InventorySave.Load(path);
+            Assert(saved.Status == InventoryLoadStatus.Ok && saved.Gear.Active == Tackle.Universal
+                && saved.Gear.Count(Tackle.Universal) == 10 && saved.Gear.FloatLevel == 3, "恢复鱼饵和浮漂");
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            var gear = json["gear"]!;
+            json["version"] = 5;
+            gear["floatLevel"] = 2;
+            File.WriteAllText(path, json.ToJsonString());
+            var migrated = InventorySave.Load(path);
+            Assert(migrated.Status == InventoryLoadStatus.Ok && migrated.Gear.FloatLevel == 3
+                && migrated.Gear.Active == Tackle.Universal, "旧档星辉漂仍保留满级与鱼饵");
+            gear["floatLevel"] = 3;
+            File.WriteAllText(path, json.ToJsonString());
+            var bad = InventorySave.Load(path);
+            Assert(bad.NeedsBackup && bad.Gear.FloatLevel == 0 && bad.Rod == inv.Rod
+                && bad.Gear.Active == Tackle.Universal, "v5 越界浮漂触发备份，保留鱼竿和鱼饵");
+            json["version"] = InventorySave.CurrentVersion;
+            gear["stock"]!["rare"] = "损坏";
+            gear["active"] = "rare";
+            File.WriteAllText(path, json.ToJsonString());
+            var partial = InventorySave.Load(path);
+            Assert(partial.NeedsBackup && partial.Gear.FloatLevel == 3 && partial.Gear.Active == ""
+                && partial.Gear.Count("rare") == 0 && partial.Gear.Count(Tackle.Universal) == 10,
+                "损坏的鱼饵自动卸下，保留其他库存和浮漂");
+            gear.AsObject().Remove("floatLevel");
+            gear["stock"]!.AsObject().Remove("rare");
+            gear["active"] = "";
+            File.WriteAllText(path, json.ToJsonString());
+            Assert(InventorySave.Load(path).NeedsBackup, "缺失浮漂等级时先备份原档");
+        }
+        finally { File.Delete(path); }
+    }
+
+    /// <summary>从卖鱼到满级，并检查旧档、异常装备和抛竿中途升级。</summary>
+    private static void RodShop()
+    {
+        var inv = new InventoryService();
+        inv.Add(new InventoryItem { ItemId = "carp", UnitPrice = 40, Count = 800 });
+        Assert(!inv.TryUpgradeRod(FishingRods.Iron) && inv.Gold == 0 && inv.Rod == FishingRods.Bamboo,
+            "余额不足不能升级");
+        Assert(inv.TrySellAllUnlocked(out _) && inv.Gold == 32000, "卖鱼获得金币");
+        Assert(!inv.TryUpgradeRod(FishingRods.Gold) && inv.Gold == 32000, "不能跳级");
+        var session = new FishingSession(FastConfig(), 42);
+        Assert(session.BeginCharge() && session.ReleaseCast(), "竹竿抛出");
+        Assert(inv.TryUpgradeRod(FishingRods.Iron) && !inv.TryUpgradeRod(FishingRods.Iron)
+            && inv.Gold == 29000, "重复确认只扣一次");
+        double original = session.BarHalfHeight;
+        session.EquipRod(inv.Rod);
+        Assert(session.BarHalfHeight == original, "等鱼时升级不影响本竿接鱼条");
+        Assert(session.CastRod == FishingRods.Bamboo && session.CancelFishing()
+            && session.BeginCharge() && session.ReleaseCast() && session.CastRod == FishingRods.Iron,
+            "新竿从下次抛竿生效");
+        Assert(Math.Abs(session.BarHalfHeight - original * 1.03) < 1e-9, "铁竿增加 3%");
+        foreach (var (id, factor) in new[] { (FishingRods.Gold, 1.06), (FishingRods.Iridium, 1.09) })
+        {
+            var upgraded = new FishingSession(FastConfig(), 42, rod: id);
+            Assert(upgraded.BeginCharge() && upgraded.ReleaseCast()
+                && Math.Abs(upgraded.BarHalfHeight - original * factor) < 1e-9, "高级鱼竿的条长加成不叠加");
+        }
+        Assert(inv.TryUpgradeRod(FishingRods.Gold) && inv.Gold == 20000
+            && inv.TryUpgradeRod(FishingRods.Iridium) && inv.Gold == 0, "刚好足够升到满级");
+        Assert(FishingRods.Next(inv.Rod) == null && !inv.TryUpgradeRod(FishingRods.Iridium), "满级停止升级");
+
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """{"version":3,"gold":3050,"items":[],"compendium":{"records":[],"duplicates":[],"unlockedScenes":[],"lastScene":"river"}}""");
+            var old = InventorySave.Load(path);
+            inv.Load(old.Items, old.Gold, old.Rod);
+            Assert(old.Status == InventoryLoadStatus.Ok && inv.Rod == FishingRods.Bamboo
+                && inv.TryUpgradeRod(FishingRods.Iron), "旧档从竹竿开始");
+            Assert(InventorySave.Save(path, inv.Items, inv.Gold, out _, old.Compendium, inv.Rod), "保存升级");
+            var saved = InventorySave.Load(path);
+            Assert(saved.Status == InventoryLoadStatus.Ok && saved.Rod == FishingRods.Iron && saved.Gold == 50,
+                "保存装备和扣款后的余额");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("iron", "unknown"));
+            var recovered = InventorySave.Load(path);
+            Assert(recovered.NeedsBackup && recovered.Rod == FishingRods.Bamboo && recovered.Gold == 50,
+                "异常鱼竿触发备份并保留金币");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
 
     /// <summary>检查竹竿品质规则（70/25/5/0 与完美升档）、松手抽鱼、连续重抛和失败不发奖。</summary>
     private static void CatchRules()
@@ -170,8 +321,7 @@ internal static partial class Program
         Assert(s.Failure == FailureReason.MissedBite && !s.IsSuccess, $"漏鱼应为 MissedBite，实际 {s.Failure}");
         Assert(t >= 1.0 - 1e-9 && t <= 1.2, $"鱼讯窗口约 1s，实际 {t:0.###}");
 
-        StepUntil(s, () => s.Phase == FishingPhase.Idle, () => false, 2);
-        Assert(s.Phase == FishingPhase.Idle, "漏鱼后应自动回待机");
+        Assert(s.PressScene() && s.Phase == FishingPhase.Idle, "漏鱼提示出现后应能立即关闭");
         Assert(s.BeginCharge(), "失败后应能再次蓄力抛竿（状态不卡死）");
     }
 
@@ -286,7 +436,7 @@ internal static partial class Program
         ReachBite(s);
         s.Hook();
 
-        double half = cfg.BarHalfHeight;
+        double half = FishingRules.BarHalfHeight;
         Assert(Math.Abs(s.BarCenter - 0.5) < 1e-9, "初始接鱼条应在 0.5");
 
         Hold(s, 0.3, true);
@@ -351,8 +501,11 @@ internal static partial class Program
             Assert(s.Phase == FishingPhase.Result && s.Failure == expected, "结算应符合本轮操作");
             if (expected != FailureReason.None)
             {
-                Assert(!s.PressScene(), "失败提示期间点击不应重抛");
+                string name = s.FishDisplayName;
                 StepUntil(s, () => s.Phase == FishingPhase.Idle, () => false, 5);
+                Assert(s.Phase == FishingPhase.Result && s.Failure == expected && s.Catch == null
+                    && s.FishDisplayName == name, "跑鱼提示应保留本竿鱼名，不自动消失或生成渔获");
+                Assert(s.PressScene() && s.Phase == FishingPhase.Idle && !s.ReleaseCast(), "点击只关闭跑鱼提示");
             }
         }
         Assert(s.PressScene() && s.Phase == FishingPhase.Idle, "成功后第一次点击只关闭结算");
@@ -376,6 +529,8 @@ internal static partial class Program
     {
         // 静止鱼：不移动、不拉扯、不冲刺，位置恒为 0.5
         var cfg = FastConfig();
+        // 让第五步明确越过重叠边界，避免浮点舍入决定结果。
+        cfg.BarFallSpeed = 0.66;
         cfg.CalmMoveMin = 0;
         cfg.CalmMoveMax = 0;
         cfg.PullIntervalMin = 9999;
@@ -391,12 +546,11 @@ internal static partial class Program
         double gain = cfg.ProgressGainPerSecond * Step;
         double decay = cfg.ProgressDecayPerSecond * Step;
 
-        // 阶段 1：重叠（初始 bar=0.5 → 松开 0.2s 后 bar=0.372，|0.5-0.372|=0.128 ≤ 0.155 仍重叠）
+        // 前四步仍在重叠区内。
         StepChecked(s, 4, false, expectOverlap: true);
         Assert(Math.Abs(s.Progress - (p0 + 4 * gain)) < 1e-9, $"重叠 0.2s 进度应 +4×{gain:0.####}，实际 {s.Progress:0.####}");
 
-        // 阶段 2：继续松开 12 步（0.6s）：接鱼条先移动再判重叠，第 1 步 bar 0.372→0.34 即脱离重叠，
-        // 之后落到底（0.11），全程进度持续流失
+        // 继续松开后脱离重叠，直到触底都应持续掉进度。
         double p1 = s.Progress;
         for (int i = 0; i < 12; i++)
         {
@@ -405,7 +559,7 @@ internal static partial class Program
             Assert(!s.IsOverlap, $"松开期间不应重叠（第 {i + 1} 步）");
             Assert(s.Progress < before, $"未重叠时应掉进度（第 {i + 1} 步）");
         }
-        Assert(Math.Abs(s.BarCenter - 0.11) < 1e-9, $"接鱼条应落到底：{s.BarCenter:0.###}");
+        Assert(Math.Abs(s.BarCenter - s.BarHalfHeight) < 1e-9, $"接鱼条应落到底：{s.BarCenter:0.###}");
         Assert(Math.Abs(s.Progress - (p1 - 12 * decay)) < 1e-9, $"阶段 2 进度应为 p1-12×decay，实际 {s.Progress:0.####}");
 
         // 阶段 3：按住上浮直到重新重叠，重叠中进度回升
@@ -504,7 +658,7 @@ internal static partial class Program
             "所有难度档位的等待上限不应超过 30s");
         Assert(cfg.WaitMaxSeconds <= 30, "默认等待上限不应超过 30s");
         Assert(cfg.BiteWindowSeconds >= 6 && cfg.BiteWindowSeconds <= 8, "默认鱼讯窗口应在 6–8s");
-        Assert(Math.Abs(cfg.FightInitialBar - cfg.FightInitialFish) <= cfg.BarHalfHeight + cfg.FishHalfHeight, "默认初始位置应保证开局重叠");
+        Assert(Math.Abs(cfg.FightInitialBar - cfg.FightInitialFish) <= FishingRules.BarHalfHeight + cfg.FishHalfHeight, "默认初始位置应保证开局重叠");
 
         double minFight = double.MaxValue;
         double maxFight = 0;
@@ -618,8 +772,7 @@ internal static partial class Program
 
         StepUntil(s, () => s.Phase == FishingPhase.Result, () => false, 60);
         Assert(s.Phase == FishingPhase.Result && !s.IsCastOut && !s.HasFishOn, "结算应回到空闲");
-        StepUntil(s, () => s.Phase == FishingPhase.Idle, () => false, 2);
-        Assert(s.Phase == FishingPhase.Idle && !s.IsCastOut && !s.HasFishOn, "自动回待机后仍为空闲");
+        Assert(s.PressScene() && s.Phase == FishingPhase.Idle && !s.IsCastOut && !s.HasFishOn, "脱钩后可立即点击回待机");
     }
 
     private static void SeedDeterminism()
@@ -726,9 +879,9 @@ internal static partial class Program
                 $"保存存档应成功：{saveError}");
             Assert(File.Exists(path), "存档文件应写入磁盘");
             string json = File.ReadAllText(path);
-            Assert(json.Contains("鲤鱼") && json.Contains("金星") && json.Contains("\"version\": 3")
+            Assert(json.Contains("鲤鱼") && json.Contains("金星") && json.Contains("\"version\": 6")
                 && json.Contains("\"gold\": 88") && json.Contains("\"locked\": true") && json.Contains("\"compendium\""),
-                "存档应为可读 JSON（v3，含中文、金币、锁定状态与图鉴段）");
+                "存档应为可读 JSON（v6，含中文、金币、锁定状态与图鉴段）");
 
             InventoryLoadResult loaded = InventorySave.Load(path);
             List<InventoryItem> loadedItems = loaded.Items;

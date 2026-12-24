@@ -17,7 +17,6 @@ MinCastPowerT = 0.15
 FightInitialProgress = 0.25
 FightInitialBar = 0.5
 FightInitialFish = 0.5
-BarHalfHeight = 0.11
 FishHalfHeight = 0.045
 BarRiseSpeed = 0.72
 BarFallSpeed = 0.64

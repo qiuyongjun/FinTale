@@ -24,6 +24,9 @@ public partial class FishingGameplay : Node
     private FishingPhase _lastLoggedPhase = FishingPhase.Idle;
     private FailureReason _lastLoggedFailure = FailureReason.None;
 
+    public string Bait { get; set; } = "";
+    public event Action<string>? BaitConsumed;
+
     public FishingSession Session => _session!;
 
     /// <summary>下一竿使用的场景。</summary>
@@ -62,7 +65,7 @@ public partial class FishingGameplay : Node
     }
 
     /// <summary>加载配置并创建会话。返回 false 表示配置加载失败（无会话）。</summary>
-    public bool Initialize(DesktopWindow desktop, Rect2 sceneRect)
+    public bool Initialize(DesktopWindow desktop, Rect2 sceneRect, string rod = FishingRods.Default)
     {
         _desktop = desktop;
         _sceneRect = sceneRect;
@@ -97,7 +100,7 @@ public partial class FishingGameplay : Node
             FishConfig fallback = configs.TryGetValue("carp", out FishConfig? carp)
                 ? carp
                 : configs.Values.First();
-            _session = new FishingSession(fallback, seed, DrawForCast, rod: FishingRods.Bamboo);
+            _session = new FishingSession(fallback, seed, DrawForCast, rod: rod);
             _session.CatchSettled += OnCatchSettled;
             SceneCatalog river = catalog.GetScene(DefaultSceneId);
             GD.Print($"[Game] 场景={river.DisplayName} 图鉴格={river.Slots.Count} seed={seed}");
@@ -110,7 +113,11 @@ public partial class FishingGameplay : Node
         }
     }
 
-    /// <summary>收起窗口和浏览图鉴时仍走时，每分钟和换日时保存。</summary>
+    /// <summary>商店与主界面按下一竿的钓场和时刻查看鱼饵。</summary>
+    public BaitGuide DescribeBait(string id) =>
+        _pool!.Picker.DescribeBait(id, CurrentSceneId, Clock.Condition);
+
+    /// <summary>仅累计钓场和悬浮球的时间，每分钟和换日时保存。</summary>
     public void AdvanceClock(double delta)
     {
         _checkpointSeconds += delta;
@@ -139,11 +146,13 @@ public partial class FishingGameplay : Node
         if (_pool == null)
             return FishDrawResult.Fail("鱼池未初始化", isConfigError: true);
 
-        var snapshot = new CastSnapshot(_pool.SceneId, request.RawPower, request.Zone, Clock.Condition);
+        var snapshot = new CastSnapshot(_pool.SceneId, request.RawPower, request.Zone, Clock.Condition, Session.CastRod, Bait);
         FishDrawResult result = _pool.Draw(snapshot);
         if (result.Success && result.Fish != null)
         {
             _activeSnapshot = snapshot;
+            if (result.BaitUsed != "")
+                BaitConsumed?.Invoke(result.BaitUsed);
             GD.Print($"[Game] 抽鱼：{result.Fish.DisplayName} 时刻={Clock.TimelineMinute / 60 % 24:00}:{Clock.TimelineMinute % 60:00} 天气={Clock.State.Weather} 力度={request.RawPower:0.00} 分区={CastZones.Label(snapshot.Zone)}");
             if (result.UsedGuarantee)
             {
@@ -217,7 +226,7 @@ public partial class FishingGameplay : Node
         _prevPrimaryDown = down;
 
         // 先更新按键状态，避免结算入场前的长按在卡片显示后被当成新点击。
-        if (pressedEdge && (!_session.IsSuccess || canDismissResult)
+        if (pressedEdge && (_session.Phase != FishingPhase.Result || canDismissResult)
             && _desktop.TryGetCursorLogical(out Vector2 cursor)
             && _sceneRect.HasPoint(cursor) && _session.PressScene())
         {

@@ -12,6 +12,7 @@ public static partial class FishingRules
     public const bool DefaultUseWeather = true;
     public const int DuplicateLimit = 4;
     public const double BiteWindowSeconds = 7;
+    public const double BarHalfHeight = 0.115;
     public const double InitialProgress = 0.25;
     public const int PerfectRankBonus = 1;
     /// <summary>游戏日 06:00 起点（时钟分钟）。</summary>
@@ -52,7 +53,7 @@ public static partial class FishingRules
             MaxDifficulty = 30,
             WaitMinSeconds = 8,
             WaitMaxSeconds = 16,
-            BarHalfHeight = 0.13,
+            IntervalScale = 1.2,
             ProgressGainPerSecond = 0.08,
             ProgressDecayPerSecond = 0.085,
             CalmSpeedMin = 0.24,
@@ -66,7 +67,7 @@ public static partial class FishingRules
             MaxDifficulty = 50,
             WaitMinSeconds = 10,
             WaitMaxSeconds = 20,
-            BarHalfHeight = 0.115,
+            IntervalScale = 1,
             ProgressGainPerSecond = 0.075,
             ProgressDecayPerSecond = 0.095,
             CalmSpeedMin = 0.28,
@@ -80,7 +81,7 @@ public static partial class FishingRules
             MaxDifficulty = 70,
             WaitMinSeconds = 12,
             WaitMaxSeconds = 24,
-            BarHalfHeight = 0.105,
+            IntervalScale = 0.85,
             ProgressGainPerSecond = 0.07,
             ProgressDecayPerSecond = 0.1,
             CalmSpeedMin = 0.31,
@@ -94,7 +95,7 @@ public static partial class FishingRules
             MaxDifficulty = 90,
             WaitMinSeconds = 15,
             WaitMaxSeconds = 27,
-            BarHalfHeight = 0.1,
+            IntervalScale = 0.7,
             ProgressGainPerSecond = 0.065,
             ProgressDecayPerSecond = 0.105,
             CalmSpeedMin = 0.34,
@@ -108,7 +109,7 @@ public static partial class FishingRules
             MaxDifficulty = 110,
             WaitMinSeconds = 18,
             WaitMaxSeconds = 30,
-            BarHalfHeight = 0.095,
+            IntervalScale = 0.55,
             ProgressGainPerSecond = 0.06,
             ProgressDecayPerSecond = 0.11,
             CalmSpeedMin = 0.36,

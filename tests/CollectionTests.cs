@@ -372,20 +372,20 @@ internal static partial class Program
                 new InventoryItem { ItemId = "carp", DisplayName = "鲤鱼", Quality = "银星", UnitPrice = 37, Count = 1 },
             };
             Assert(InventorySave.Save(path, items, 50, out string? error, compendium) && error == null,
-                $"保存 v3 存档应成功：{error}");
+                $"保存 v6 存档应成功：{error}");
             string json = File.ReadAllText(path);
-            Assert(json.Contains("\"version\": 3") && json.Contains("\"compendium\"") && json.Contains("\"records\""),
-                "存档 JSON 应包含版本 3 与图鉴段");
+            Assert(json.Contains("\"version\": 6") && json.Contains("\"compendium\"") && json.Contains("\"records\""),
+                "存档 JSON 应包含版本 4 与图鉴段");
 
             InventoryLoadResult loaded = InventorySave.Load(path);
-            Assert(loaded.Status == InventoryLoadStatus.Ok && loaded.Version == 3 && loaded.Items.Count == 1
+            Assert(loaded.Status == InventoryLoadStatus.Ok && loaded.Version == InventorySave.CurrentVersion && loaded.Items.Count == 1
                 && loaded.Compendium.Records.Count == 1
                 && loaded.Compendium.Records[0] is { SceneId: "river", FishId: "carp", Count: 2, MaxLengthCm: 44, BestQuality: "银星", Read: true }
                 && loaded.Compendium.Duplicates.Count == 1
                 && loaded.Compendium.Duplicates[0] is { SceneId: "river", Zone: "near", Count: 3 }
                 && loaded.Compendium.UnlockedScenes.SequenceEqual(new[] { "river", "ocean" })
                 && loaded.Compendium.LastScene == "river",
-                $"v3 存档读回应还原图鉴纪录/保底/解锁/上次场景：{loaded.Status} {loaded.Error}");
+                $"v6 存档读回应还原图鉴纪录/保底/解锁/上次场景：{loaded.Status} {loaded.Error}");
 
             foreach ((string invalidJson, string label) in new[]
             {
@@ -489,7 +489,7 @@ internal static partial class Program
                 && saveError == null, $"备份后应允许写入新存档：{saveError}");
             Assert(File.ReadAllText(store.BackupPath!) == original, "新存档不应改动图鉴备份");
             InventoryLoadResult reloaded = InventorySave.Load(path);
-            Assert(reloaded.Status == InventoryLoadStatus.Ok && reloaded.Compendium.Records.Count == 1
+            Assert(reloaded.Status == InventoryLoadStatus.Ok && reloaded.Rod == FishingRods.Bamboo && reloaded.Compendium.Records.Count == 1
                 && reloaded.Compendium.Records[0].FishId == "a",
                 $"新存档应只保留有效图鉴记录：{reloaded.Status} records={reloaded.Compendium.Records.Count}");
 
@@ -544,15 +544,15 @@ internal static partial class Program
             {
                 new InventoryItem { ItemId = "carp", DisplayName = "鲤鱼", Quality = "普通", UnitPrice = 30, Count = 1 },
             };
-            Assert(!session.Save(items, 0, "入库", compendium) && session.HasPendingSave,
+            Assert(!session.Save(items, 0, "入库", compendium, FishingRods.Iron) && session.HasPendingSave,
                 "写盘失败应进入待保存状态");
             Directory.Delete(path);
-            Assert(session.Retry(items, 0, compendium) == SaveRetryResult.Succeeded && !session.HasPendingSave,
+            Assert(session.Retry(items, 0, compendium, FishingRods.Iron) == SaveRetryResult.Succeeded && !session.HasPendingSave,
                 "障碍解除后补存应成功");
             InventoryLoadResult reloaded = InventorySave.Load(path);
-            Assert(reloaded.Status == InventoryLoadStatus.Ok && reloaded.Version == 3
-                && reloaded.Compendium.Records.Count == 1 && reloaded.Compendium.Records[0].FishId == "carp",
-                "补存写入的 v3 存档应保留图鉴数据");
+            Assert(reloaded.Status == InventoryLoadStatus.Ok && reloaded.Version == InventorySave.CurrentVersion
+                && reloaded.Rod == FishingRods.Iron && reloaded.Compendium.Records.Count == 1 && reloaded.Compendium.Records[0].FishId == "carp",
+                "补存应保留鱼竿和图鉴数据");
         }
         finally
         {

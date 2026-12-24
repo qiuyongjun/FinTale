@@ -88,6 +88,34 @@ public readonly record struct AvailabilityCheck(bool PrerequisiteMet, bool TimeM
 /// <summary>按当前条件判定可钓性：时段与天气开关独立；前置只认当地已钓获。</summary>
 public static class FishAvailability
 {
+    /// <summary>图鉴和鱼饵提示共用出没时间与天气文字。</summary>
+    public static string Describe(FishSpecies fish, FishingCondition condition)
+    {
+        string time = !condition.UseTime || fish.Windows.Count == 0
+            ? "全天" : string.Join("、", fish.Windows.Select(FormatWindow));
+        string weather = !condition.UseWeather ? "不限" : fish.Weather switch
+        {
+            FishingWeather.Sunny => "晴天",
+            FishingWeather.Rain => "雨天",
+            _ => "不限"
+        };
+        return $"{time} · {(weather == "不限" ? "天气不限" : weather)}";
+    }
+
+    /// <summary>跨午夜时段与图鉴采用相同的时钟显示。</summary>
+    public static string FormatWindow(AvailabilityWindow window) =>
+        $"{FormatClock(window.StartMinute)}–{FormatClock(window.EndMinute)}";
+
+    /// <summary>保留午夜终点，凌晨时间折回次日。</summary>
+    private static string FormatClock(int timelineMinute)
+    {
+        // 游戏日终点 24:00 保持 24:00，避免与午夜 00:00 混淆；次日 02:00 仍显示 02:00。
+        if (timelineMinute == 24 * 60)
+            return "24:00";
+        int clock = ((timelineMinute % 1440) + 1440) % 1440;
+        return $"{clock / 60:00}:{clock % 60:00}";
+    }
+
     public static AvailabilityCheck Check(FishSpecies fish, FishingCondition condition, IReadOnlySet<string>? localCaught = null)
     {
         bool prerequisite = string.IsNullOrEmpty(fish.RequiresCatch)
@@ -260,7 +288,8 @@ public sealed record CastSnapshot(
     double RawPower,
     FishZone Zone,
     FishingCondition Condition,
-    string Rod = FishingRods.Default)
+    string Rod = FishingRods.Default,
+    string Bait = "")
 {
     public static CastSnapshot Capture(
         string sceneId,

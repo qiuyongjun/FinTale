@@ -697,16 +697,7 @@ public partial class CompendiumView : Control
 
     private string BuildAvailabilityText(FishSpecies species)
     {
-        string time = !_condition.UseTime || species.Windows.Count == 0
-            ? "全天"
-            : string.Join("、", species.Windows.Select(window => $"{FormatMinute(window.StartMinute)}–{FormatMinute(window.EndMinute)}"));
-        string weather = !_condition.UseWeather ? "不限" : species.Weather switch
-        {
-            FishingWeather.Sunny => "晴天",
-            FishingWeather.Rain => "雨天",
-            _ => "不限",
-        };
-        string text = $"{time} · 天气{weather}";
+        string text = FishAvailability.Describe(species, _condition);
         if (!string.IsNullOrEmpty(species.RequiresCatch))
             text += $"\n前置 {ParentName(species.RequiresCatch)}";
         return text;
@@ -717,14 +708,6 @@ public partial class CompendiumView : Control
         if (_catalog != null && _catalog.TryGetSpecies(fishId, out FishSpecies parent))
             return parent.DisplayName;
         return fishId;
-    }
-
-    private static string FormatMinute(int timelineMinute)
-    {
-        if (timelineMinute == 24 * 60)
-            return "24:00";
-        int clock = ((timelineMinute % 1440) + 1440) % 1440;
-        return $"{clock / 60:00}:{clock % 60:00}";
     }
 
     /// <summary>按实际换行数排版，无尺寸渔获不预留长度行。</summary>

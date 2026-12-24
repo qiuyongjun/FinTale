@@ -158,6 +158,69 @@ def bobber():
     return c
 
 
+def feather_float():
+    """青羽向右上方展开，金色束环下接细长的碧色漂身。"""
+    c = Canvas(9, 12)
+    c.stamp(0, 0, """
+    ....kkkk.
+    ...kwwmk.
+    ..kwmwmk.
+    ..kmwtk..
+    ...kwkk..
+    ...kgok..
+    ..kwmtk..
+    ..kmttk..
+    ...ktk...
+    .bb.k.bb.
+    ...bbb...
+    ....s....
+    """, dict(k='14233c', w='f3ffe3', m='63ffd3', t='00a991',
+              g='ffdf60', o='ef8436', b='c2f6fa', s='235f91'))
+    return c
+
+
+def koi_float():
+    """上翘的双尾和朱红斑纹让锦鲤漂在远水也能辨认。"""
+    c = Canvas(9, 12)
+    c.stamp(0, 0, """
+    .kk.k.kk.
+    .krkkkrk.
+    ..kogok..
+    ...krk...
+    ..kwwwk..
+    .kwrrrok.
+    kogrwwrgk
+    .kwkwwkk.
+    ..kookk..
+    bb.kkk.bb
+    ..bbbb...
+    ...ss....
+    """, dict(k='402032', w='fff9d9', r='ff582d', o='ff9925',
+              g='ffdc60', b='c2f6fa', s='235f91'))
+    return c
+
+
+def star_float():
+    """金色星芒包住紫晶，深色外轮廓在浅水中依然可见。"""
+    c = Canvas(9, 12)
+    c.stamp(0, 0, """
+    ....k....
+    ...kwk...
+    ...kgk...
+    kkkgwgkkk
+    kgwwwwwgk
+    .kogpgok.
+    ..kgvgk..
+    .kgokogk.
+    .kk.k.kk.
+    bb.kkk.bb
+    ..byyyb..
+    ...ss....
+    """, dict(k='2c183e', w='fffbd5', g='ffdc47', o='ff922e',
+              p='db97ff', v='8f42f5', b='c2f6fa', y='ffda86', s='235f91'))
+    return c
+
+
 def fish():
     """标题、遛鱼仪表和起鱼动效共用的金鲫。"""
     c = Canvas(32, 20)
@@ -278,7 +341,8 @@ def main():
     icon = fish()
     for name, sprite in [('bank', bank), ('angler', angler()),
                          ('angler-female', angler(is_female=True)),
-                         ('float', bobber()), ('fish', icon),
+                         ('float', bobber()), ('float-feather', feather_float()),
+                         ('float-koi', koi_float()), ('float-star', star_float()), ('fish', icon),
                          ('title', title(icon)), ('frame', panel(W, H, None)),
                          ('gauge', gauge()), ('marker', marker())]:
         sprite.save(name+'.png')

@@ -5,32 +5,50 @@ namespace FinTale.UI;
 
 public partial class FishingHud : Control
 {
-    public enum Item { None, Book, Scene, Shop, Clock }
+    public enum Item { None, Book, Scene, Shop, Bait, Clock }
     private static readonly Rect2 Book = new(8, 8, 28, 28);
     private static readonly Rect2 Scene = new(40, 8, 28, 28);
     private static readonly Rect2 Shop = new(72, 8, 28, 28);
+    private static readonly Rect2 BaitBox = new(104, 11, 46, 22);
     private static readonly Rect2 ClockBox = new(184, 8, 96, 28);
     private static readonly Color Gold = new("f6b957"), Ink = new("fff0bd"), Muted = new("b8c7bd");
     private static readonly Color Panel = new("241d32f5");
     private bool _navigation;
     private Item _hover;
     private FishingCondition _condition;
+    private BaitGuide? _bait;
+    private int _stock;
     private string _forecast = "";
 
     /// <summary>与绘制共用边界，占位按钮也拦截场景点击。</summary>
-    public static Item HitTest(Vector2 point) =>
+    public Item HitTest(Vector2 point) =>
         Book.HasPoint(point) ? Item.Book : Scene.HasPoint(point) ? Item.Scene :
-        Shop.HasPoint(point) ? Item.Shop : ClockBox.HasPoint(point) ? Item.Clock : Item.None;
+        Shop.HasPoint(point) ? Item.Shop : _bait != null && BaitBox.HasPoint(point) ? Item.Bait :
+        ClockBox.HasPoint(point) ? Item.Clock : Item.None;
 
-    /// <summary>蓄力、鱼讯和遛鱼期间让出导航操作。</summary>
-    public void SetNavigation(bool available, Item hover)
+    private Vector2 _baitPointer;
+
+    /// <summary>只有鱼饵详情跟随鼠标，其他区域仍按悬停状态刷新。</summary>
+    public void SetNavigation(bool available, Item hover, Vector2 pointer)
     {
         if (!available)
             hover = Item.None;
-        if (_navigation == available && _hover == hover)
+        Vector2 anchor = hover == Item.Bait ? pointer.Round() : Vector2.Zero;
+        if (_navigation == available && _hover == hover && _baitPointer == anchor)
             return;
+        _baitPointer = anchor;
         _navigation = available;
         _hover = hover;
+        QueueRedraw();
+    }
+
+    /// <summary>耗尽或卸下后让出图标区域，恢复抛竿点击。</summary>
+    public void SetBait(BaitGuide? bait, int stock)
+    {
+        if (_bait == bait && _stock == stock)
+            return;
+        _bait = bait;
+        _stock = stock;
         QueueRedraw();
     }
 
@@ -49,6 +67,8 @@ public partial class FishingHud : Control
     {
         if (_navigation)
             DrawNavigation();
+        if (_bait != null)
+            DrawBait(_bait);
         Box(ClockBox, Gold);
         int hour = _condition.TimelineMinute / 60 % 24;
         bool rain = _condition.Weather == FishingWeather.Rain;
@@ -82,12 +102,36 @@ public partial class FishingHud : Control
             Hint(184, 96, _forecast == FishingWeather.Rain ? "明日 · 雨天" : "明日 · 晴天");
     }
 
-    /// <summary>展开书页、山景与店铺雨棚，未开放入口使用灰边。</summary>
+    /// <summary>用鱼钩与饵粒标记库存，悬停说明下一竿是否会消耗。</summary>
+    private void DrawBait(BaitGuide bait)
+    {
+        Color accent = bait.CanUse ? new Color("8ce6ad") : new Color("aaa7b3");
+        Box(BaitBox, _hover == Item.Bait ? Ink : accent);
+        Pixel(115, 17, 2, 9, accent);
+        Pixel(112, 25, 5, 2, accent);
+        Pixel(110, 22, 2, 4, accent);
+        Pixel(112, 22, 1, 1, accent);
+        Pixel(114, 18, 7, 4, accent);
+        Pixel(116, 16, 3, 8, accent);
+        Pixel(116, 18, 2, 2, Panel);
+        Text($"×{_stock}", 121, 22, 25, 9, accent);
+        if (_hover != Item.Bait)
+            return;
+        int x = Mathf.Clamp((int)_baitPointer.X - 112, 4, (int)Size.X - 228);
+        int y = Mathf.Max((int)BaitBox.End.Y + 3, (int)_baitPointer.Y + 14);
+        Box(new Rect2(x, y, 224, 70), accent);
+        Text($"{bait.Name} · 剩余 {_stock} 颗", x + 4, y + 12, 216, 11, Gold);
+        Text(bait.Location, x + 4, y + 28, 216, 10, Ink);
+        Text(bait.Conditions, x + 4, y + 43, 216, 10, Ink);
+        Text(bait.CanUse ? bait.Status : $"{bait.Status} · 不扣饵", x + 4, y + 58, 216, 10, accent);
+    }
+
+    /// <summary>展开书页、山景与店铺雨棚。</summary>
     private void DrawNavigation()
     {
         Box(Book, _hover == Item.Book ? Ink : Gold);
         Box(Scene, _hover == Item.Scene ? Ink : Gold);
-        Box(Shop, Muted);
+        Box(Shop, _hover == Item.Shop ? Ink : Gold);
         Pixel(14, 17, 16, 12, Gold);
         for (int x = 15; x <= 23; x += 8)
         {
@@ -109,7 +153,7 @@ public partial class FishingHud : Control
         if (_hover == Item.Book)
             Hint(8, 32, "图鉴");
         if (_hover == Item.Scene || _hover == Item.Shop)
-            Hint(_hover == Item.Scene ? 40 : 72, 88, _hover == Item.Scene ? "切换钓场" : "商店 · 暂未开放");
+            Hint(_hover == Item.Scene ? 40 : 72, 88, _hover == Item.Scene ? "切换钓场" : "渔具商店");
     }
 
     /// <summary>提示放在下方，避免遮住相邻按钮。</summary>

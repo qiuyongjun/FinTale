@@ -19,6 +19,11 @@ internal static partial class Program
     {
         var clock = new FishingClock(1, new ClockState(0, FishingWeather.Sunny, 1, FishingWeather.Sunny));
         Assert(clock.TimelineMinute == 360, "从早晨六点开始");
+        Assert(FishingClock.RunsInView(true, false) && FishingClock.RunsInView(false, false)
+            && FishingClock.RunsInView(false, true), "钓场和悬浮球正常走时");
+        if (FishingClock.RunsInView(true, true))
+            clock.Advance(2400);
+        Assert(clock.State.Seconds == 0 && clock.State.Streak == 1, "面板停留一整天不改变时间和天气");
         clock.Advance(120);
         Assert(clock.TimelineMinute == 420, "现实两分钟走一小时");
         clock.Advance(2040);
@@ -38,6 +43,41 @@ internal static partial class Program
         Assert(invalid.State.Seconds == 0 && invalid.State.Streak == 1, "异常进度回退");
     }
 
+    /// <summary>用跨午夜的专用饵验证提示，不允许预览干扰下一竿。</summary>
+    private static void BaitAvailability()
+    {
+        var fish = new FishSpecies
+        {
+            Id = "rare", DisplayName = "夜鱼", Profile = FishProfiles.Expert, RequiresCatch = "parent",
+            Windows = new[] { AvailabilityWindow.Parse("19:00-02:00") }, Weather = FishingWeather.Rain
+        };
+        var parent = new FishSpecies { Id = "parent", DisplayName = "鲤鱼" };
+        var other = new FishSpecies { Id = "other" };
+        var scene = MakeScene("河流", new SceneSlot("rare", FishZone.Far, 1),
+            new SceneSlot("parent", FishZone.Near, 1), new SceneSlot("other", FishZone.Far, 2));
+        var catalog = new FishCatalog(new[] { fish, parent, other }, new[] { scene, MakeScene("海洋") });
+        var picker = new FishPoolPicker(catalog, 11);
+        var night = new FishingCondition(1470, FishingWeather.Rain, true, true);
+        var away = picker.DescribeBait("rare", "海洋", night);
+        Assert(!away.CanUse && away.Location.Contains("河流") && away.Status.Contains("切换"), "异地提示钓场");
+        var locked = picker.DescribeBait("rare", "河流", night);
+        Assert(!locked.CanUse && locked.Status.Contains("鲤鱼"), "告知前置鱼");
+        picker.MarkLit("河流", "parent");
+        var day = picker.DescribeBait("rare", "河流", new FishingCondition(600, FishingWeather.Sunny, true, true));
+        Assert(!day.CanUse && day.Status.Contains("时段") && day.Status.Contains("雨天"), "同时说明时间天气");
+        var ready = picker.DescribeBait("rare", "河流", night);
+        Assert(ready.CanUse && ready.Location.Contains("远水") && ready.Conditions.Contains("19:00–02:00"), "跨夜可用");
+        var control = new FishPoolPicker(catalog, 11);
+        control.MarkLit("河流", "parent");
+        for (int i = 0; i < 10; i++)
+            Assert(picker.Draw("河流", FishZone.Far, night) == control.Draw("河流", FishZone.Far, night), "预览不耗随机数");
+        picker.MarkLit("河流", "rare");
+        picker.RestoreDuplicateCount("河流", FishZone.Far, FishingRules.DuplicateLimit);
+        var blocked = picker.DescribeBait("rare", "河流", night);
+        Assert(!blocked.CanUse && blocked.Status.Contains("保底"), "保底排除目标时灰显");
+        Assert(picker.DescribeBait(Tackle.Universal, "河流", night).CanUse, "通用饵不受专用饵条件限制");
+    }
+
     private static void RulesMatchCatalogJson()
     {
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(CatalogJsonPath()));
@@ -53,6 +93,8 @@ internal static partial class Program
             "保底次数应为 4");
         Assert(Math.Abs(rules.GetProperty("bite_seconds").GetDouble() - FishingRules.BiteWindowSeconds) < 1e-9,
             "鱼讯窗口应与规则一致");
+        Assert(Math.Abs(rules.GetProperty("bar_half_height").GetDouble() - FishingRules.BarHalfHeight) < 1e-9,
+            "统一条长应与配置一致");
         Assert(Math.Abs(rules.GetProperty("initial_progress").GetDouble() - FishingRules.InitialProgress) < 1e-9,
             "初始进度应与规则一致");
         Assert(rules.GetProperty("perfect_rank_bonus").GetInt32() == FishingRules.PerfectRankBonus,
@@ -106,8 +148,8 @@ internal static partial class Program
                 continue;
             }
 
-            Assert(Math.Abs(profile.BarHalfHeight - value.GetProperty("bar_half_height").GetDouble()) < 1e-9,
-                $"{entry.Name} 收鱼条半高不一致");
+            Assert(Math.Abs(profile.IntervalScale - value.GetProperty("interval_scale").GetDouble()) < 1e-9,
+                $"{entry.Name} 停顿与冲刺间隔倍率不一致");
             Assert(Math.Abs(profile.ProgressGainPerSecond - value.GetProperty("progress_gain_per_second").GetDouble()) < 1e-9,
                 $"{entry.Name} 进度增速不一致");
             Assert(Math.Abs(profile.ProgressDecayPerSecond - value.GetProperty("progress_decay_per_second").GetDouble()) < 1e-9,
@@ -641,7 +683,7 @@ internal static partial class Program
             Assert(Math.Abs(cfg.WaitMinSeconds - profile.WaitMinSeconds) < 1e-9
                 && Math.Abs(cfg.WaitMaxSeconds - profile.WaitMaxSeconds) < 1e-9,
                 $"{profileKey} 等待区间应按难度档位派生");
-            Assert(Math.Abs(cfg.BarHalfHeight - profile.BarHalfHeight) < 1e-9, $"{profileKey} 收鱼条半高不一致");
+            Assert(Math.Abs(new FishingSession(cfg, 42).BarHalfHeight - FishingRules.BarHalfHeight) < 1e-9, $"{profileKey} 收鱼条半高不一致");
             Assert(Math.Abs(cfg.ProgressGainPerSecond - profile.ProgressGainPerSecond) < 1e-9, $"{profileKey} 进度增速不一致");
             Assert(Math.Abs(cfg.ProgressDecayPerSecond - profile.ProgressDecayPerSecond) < 1e-9, $"{profileKey} 进度回退不一致");
             Assert(Math.Abs(cfg.CalmSpeedMin - profile.CalmSpeedMin) < 1e-9
@@ -655,7 +697,7 @@ internal static partial class Program
                 "鱼标半高与初始进度应沿用鲤鱼基准");
             Assert(Math.Abs(cfg.DashSpeed - 1.25) < 1e-9 && Math.Abs(cfg.LateFightSpeedBoost - 0.5) < 1e-9
                 && Math.Abs(cfg.LateFightStartProgress - 0.6) < 1e-9, "冲刺速度与后期加压应沿用鲤鱼基准");
-            Assert(Math.Abs(cfg.CalmPauseMin - 0.2) < 1e-9 && Math.Abs(cfg.CalmPauseMax - 0.55) < 1e-9
+            Assert(Math.Abs(cfg.CalmPauseMin - 0.2 * profile.IntervalScale) < 1e-9 && Math.Abs(cfg.CalmPauseMax - 0.55 * profile.IntervalScale) < 1e-9
                 && Math.Abs(cfg.CalmMoveMin - 0.1) < 1e-9 && Math.Abs(cfg.CalmMoveMax - 0.28) < 1e-9,
                 "平稳游动停留/距离应沿用鲤鱼基准");
             Assert(Math.Abs(cfg.PullIntervalMin - 3.5) < 1e-9 && Math.Abs(cfg.PullIntervalMax - 5.5) < 1e-9
@@ -663,7 +705,7 @@ internal static partial class Program
                 && cfg.PullBurstStepsMin == 2 && cfg.PullBurstStepsMax == 4,
                 "周期拉扯参数应沿用鲤鱼基准");
             Assert(Math.Abs(cfg.DashFirstDelayMin - 4.0) < 1e-9 && Math.Abs(cfg.DashFirstDelayMax - 6.0) < 1e-9
-                && Math.Abs(cfg.DashIntervalMin - 5.0) < 1e-9 && Math.Abs(cfg.DashIntervalMax - 8.0) < 1e-9,
+                && Math.Abs(cfg.DashIntervalMin - 5.0 * profile.IntervalScale) < 1e-9 && Math.Abs(cfg.DashIntervalMax - 8.0 * profile.IntervalScale) < 1e-9,
                 "冲刺延迟/间隔应沿用鲤鱼基准");
             Assert(Math.Abs(cfg.BiteWindowSeconds - 7) < 1e-9 && Math.Abs(cfg.CastChargeSeconds - 0.8) < 1e-9
                 && Math.Abs(cfg.CastFlightSeconds - 0.45) < 1e-9 && Math.Abs(cfg.MinCastPowerT - 0.15) < 1e-9,

@@ -58,6 +58,7 @@ public partial class MainWindow : Control
     private BallState? _lastBallState;
 
     private TextureRect? _bobber;
+    private Texture2D[] _floatTextures = Array.Empty<Texture2D>();
     private Line2D? _line;
     private readonly Vector2[] _linePoints = new Vector2[13];
     private CastPowerBar? _powerBar;
@@ -68,9 +69,14 @@ public partial class MainWindow : Control
     private readonly InventoryService _inventory = new();
     private InventoryView _inventoryView = null!;
     private TextureRect _bank = null!;
+    private readonly RodShopView _shop = new() { Name = "RodShop", Size = SceneRect.Size,
+        MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly ScenePicker _picker = new() { Name = "ScenePicker", Size = SceneRect.Size,
         MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private FishingHud _hud = null!;
+    private (string Id, string Scene, FishingCondition Condition, int Count)? _baitPreview;
+    private bool PanelOpen => _quitDialogOpen || _inventoryView.IsOpen || _compendiumView.IsOpen
+        || _shop.Visible || _picker.Visible || _settlement.Visible;
     private CompendiumView _compendiumView = null!;
     private CompendiumService? _compendium;
     private InventoryLoadResult? _pendingCompendiumLoad;
@@ -143,10 +149,14 @@ public partial class MainWindow : Control
         ApplyMode(expanded: false);
         _desktop.PlaceAtDefaultRightMiddle(BallRect);
 
-        if (!_gameplay.Initialize(_desktop, SceneRect))
+        if (!_gameplay.Initialize(_desktop, SceneRect, _inventory.Rod))
             GD.PushError("鱼种配置加载失败");
         else
+        {
             InitializeCompendium();
+            SyncGear();
+            _gameplay.BaitConsumed += OnBaitConsumed;
+        }
 
         // 初始化完成后才开始启动页计时，避免加载耗时吃掉展示时长。
         BeginSplash();
@@ -183,7 +193,7 @@ public partial class MainWindow : Control
         }
     }
 
-    /// <summary>主入口：鱼篓打开时只处理面板交互（钓鱼冻结）；否则先处理悬浮球/主界面切换，再推进玩法并绘制同一帧的反馈。</summary>
+    /// <summary>先处理窗口收放，再把输入交给当前页面或钓场。</summary>
     public override void _Process(double delta)
     {
         float dt = (float)delta;
@@ -210,7 +220,9 @@ public partial class MainWindow : Control
 
         if (_gameplay?.Clock != null)
         {
-            _gameplay.AdvanceClock(delta);
+            // 收起时保留页面，游戏日仍按悬浮球规则走时。
+            if (FishingClock.RunsInView(_expanded, PanelOpen))
+                _gameplay.AdvanceClock(delta);
             _compendiumView.SetCondition(_gameplay.Clock.Condition);
             _hud.SetClock(_gameplay.Clock);
         }
@@ -219,11 +231,24 @@ public partial class MainWindow : Control
             return;
         if (_quitDialogOpen)
         {
+            _leaveTimer = 0;
             UpdateQuitDialog(hasCursor, cursor, pressed, escapePressed);
             UpdateView(dt);
             return;
         }
 
+        bool wasExpanded = _expanded;
+        UpdatePresence(dt, pressed);
+        // 隐藏页面不能接收桌面输入，展开当帧的坐标也仍属于悬浮球。
+        if (PanelOpen && (!_expanded || !wasExpanded))
+        {
+            _gameplay?.SyncPointerBaseline();
+            UpdateView(dt);
+            return;
+        }
+
+        // 宽限期内点到其他窗口，不应被当成点击面板外的遮罩。
+        pressed = pressed && hasCursor && MainBounds.HasPoint(cursor);
         if (_inventoryView.IsOpen)
         {
             UpdateInventoryOpen(hasCursor, cursor, pressed, released, escapePressed, wheelDelta);
@@ -237,23 +262,31 @@ public partial class MainWindow : Control
             return;
         }
 
+        if (_shop.Visible)
+        {
+            var order = _shop.HandleInput(hasCursor ? cursor - SceneRect.Position : new Vector2(-1, -1),
+                pressed && hasCursor, escapePressed);
+            if (order != null)
+                OnOrder(order);
+            _gameplay?.SyncPointerBaseline();
+            UpdateView(dt);
+            return;
+        }
+
         if (_picker.Visible)
         {
             string? selected = _picker.HandleInput(hasCursor ? cursor - SceneRect.Position : new Vector2(-1, -1),
                 pressed && hasCursor, escapePressed);
             if (selected != null && selected != _gameplay?.CurrentSceneId && ChangeScene(selected))
                 SaveInventory("切换钓场");
-            _leaveTimer = 0;
             _gameplay?.SyncPointerBaseline();
             UpdateView(dt);
             return;
         }
 
-        UpdatePresence(dt, pressed);
-
         bool canBrowse = _expanded && !_settlement.Visible && CanBrowse(_gameplay?.Session);
         Vector2 sceneLocal = cursor - SceneRect.Position;
-        var target = canBrowse && hasCursor ? FishingHud.HitTest(sceneLocal) : FishingHud.Item.None;
+        var target = canBrowse && hasCursor ? _hud.HitTest(sceneLocal) : FishingHud.Item.None;
         bool basketHover = canBrowse && hasCursor && InventoryView.IsOnBasket(sceneLocal);
         _inventoryView.SetBasketHover(basketHover);
 
@@ -263,6 +296,8 @@ public partial class MainWindow : Control
                 OpenCompendium();
             else if (target == FishingHud.Item.Scene)
                 OpenScenePicker();
+            else if (target == FishingHud.Item.Shop)
+                OpenShop();
             else if (basketHover)
                 OpenInventory();
             _gameplay?.SyncPointerBaseline();
@@ -273,8 +308,7 @@ public partial class MainWindow : Control
         }
 
         UpdateView(dt);
-        _hud.Visible = _expanded && !_picker.Visible && !_inventoryView.IsOpen && !_compendiumView.IsOpen && !_settlement.Visible;
-        _hud.SetNavigation(CanBrowse(_gameplay?.Session), target);
+        _hud.SetNavigation(CanBrowse(_gameplay?.Session), target, sceneLocal);
     }
 
     /// <summary>鱼篓和图鉴共用空闲时段，避免抢走起钩、遛鱼和结算点击。</summary>
@@ -325,6 +359,18 @@ public partial class MainWindow : Control
         _gameplay?.SyncPointerBaseline();
     }
 
+    /// <summary>店铺直接覆盖钓场，关闭后回到原来的钓鱼阶段。</summary>
+    private void OpenShop()
+    {
+        if (_gameplay?.Catalog is not { } catalog)
+            return;
+        var scene = catalog.GetScene(_gameplay.CurrentSceneId);
+        var baits = catalog.Species.Where(Tackle.Supports)
+            .Where(fish => _inventory.Gear.Count(fish.Id) > 0 || scene.Slots.Any(slot => slot.FishId == fish.Id))
+            .Select(fish => fish.Id).Prepend(Tackle.Universal).Select(_gameplay.DescribeBait).ToList();
+        _shop.Open(_inventory, _inventoryStore?.CanSave == true, _floatTextures, baits, catalog, _gameplay.Clock.Condition);
+    }
+
     private void OpenInventory()
     {
         _inventoryView.Open(_inventory.Items, _inventory.Gold);
@@ -334,7 +380,6 @@ public partial class MainWindow : Control
     private void CloseInventory(string reason)
     {
         _inventoryView.Close();
-        _leaveTimer = 0;
         GD.Print($"[Inventory] 关闭鱼篓（{reason}）");
     }
 
@@ -380,7 +425,6 @@ public partial class MainWindow : Control
     private void CloseCompendium(string reason)
     {
         _compendiumView.Close();
-        _leaveTimer = 0;
         GD.Print($"[Compendium] 关闭图鉴（{reason}）");
     }
 
@@ -427,7 +471,7 @@ public partial class MainWindow : Control
         _inventoryStore = new InventoryStore(path);
         InventoryLoadResult result = _inventoryStore.Load();
         _pendingCompendiumLoad = result;
-        _inventory.Load(result.Items, result.Gold);
+        _inventory.Load(result.Items, result.Gold, result.Rod, result.Gear);
         _saveSession = new InventorySaveSession(_inventoryStore);
 
         switch (result.Status)
@@ -590,6 +634,7 @@ public partial class MainWindow : Control
     /// </summary>
     private void OnFishCaught(FishCatch fish)
     {
+        _baitPreview = null;
         // 收鱼动画结束后才展示本次进度，每次钓获都要清空上次结果。
         _discovery = null;
         bool inventoryChanged = false;
@@ -665,6 +710,67 @@ public partial class MainWindow : Control
             SaveInventory(inventoryChanged ? "入库" : "图鉴");
     }
 
+    /// <summary>只在出没条件、道具或渔获变化时重新检查，避免每帧构造鱼池。</summary>
+    private void UpdateBaitPreview(FishingGameplay game)
+    {
+        string id = game.Bait;
+        int count = _inventory.Gear.Count(id);
+        var key = (id, game.CurrentSceneId, game.Clock.Condition, count);
+        if (_baitPreview == key)
+            return;
+        _baitPreview = key;
+        _hud.SetBait(id == "" ? null : game.DescribeBait(id), count);
+    }
+
+    /// <summary>已抛出的竿保留原装备，禁止保存时暂停耗饵。</summary>
+    private void SyncGear()
+    {
+        if (_gameplay == null)
+            return;
+        _gameplay.Session.EquipRod(_inventory.Rod);
+        _gameplay.Session.FloatLevel = _inventory.Gear.FloatLevel;
+        _gameplay.Bait = _inventoryStore?.CanSave == true ? _inventory.Gear.Active : "";
+    }
+
+    /// <summary>松手抽鱼后立即保存，收竿或跑鱼不返还鱼饵。</summary>
+    private void OnBaitConsumed(string id)
+    {
+        if (!_inventory.TryConsumeBait(id))
+            return;
+        SyncGear();
+        SaveInventory("使用鱼饵");
+        if (_inventory.Gear.Active == "")
+            SetNotice("鱼饵已用完，下一竿将空钩");
+    }
+
+    /// <summary>金币与装备同次保存，沿用鱼篓的失败重试机制。</summary>
+    private void OnOrder(RodShopView.Order order)
+    {
+        if (_inventoryStore?.CanSave != true || _gameplay?.Catalog is not { } catalog)
+            return;
+        bool success = order.Kind switch
+        {
+            RodShopView.ActionKind.Rod => _inventory.TryUpgradeRod(order.Id),
+            RodShopView.ActionKind.Float => _inventory.TryUpgradeFloat(order.Level),
+            RodShopView.ActionKind.Bait => _inventory.TryBuyBait(order.Id, catalog),
+            RodShopView.ActionKind.Equip => _inventory.TryEquipBait(order.Id),
+            _ => false
+        };
+        if (!success)
+            return;
+        SyncGear();
+        SaveInventory("渔具商店");
+        // 鱼饵状态由主界面直接显示，购买时自动装备也无需横幅。
+        string? name = order.Kind switch
+        {
+            RodShopView.ActionKind.Rod => FishingRods.Find(order.Id)!.Name,
+            RodShopView.ActionKind.Float => Tackle.Floats[order.Level].Name,
+            _ => null
+        };
+        if (name != null)
+            SetNotice($"已装备{name}，下一竿生效");
+    }
+
     /// <summary>单独出售选中格子的 1 条鱼，立即存档并刷新面板；金币达到上限时保持原状态并提示。</summary>
     private void OnSellOneRequested(InventoryItem item)
     {
@@ -731,7 +837,7 @@ public partial class MainWindow : Control
             RefreshBanner();
             return;
         }
-        if (_saveSession.Save(_inventory.Items, _inventory.Gold, action, _compendium?.ExportSave()))
+        if (_saveSession.Save(_inventory.Items, _inventory.Gold, action, _compendium?.ExportSave(), _inventory.Rod, _inventory.Gear))
         {
             RefreshBanner();
             return;
@@ -745,7 +851,7 @@ public partial class MainWindow : Control
     {
         if (_saveSession == null || !_saveSession.HasPendingSave)
             return true;
-        SaveRetryResult result = _saveSession.Retry(_inventory.Items, _inventory.Gold, _compendium?.ExportSave());
+        SaveRetryResult result = _saveSession.Retry(_inventory.Items, _inventory.Gold, _compendium?.ExportSave(), _inventory.Rod, _inventory.Gear);
         if (result == SaveRetryResult.Succeeded)
         {
             GD.Print($"[Inventory] 存档补存成功：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，持有 {_inventory.Gold} 金币");
@@ -772,7 +878,7 @@ public partial class MainWindow : Control
 
         if (_saveSession is { HasPendingSave: true })
         {
-            SaveRetryResult retry = _saveSession.Tick(dt, _inventory.Items, _inventory.Gold, _compendium?.ExportSave());
+            SaveRetryResult retry = _saveSession.Tick(dt, _inventory.Items, _inventory.Gold, _compendium?.ExportSave(), _inventory.Rod, _inventory.Gear);
             if (retry == SaveRetryResult.Succeeded)
             {
                 GD.Print($"[Inventory] 存档补存成功：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，持有 {_inventory.Gold} 金币");
@@ -984,12 +1090,25 @@ public partial class MainWindow : Control
             SetExpanded(false);
     }
 
+    /// <summary>只切换窗口形态，保留页面和浏览位置。</summary>
     private void SetExpanded(bool expanded)
     {
         if (_expanded == expanded)
             return;
 
         ApplyMode(expanded);
+
+        if (!expanded)
+        {
+            _inventoryView.HandleRelease();
+            _inventoryView.ClearHover();
+            _compendiumView.HandleRelease();
+            _compendiumView.ClearHover();
+        }
+        else if (_shop.Visible && _gameplay != null)
+        {
+            _shop.RefreshConditions(_gameplay.Clock.Condition, _gameplay.DescribeBait);
+        }
 
         // 先切回悬浮球轮廓再回锚点：夹取按当前轮廓计算，若仍按主界面轮廓夹取，贴边的球会回不到按下位置
         if (!expanded && _restoreBallAnchor && _desktop != null)
@@ -1062,8 +1181,11 @@ public partial class MainWindow : Control
             _effects.UpdateWeather((float)(clock.ExactMinute / 60), clock.State.Weather == FishingWeather.Rain, delta);
         }
         _effects.Sync(delta, s, anchor, catchTexture);
-        _settlement.SetCatch(s.Catch, s.Catch != null && _effects.IsCatchSettlementReady, _discovery);
+        _settlement.SetResult(s, _effects.IsCatchSettlementReady, _discovery);
         UpdatePowerBar(_powerBar, s);
+        _hud.Visible = _expanded && !PanelOpen;
+        if (_hud.Visible)
+            UpdateBaitPreview(_gameplay);
 
         _gauge.Visible = s.Phase == FishingPhase.Fighting;
         if (_gauge.Visible)
@@ -1072,6 +1194,8 @@ public partial class MainWindow : Control
         _bobber.Visible = _line.Visible = _effects.BobberPosition.HasValue;
         if (_effects.BobberPosition is Vector2 position)
         {
+            // 收竿动画也沿用松手时的外观，避免中途升级导致浮漂突然变样。
+            _bobber.Texture = _floatTextures[s.CastFloatLevel];
             _bobber.Position = (SceneRect.Position + position - BobberWaterline).Round();
             SetLine(SceneRect.Position + _effects.RodTip, _bobber.Position + Vector2.Right * BobberWaterline.X);
         }
@@ -1140,7 +1264,14 @@ public partial class MainWindow : Control
             Antialiased = true, Visible = false,
         };
         _mainUi.AddChild(_line);
-        _bobber = AddArt("Bobber", "float", new Rect2(Vector2.Zero, BobberSize));
+        _floatTextures = Tackle.Floats.Select(tier =>
+            GD.Load<Texture2D>($"res://assets/art/spring/{tier.Asset}.png")).ToArray();
+        _bobber = new TextureRect
+        {
+            Name = "Bobber", Texture = _floatTextures[0], Size = BobberSize,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        _mainUi.AddChild(_bobber);
         _bobber.Visible = false;
         AddArt("SceneFrame", "frame", SceneRect);
 
@@ -1194,6 +1325,7 @@ public partial class MainWindow : Control
         _compendiumView.EntryReadRequested += OnCompendiumEntryReadRequested;
         _mainUi.AddChild(_compendiumView);
         _mainUi.AddChild(_picker);
+        _mainUi.AddChild(_shop);
 
         BuildSaveBanner();
         BuildQuitDialog();

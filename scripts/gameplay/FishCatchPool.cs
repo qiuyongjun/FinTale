@@ -43,7 +43,7 @@ public sealed class FishCatchPool
                 result.Status == PickStatus.ConfigError);
         if (!_configs.TryGetValue(result.Fish.Id, out FishConfig? config))
             return FishDrawResult.Fail($"缺少鱼种配置：{result.Fish.Id}", isConfigError: true);
-        return FishDrawResult.Ok(config, result.UsedGuarantee, result.GuaranteeHint);
+        return FishDrawResult.Ok(config, result.UsedGuarantee, result.GuaranteeHint) with { BaitUsed = result.BaitUsed };
     }
 
     /// <summary>成功钓获后更新当地图鉴点亮的鱼种与分区保底计数。</summary>

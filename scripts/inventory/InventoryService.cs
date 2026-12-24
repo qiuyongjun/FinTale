@@ -1,7 +1,23 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
+using FinTale.Fishing;
 
 namespace FinTale.Inventory;
+
+public sealed class TackleData
+{
+    public int FloatLevel { get; set; }
+    public string Active { get; set; } = "";
+    public Dictionary<string, int> Stock { get; set; } = new();
+
+    internal bool Valid => FloatLevel >= 0 && FloatLevel < Tackle.Floats.Count
+        && Stock != null && Stock.All(p => !string.IsNullOrWhiteSpace(p.Key) && p.Value is > 0 and <= Tackle.MaxStock)
+        && Active != null && (Active == "" || Stock.ContainsKey(Active));
+
+    /// <summary>未购买的鱼饵按零库存显示。</summary>
+    public int Count(string id) => Stock.GetValueOrDefault(id);
+}
 
 /// <summary>
 /// 鱼篓库存：入库堆叠、排序、数量与价值统计、出售与金币、收藏锁定。纯 C#、不依赖 Godot。
@@ -19,6 +35,67 @@ public sealed class InventoryService
 
     /// <summary>持有金币（出售获得，随存档保存），范围 0~<see cref="InventoryLimits.MaxGold"/>。</summary>
     public int Gold { get; private set; }
+    public string Rod { get; private set; } = FishingRods.Default;
+
+    /// <summary>核对确认时看到的目标，避免重复点击或过期报价扣错钱。</summary>
+    public bool TryUpgradeRod(string targetId)
+    {
+        var next = FishingRods.Next(Rod);
+        if (next == null || next.Id != targetId || Gold < next.Cost)
+            return false;
+
+        Gold -= next.Cost;
+        Rod = next.Id;
+        return true;
+    }
+
+    public TackleData Gear { get; private set; } = new();
+
+    /// <summary>浮漂逐级永久升级。</summary>
+    public bool TryUpgradeFloat(int level)
+    {
+        if (level != Gear.FloatLevel + 1 || level >= Tackle.Floats.Count || Gold < Tackle.Floats[level].Cost)
+            return false;
+        Gold -= Tackle.Floats[level].Cost;
+        Gear.FloatLevel = level;
+        return true;
+    }
+
+    /// <summary>整包购买并自动装饵，避免扣款后只有部分入库。</summary>
+    public bool TryBuyBait(string id, FishCatalog catalog)
+    {
+        if (id != Tackle.Universal && (!catalog.TryGetSpecies(id, out var fish) || !Tackle.Supports(fish)))
+            return false;
+        int cost = Tackle.Price(id);
+        if (Gold < cost || Gear.Count(id) > Tackle.MaxStock - Tackle.Pack)
+            return false;
+        Gold -= cost;
+        Gear.Stock[id] = Gear.Count(id) + Tackle.Pack;
+        Gear.Active = id;
+        return true;
+    }
+
+    /// <summary>允许主动停用，留给合适的钓场。</summary>
+    public bool TryEquipBait(string id)
+    {
+        if (id != "" && Gear.Count(id) == 0)
+            return false;
+        Gear.Active = id;
+        return true;
+    }
+
+    /// <summary>仅在成功抽鱼且鱼饵生效时扣除，耗尽自动卸下。</summary>
+    public bool TryConsumeBait(string id)
+    {
+        if (id == "" || id != Gear.Active || Gear.Count(id) == 0)
+            return false;
+        if (--Gear.Stock[id] == 0)
+        {
+            Gear.Stock.Remove(id);
+            Gear.Active = "";
+        }
+        return true;
+    }
 
     public bool IsEmpty => _items.Count == 0;
     public int SlotCount => _items.Count;
@@ -79,9 +156,11 @@ public sealed class InventoryService
     /// 用存档数据替换当前库存与金币；无效或越界的条目忽略，重复条目按入库规则合并（合并超过上限的后续条目忽略），
     /// 负金币或超过上限的金币夹取到合法范围。
     /// </summary>
-    public void Load(IEnumerable<InventoryItem> items, int gold = 0)
+    public void Load(IEnumerable<InventoryItem> items, int gold = 0, string rod = FishingRods.Default, TackleData? gear = null)
     {
         _items.Clear();
+        Gear = gear is { Valid: true } ? gear : new();
+        Rod = FishingRods.Find(rod)?.Id ?? FishingRods.Default;
         Gold = Math.Clamp(gold, 0, InventoryLimits.MaxGold);
         foreach (InventoryItem? item in items)
         {

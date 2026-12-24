@@ -57,7 +57,6 @@ public partial class FishDefinition : Resource
     [Export] public double FightInitialProgress { get; set; }
     [Export] public double FightInitialBar { get; set; }
     [Export] public double FightInitialFish { get; set; }
-    [Export] public double BarHalfHeight { get; set; }
     [Export] public double FishHalfHeight { get; set; }
     [Export] public double BarRiseSpeed { get; set; }
     [Export] public double BarFallSpeed { get; set; }
@@ -181,7 +180,6 @@ public partial class FishDefinition : Resource
             FightInitialProgress = FightInitialProgress,
             FightInitialBar = FightInitialBar,
             FightInitialFish = FightInitialFish,
-            BarHalfHeight = BarHalfHeight,
             FishHalfHeight = FishHalfHeight,
             BarRiseSpeed = BarRiseSpeed,
             BarFallSpeed = BarFallSpeed,
@@ -221,7 +219,7 @@ public partial class FishDefinition : Resource
         if (string.IsNullOrEmpty(DisplayName) || WaitMaxSeconds <= 0 || WaitMinSeconds < 0 || WaitMinSeconds > WaitMaxSeconds
             || BiteWindowSeconds <= 0 || CastChargeSeconds <= 0 || CastMaxHoldSeconds < 0 || CastFlightSeconds <= 0
             || MinCastPowerT < 0 || MinCastPowerT >= 1 || ProgressGainPerSecond <= 0 || ProgressDecayPerSecond <= 0
-            || BarHalfHeight <= 0 || FishHalfHeight <= 0 || BarRiseSpeed <= 0 || BarFallSpeed <= 0
+            || FishHalfHeight <= 0 || BarRiseSpeed <= 0 || BarFallSpeed <= 0
             || LateFightStartProgress < 0 || LateFightStartProgress >= 1 || LateFightSpeedBoost < 0
             || MaxStepSeconds <= 0 || DashSpeed <= 0 || MaxDashes < 0)
             throw new InvalidOperationException($"FishDefinition 配置不完整（{ResourcePath}）：请检查 Id/DisplayName 与各数值字段是否已填写");

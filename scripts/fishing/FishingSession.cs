@@ -51,8 +51,19 @@ public sealed class FishingSession
     private FailureReason _failure = FailureReason.None;
 
     public int Seed { get; }
-    /// <summary>当前装备鱼竿；首版默认竹鱼竿，品质按该鱼竿的概率表结算。</summary>
-    public string Rod { get; }
+    /// <summary>当前装备，松手后本次品质使用 CastRod。</summary>
+    public string Rod { get; private set; } = FishingRods.Default;
+    private FishingRods.Tier _castTier;
+    public int FloatLevel { get; set; }
+    public int CastFloatLevel { get; private set; }
+    private bool _universalBait;
+    public string CastRod => _castTier.Id;
+
+    /// <summary>等鱼时也能购物，换竿只影响下一次抛竿。</summary>
+    public void EquipRod(string rod)
+    {
+        Rod = FishingRods.Find(rod)?.Id ?? throw new ArgumentException("未知鱼竿", nameof(rod));
+    }
     /// <summary>最近一竿松手时的抽鱼请求（原始力度与力度分区）；取消蓄力不产生请求。</summary>
     public CastDrawRequest? LastDrawRequest { get; private set; }
     /// <summary>最近一次松手抽鱼失败的原因（用于提示换力度或记录配置错误）。</summary>
@@ -65,7 +76,8 @@ public sealed class FishingSession
     public bool IsSuccess => Phase == FishingPhase.Result && _failure == FailureReason.None;
     public double Progress => _progress;
     public double BarCenter => _barCenter;
-    public double BarHalfHeight => _cfg.BarHalfHeight;
+    // 条长只取决于抛竿时的鱼竿与浮漂，画面、碰撞和边界共用同一尺寸。
+    public double BarHalfHeight => Tackle.HalfHeight(_castTier, CastFloatLevel);
     public double FishPosition => _behavior?.Position ?? _cfg.FightInitialFish;
     public double FishHalfHeight => _cfg.FishHalfHeight;
     public bool IsTelegraphing => Phase == FishingPhase.Fighting && _behavior != null && _behavior.IsTelegraphing;
@@ -81,6 +93,7 @@ public sealed class FishingSession
     public bool HasFishOn => Phase is FishingPhase.Bite or FishingPhase.Fighting;
     public double BiteRemainingSeconds => Phase == FishingPhase.Bite ? Math.Max(0, _cfg.BiteWindowSeconds - _phaseTime) : 0;
     public string FishDisplayName => _cfg.DisplayName;
+    public string FishSpritePath => _cfg.SpritePath;
     public FishCatch? Catch { get; private set; }
 
     // 抛竿状态（供画面读取）
@@ -106,13 +119,14 @@ public sealed class FishingSession
         _cfg = cfg;
         _drawFish = drawFish;
         Seed = seed;
-        Rod = rod;
+        EquipRod(rod);
+        _castTier = FishingRods.Find(Rod)!;
         _rng = new Random(seed);
         _qualityRng = new Random(unchecked(seed * 397 ^ 0x2f6e2b1));
         _lengthRng = new Random(unchecked(seed * 131 + 0x7a3d));
     }
 
-    /// <summary>每次按下只处理当前阶段，成功结算时第一次点击只关闭结算。</summary>
+    /// <summary>每次按下只处理当前阶段，结算时第一次点击只关闭结算。</summary>
     public bool PressScene() => Phase switch
     {
         FishingPhase.Idle => BeginCharge(),
@@ -125,10 +139,11 @@ public sealed class FishingSession
     /// <summary>结算期间点击后回到待机，下一次点击才开始新一竿。</summary>
     public bool DismissResult()
     {
-        if (Phase != FishingPhase.Result || _failure != FailureReason.None)
+        if (Phase != FishingPhase.Result)
             return false;
 
         Catch = null;
+        _failure = FailureReason.None;
         EnterPhase(FishingPhase.Idle);
         return true;
     }
@@ -161,6 +176,9 @@ public sealed class FishingSession
         LastDrawError = null;
         LastDrawConfigError = false;
 
+        _castTier = FishingRods.Find(Rod)!;
+        CastFloatLevel = FloatLevel;
+        _universalBait = false;
         CastDrawRequest request = CastDrawRequest.ForPower(_lastCastPower);
         LastDrawRequest = request;
         if (_drawFish != null)
@@ -175,6 +193,7 @@ public sealed class FishingSession
                 return false;
             }
             _cfg = result.Fish;
+            _universalBait = result.BaitUsed == Tackle.Universal;
         }
 
         EnterPhase(FishingPhase.Casting);
@@ -272,6 +291,8 @@ public sealed class FishingSession
                 if (_phaseTime >= _cfg.CastFlightSeconds)
                 {
                     _waitDuration = NextRange(_cfg.WaitMinSeconds, _cfg.WaitMaxSeconds);
+                    if (_universalBait && _rng.Next(100) < 35)
+                        _waitDuration *= 0.5;
                     EnterPhase(FishingPhase.Waiting);
                 }
                 break;
@@ -285,14 +306,6 @@ public sealed class FishingSession
                 break;
             case FishingPhase.Fighting:
                 AdvanceFight(dt, reelHeld);
-                break;
-            case FishingPhase.Result:
-                // 成功结算必须由玩家点击关闭，失败沿用短暂展示后自动回待机。
-                if (_failure != FailureReason.None && _phaseTime >= _cfg.ResultDisplaySeconds)
-                {
-                    Catch = null;
-                    EnterPhase(FishingPhase.Idle);
-                }
                 break;
         }
     }
@@ -350,7 +363,7 @@ public sealed class FishingSession
         }
 
         int lengthCm = _cfg.SizeMaxCm > 0 ? _lengthRng.Next(_cfg.SizeMinCm, _cfg.SizeMaxCm + 1) : 0;
-        Catch = FishCatch.Create(_cfg, Rod, _qualityRng.Next(100), _perfect, lengthCm);
+        Catch = FishCatch.Create(_cfg, CastRod, _qualityRng.Next(100), _perfect, lengthCm);
         _failure = failure;
         EnterPhase(FishingPhase.Result);
         // 每次成功结算只触发一次，遛鱼成功与直收成功共用此入口

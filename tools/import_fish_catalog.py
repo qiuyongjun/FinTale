@@ -36,7 +36,7 @@ LEGACY_FIGHT_FIELDS = [
     "BiteWindowSeconds", "ResultDisplaySeconds",
     "CastChargeSeconds", "CastMaxHoldSeconds", "CastFlightSeconds", "MinCastPowerT",
     "FightInitialProgress", "FightInitialBar", "FightInitialFish",
-    "BarHalfHeight", "FishHalfHeight", "BarRiseSpeed", "BarFallSpeed",
+    "FishHalfHeight", "BarRiseSpeed", "BarFallSpeed",
     "ProgressGainPerSecond", "ProgressDecayPerSecond",
     "LateFightStartProgress", "LateFightSpeedBoost",
     "FishMargin", "CalmSpeedMin", "CalmSpeedMax", "CalmPauseMin", "CalmPauseMax",
@@ -271,6 +271,7 @@ def write_rules_csharp():
         f"    public const bool DefaultUseWeather = {cs_number(rules['use_weather'])};",
         f"    public const int DuplicateLimit = {cs_number(DATA['duplicate_limit'])};",
         f"    public const double BiteWindowSeconds = {cs_number(rules['bite_seconds'])};",
+        f"    public const double BarHalfHeight = {cs_number(rules['bar_half_height'])};",
         f"    public const double InitialProgress = {cs_number(rules['initial_progress'])};",
         f"    public const int PerfectRankBonus = {cs_number(rules['perfect_rank_bonus'])};",
         f"    /// <summary>游戏日 {rules['day_start']} 起点（时钟分钟）。</summary>",
@@ -310,7 +311,7 @@ def write_rules_csharp():
         lines.append(f"            WaitMinSeconds = {cs_number(wait[0])},")
         lines.append(f"            WaitMaxSeconds = {cs_number(wait[1])},")
         for json_key, cs_name in (
-            ("bar_half_height", "BarHalfHeight"),
+            ("interval_scale", "IntervalScale"),
             ("progress_gain_per_second", "ProgressGainPerSecond"),
             ("progress_decay_per_second", "ProgressDecayPerSecond"),
         ):

@@ -4,6 +4,8 @@ using System.Linq;
 
 namespace FinTale.Fishing;
 
+public sealed record BaitGuide(string Id, string Name, string Location, string Conditions, string Status, bool CanUse);
+
 public enum PickStatus
 {
     Ok,
@@ -19,7 +21,8 @@ public sealed record PickResult(
     FishZone Zone,
     bool UsedGuarantee,
     string? Error,
-    string? GuaranteeHint = null)
+    string? GuaranteeHint = null,
+    string BaitUsed = "")
 {
     public bool Success => Status == PickStatus.Ok && Fish != null;
 }
@@ -57,31 +60,71 @@ public sealed class FishPoolPicker
     public IReadOnlySet<string> LocalCaught(string sceneId) =>
         _litByScene.TryGetValue(sceneId, out HashSet<string>? lit) ? lit : EmptySet;
 
-    /// <summary>正式抽取：消耗自身随机序列；条件使用松手时的快照。</summary>
-    public PickResult Draw(CastSnapshot snapshot) => Draw(snapshot.SceneId, snapshot.Zone, snapshot.Condition);
+    /// <summary>预览下一竿，复用实际候选池，不推进随机序列或保底计数。</summary>
+    public BaitGuide DescribeBait(string id, string sceneId, FishingCondition condition)
+    {
+        if (id == Tackle.Universal)
+            return new(id, "通用鱼饵", "全部钓场 · 任意距离", "全天 · 天气不限", "当前可用", true);
+        if (!_catalog.TryGetSpecies(id, out var fish) || !Tackle.Supports(fish))
+            return new(id, "未知鱼饵", "", "", "无对应鱼种", false);
 
-    public PickResult Draw(string sceneId, FishZone zone, FishingCondition condition)
+        string name = fish.DisplayName + "专用饵";
+        var locations = _catalog.Scenes.SelectMany(scene => scene.Slots
+            .Where(slot => slot.FishId == id).Select(slot => (Scene: scene, slot.Zone))).ToList();
+        var local = locations.Find(entry => entry.Scene.Id == sceneId);
+        bool here = local.Scene != null;
+        string location = here ? $"{local.Scene!.DisplayName} · {CastZones.Label(local.Zone)}"
+            : string.Join(" / ", locations.Select(entry => $"{entry.Scene.DisplayName} · {CastZones.Label(entry.Zone)}"));
+        string conditions = FishAvailability.Describe(fish, condition);
+        var check = FishAvailability.Check(fish, condition, LocalCaught(sceneId));
+        var reasons = new List<string>();
+        if (!here)
+            reasons.Add("请切换钓场");
+        else if (!check.PrerequisiteMet)
+            reasons.Add("先钓到" + _catalog.GetSpecies(fish.RequiresCatch).DisplayName);
+        if (!check.TimeMet)
+            reasons.Add("时段不符");
+        if (!check.WeatherMet)
+            reasons.Add(fish.Weather == FishingWeather.Rain ? "需雨天" : "需晴天");
+        if (reasons.Count != 0)
+            return new(id, name, location, conditions, string.Join(" · ", reasons), false);
+
+        if (!TryBuildPool(sceneId, local.Zone, condition, out var pool, out _, out _, out _))
+            return new(id, name, location, conditions, "暂不可钓", false);
+        if (!pool.Exists(entry => entry.Species.Id == id))
+            return new(id, name, location, conditions, "保底优先，本竿只出新鱼", false);
+        if (pool.Count == 1)
+            return new(id, name, location, conditions, "当前只出目标鱼，无需用饵", false);
+        return new(id, name, location, conditions, "当前可钓", true);
+    }
+
+    /// <summary>正式抽取：消耗自身随机序列；条件使用松手时的快照。</summary>
+    public PickResult Draw(CastSnapshot snapshot) => Draw(snapshot.SceneId, snapshot.Zone, snapshot.Condition, snapshot.Bait);
+
+    public PickResult Draw(string sceneId, FishZone zone, FishingCondition condition, string bait = "")
     {
         if (!TryBuildPool(sceneId, zone, condition, out List<(FishSpecies Species, int Weight)> candidates,
                 out bool guaranteed, out string? guaranteeHint, out PickResult? failure))
             return failure!;
+        string used = ApplyBait(candidates, bait);
         int total = candidates.Sum(c => c.Weight);
-        return Select(zone, candidates, guaranteed, _rng.Next(total), guaranteeHint);
+        return Select(zone, candidates, guaranteed, _rng.Next(total), guaranteeHint) with { BaitUsed = used };
     }
 
     /// <summary>指定 0 到候选权重和-1 的随机点数，便于验证权重边界。</summary>
     public PickResult DrawWithRoll(CastSnapshot snapshot, int roll) =>
-        DrawWithRoll(snapshot.SceneId, snapshot.Zone, snapshot.Condition, roll);
+        DrawWithRoll(snapshot.SceneId, snapshot.Zone, snapshot.Condition, roll, snapshot.Bait);
 
-    public PickResult DrawWithRoll(string sceneId, FishZone zone, FishingCondition condition, int roll)
+    public PickResult DrawWithRoll(string sceneId, FishZone zone, FishingCondition condition, int roll, string bait = "")
     {
         if (!TryBuildPool(sceneId, zone, condition, out List<(FishSpecies Species, int Weight)> candidates,
                 out bool guaranteed, out string? guaranteeHint, out PickResult? failure))
             return failure!;
+        string used = ApplyBait(candidates, bait);
         int total = candidates.Sum(c => c.Weight);
         if (roll < 0 || roll >= total)
             throw new ArgumentOutOfRangeException(nameof(roll), roll, $"随机点数必须在 0–{total - 1} 范围内");
-        return Select(zone, candidates, guaranteed, roll, guaranteeHint);
+        return Select(zone, candidates, guaranteed, roll, guaranteeHint) with { BaitUsed = used };
     }
 
     /// <summary>
@@ -128,6 +171,28 @@ public sealed class FishPoolPicker
     {
         _catalog.GetScene(sceneId);
         _duplicates[(sceneId, zone)] = Math.Clamp(count, 0, FishingRules.DuplicateLimit);
+    }
+
+    /// <summary>保底和环境筛选优先，专用饵无法改变结果时不消耗。</summary>
+    private static string ApplyBait(List<(FishSpecies Species, int Weight)> pool, string bait)
+    {
+        if (string.IsNullOrEmpty(bait))
+            return "";
+        bool universal = bait == Tackle.Universal;
+        if (!universal && (pool.Count < 2 || !pool.Exists(c => c.Species.Id == bait && Tackle.Supports(c.Species))))
+            return "";
+
+        // 总权重过大时保留原抽取，避免倍增后超出随机数范围。
+        int multiplier = universal ? 2 : 3;
+        if (pool.Sum(c => (long)c.Weight) > int.MaxValue / multiplier)
+            return "";
+        for (int index = 0; index < pool.Count; index++)
+        {
+            var (fish, weight) = pool[index];
+            if (universal ? !fish.IsDirect : fish.Id == bait)
+                pool[index] = (fish, weight * multiplier);
+        }
+        return bait;
     }
 
     private bool TryBuildPool(
@@ -222,7 +287,7 @@ public sealed class FishPoolPicker
             if (condition.UseWeather && species.Weather != FishingWeather.Any)
                 availability.Add(species.Weather == FishingWeather.Rain ? "雨天" : "晴天");
             if (condition.UseTime && species.Windows.Count > 0)
-                availability.Add(string.Join("、", species.Windows.Select(FormatWindow)));
+                availability.Add(string.Join("、", species.Windows.Select(FishAvailability.FormatWindow)));
             if (availability.Count > 0)
                 parts.Add(string.Join(" ", availability));
             string hint = string.Join(" · ", parts);
@@ -232,18 +297,6 @@ public sealed class FishPoolPicker
                 break;
         }
         return hints.Count > 0 ? string.Join("，", hints) : null;
-    }
-
-    private static string FormatWindow(AvailabilityWindow window) =>
-        $"{FormatClock(window.StartMinute)}–{FormatClock(window.EndMinute)}";
-
-    private static string FormatClock(int timelineMinute)
-    {
-        // 游戏日终点 24:00 保持 24:00，避免与午夜 00:00 混淆；次日 02:00 仍显示 02:00。
-        if (timelineMinute == 24 * 60)
-            return "24:00";
-        int clock = ((timelineMinute % 1440) + 1440) % 1440;
-        return $"{clock / 60:00}:{clock % 60:00}";
     }
 
     private static PickResult Select(FishZone zone, List<(FishSpecies Species, int Weight)> candidates, bool guaranteed, int roll, string? guaranteeHint)

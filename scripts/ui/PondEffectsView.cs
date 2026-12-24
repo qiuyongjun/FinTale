@@ -56,6 +56,9 @@ public partial class PondEffectsView : Control
 
     private Vector2 _offset;
     private float _releaseAngle;
+    private const float TrailSeconds = 0.16f;
+    private readonly Queue<(Vector2 Tip, float Time)> _trail = new();
+    private string _rod = FishingRods.Default;
     private float _rodAngle = 30f;
     private Vector2 _castOrigin;
     private Vector2 _retrieveOrigin;
@@ -87,6 +90,7 @@ public partial class PondEffectsView : Control
         _fishShadows.Clear();
         _butterflies.Clear();
         _petals.Clear();
+        _trail.Clear();
         _retrieveK = 1;
         _initialized = false;
         EnsureInit();
@@ -166,9 +170,13 @@ public partial class PondEffectsView : Control
         if (_retrieveK < 1f)
             _retrieveK = _phase == FishingPhase.Idle ? Mathf.Min(_phaseTime / RetrieveSeconds, 1f) : 1f;
 
+        // 等鱼期间升级时，旧竿完成收杆动画后再换装。
+        bool useEquipped = _phase == FishingPhase.Charging || (_phase == FishingPhase.Idle && _retrieveK >= 1f);
+        _rod = useEquipped ? s.Rod : s.CastRod;
         _offset = FisherOffset();
         _rodAngle = RodAngle();
         RodTip = TipAt(Hand + _offset, _rodAngle);
+        UpdateRodTrail();
         BobberPosition = GetBobberPosition((float)s.CastDistanceT, (float)s.FishPosition);
 
         // 安静阶段的远处小涟漪（等待/蓄力/待机时水面不静止）
@@ -333,7 +341,8 @@ public partial class PondEffectsView : Control
 
         // ---- 人物精灵（像素级偏移动作） ----
         DrawAngler(_fisherTexture);
-        DrawRod();
+        DrawRodTrail();
+        RodArt.Draw(this, _rod, Hand + _offset, RodTip, _time);
         if (_phase == FishingPhase.Bite)
         {
             Vector2 signal = _landAnchor + new Vector2(-2, -34 + Mathf.Round(Mathf.Sin(_time * 12f) * 2));
@@ -426,7 +435,7 @@ public partial class PondEffectsView : Control
     /// <summary>蓄力时从肩前抬起，竿尖始终留在画面内。</summary>
     private static float RaiseAngle(float power) => 43f + power * 31f;
 
-    /// <summary>握把是旋转中心，竿尖同时供绘制竹竿与连接鱼线使用。</summary>
+    /// <summary>握把是旋转中心，竿尖同时供绘制鱼竿与连接鱼线使用。</summary>
     private static Vector2 TipAt(Vector2 grip, float degrees)
     {
         return (grip + Vector2.Left.Rotated(Mathf.DegToRad(degrees)) * RodLength).Round();
@@ -466,20 +475,33 @@ public partial class PondEffectsView : Control
             new Rect2(Vector2.Zero, upper), _atmosphere.ActorTint);
     }
 
-    /// <summary>细竹竿从手心向外逐渐收细，线轮跟随握柄转动。</summary>
-    private void DrawRod()
+    /// <summary>只记录挥竿的短时轨迹，按时间淘汰，避免不同刷新率下残影长短不一。</summary>
+    private void UpdateRodTrail()
     {
-        Vector2 grip = Hand + _offset;
-        Vector2 mid = grip.Lerp(RodTip, 0.52f).Round() + Vector2.Up * 2;
-        Color ink = new("492334");
-        DrawLine(grip, mid, ink, 3);
-        DrawLine(mid, RodTip, ink, 2);
-        DrawLine(grip, mid, new Color("ffbf55"), 1);
-        DrawLine(mid, RodTip, new Color("e59742"), 1);
-        DrawRect(new Rect2(mid - Vector2.One, new Vector2(2, 3)), ink);
-        Vector2 reel = grip.Lerp(mid, 0.22f).Round() + Vector2.Down;
-        DrawRect(new Rect2(reel - Vector2.One, Vector2.One * 4), ink);
-        DrawRect(new Rect2(reel, Vector2.One * 2), new Color("e3f5db"));
+        if (_rod != FishingRods.Iridium)
+        {
+            _trail.Clear();
+            return;
+        }
+        while (_trail.TryPeek(out var first) && _time - first.Time >= TrailSeconds)
+            _trail.Dequeue();
+        if (_phase is FishingPhase.Casting or FishingPhase.Charging or FishingPhase.Result || _retrieveK < 1)
+            _trail.Enqueue((RodTip, _time));
+    }
+
+    /// <summary>在真实竿尖后方画渐隐紫光，静止和轻微呼吸时不留亮斑。</summary>
+    private void DrawRodTrail()
+    {
+        if (!_trail.TryPeek(out var last))
+            return;
+        foreach (var point in _trail)
+        {
+            if (point.Tip.DistanceSquaredTo(last.Tip) < 4)
+                continue;
+            float alpha = 1 - (_time - point.Time) / TrailSeconds;
+            DrawLine(last.Tip, point.Tip, new Color(0.75f, 0.42f, 1, alpha * 0.8f), 2);
+            last = point;
+        }
     }
 
     /// <summary>动作使用整数像素，避免小尺寸精灵产生采样抖动。</summary>

@@ -22,7 +22,8 @@ public sealed record FishDrawResult(
     string? Error,
     bool IsConfigError,
     bool UsedGuarantee = false,
-    string? GuaranteeHint = null)
+    string? GuaranteeHint = null,
+    string BaitUsed = "")
 {
     public bool Success => Fish != null;
 

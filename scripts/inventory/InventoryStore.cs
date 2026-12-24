@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FinTale.Collection;
+using FinTale.Fishing;
 
 namespace FinTale.Inventory;
 
@@ -101,13 +102,13 @@ public sealed class InventoryStore
     }
 
     /// <summary>按 Load 确定的策略保存（含 v3 图鉴数据）；被禁止时不会触碰磁盘，直接返回 false 并给出原因。</summary>
-    public bool Save(IEnumerable<InventoryItem> items, int gold, out string? error, CompendiumSaveData? compendium = null)
+    public bool Save(IEnumerable<InventoryItem> items, int gold, out string? error, CompendiumSaveData? compendium = null, string rod = FishingRods.Default, TackleData? gear = null)
     {
         if (_blockReason != null)
         {
             error = _blockReason;
             return false;
         }
-        return InventorySave.Save(_path, items, gold, out error, compendium);
+        return InventorySave.Save(_path, items, gold, out error, compendium, rod, gear);
     }
 }

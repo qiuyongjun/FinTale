@@ -25,7 +25,6 @@ public static class FightBaseline
             FightInitialProgress = FishingRules.InitialProgress,
             FightInitialBar = 0.5,
             FightInitialFish = 0.5,
-            BarHalfHeight = easy.BarHalfHeight,
             FishHalfHeight = 0.045,
             BarRiseSpeed = 0.76,
             BarFallSpeed = 0.62,
@@ -98,7 +97,11 @@ public static class DifficultyPresets
         ApplyCommon(cfg, fish);
         cfg.WaitMinSeconds = fish.HasWaitOverride ? fish.WaitMinSeconds : profile.WaitMinSeconds;
         cfg.WaitMaxSeconds = fish.HasWaitOverride ? fish.WaitMaxSeconds : profile.WaitMaxSeconds;
-        cfg.BarHalfHeight = profile.BarHalfHeight;
+        // 只缩放停顿和后续冲刺间隔，保留开局反应时间及冲刺预警。
+        cfg.CalmPauseMin *= profile.IntervalScale;
+        cfg.CalmPauseMax *= profile.IntervalScale;
+        cfg.DashIntervalMin *= profile.IntervalScale;
+        cfg.DashIntervalMax *= profile.IntervalScale;
         cfg.ProgressGainPerSecond = profile.ProgressGainPerSecond;
         cfg.ProgressDecayPerSecond = profile.ProgressDecayPerSecond;
         cfg.CalmSpeedMin = profile.CalmSpeedMin;

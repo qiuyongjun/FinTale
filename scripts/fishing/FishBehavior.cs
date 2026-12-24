@@ -39,6 +39,7 @@ public sealed class FishBehavior
         double nextDash = NextRange(rng, cfg.DashFirstDelayMin, cfg.DashFirstDelayMax);
         double nextPull = NextRange(rng, cfg.PullIntervalMin, cfg.PullIntervalMax);
         int dashCount = 0;
+        int lastDirection = 0;
 
         while (cursor < HorizonSeconds)
         {
@@ -52,6 +53,7 @@ public sealed class FishBehavior
                     double target = pos > 0.5 ? NextRange(rng, min, Math.Min(max, 0.35)) : NextRange(rng, Math.Max(min, 0.65), max);
                     double duration = Math.Max(0.1, Math.Abs(target - pos) / Math.Max(0.05, cfg.DashSpeed));
                     _segments.Add(new Segment(cursor, cursor + duration, pos, target, true));
+                    lastDirection = Math.Sign(target - pos);
                     pos = target;
                     cursor += duration;
                     dashCount++;
@@ -82,8 +84,12 @@ public sealed class FishBehavior
 
             // 平稳游动：向随机目标移一段，然后短暂停留，直到下一个事件时刻
             double slot = eventTime - cursor;
-            double distance = NextRange(rng, cfg.CalmMoveMin, cfg.CalmMoveMax)
-                * CalmDirection(pos, min, max, cfg.DownChance, rng);
+            double stride = NextRange(rng, cfg.CalmMoveMin, cfg.CalmMoveMax);
+            // 极难鱼停顿后有机会直接折返，其余移动保留鱼种的方向偏好。
+            bool reverse = cfg.Profile == FishProfiles.Master && lastDirection != 0
+                && pos > min && pos < max && rng.NextDouble() < 0.45;
+            lastDirection = reverse ? -lastDirection : CalmDirection(pos, min, max, cfg.DownChance, rng);
+            double distance = stride * lastDirection;
             double targetPos = Math.Clamp(pos + distance, min, max);
             double speed = Math.Max(0.05, NextRange(rng, cfg.CalmSpeedMin, cfg.CalmSpeedMax));
             double moveDuration = Math.Abs(targetPos - pos) / speed;

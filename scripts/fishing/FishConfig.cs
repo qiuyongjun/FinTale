@@ -48,7 +48,6 @@ public sealed class FishConfig
     public double FightInitialProgress = FishingRules.InitialProgress;    // 初始捕获进度
     public double FightInitialBar = 0.5;          // 接鱼条初始中心位置
     public double FightInitialFish = 0.5;         // 鱼初始位置
-    public double BarHalfHeight = 0.11;           // 接鱼条半高
     public double FishHalfHeight = 0.045;         // 鱼标记半高（与接鱼条半高相加为重叠容差）
     public double BarRiseSpeed = 0.72;            // 按住：接鱼条每秒上升（量程/秒）
     public double BarFallSpeed = 0.64;            // 松开：接鱼条每秒下沉（量程/秒）

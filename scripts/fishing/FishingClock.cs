@@ -28,6 +28,9 @@ public sealed class FishingClock
             ? saved : new ClockState(0, RollWeather(), 1, RollWeather());
     }
 
+    /// <summary>悬浮球继续走时，面板占用的时间在关闭后也不补算。</summary>
+    public static bool RunsInView(bool expanded, bool panelOpen) => !expanded || !panelOpen;
+
     /// <summary>凌晨两点直接换日，保留跨日余量，连续两天同天气后预报必变。</summary>
     public bool Advance(double delta)
     {

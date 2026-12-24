@@ -8,11 +8,13 @@ using FinTale.Fishing;
 
 namespace FinTale.Inventory;
 
-/// <summary>本地 JSON 存档的数据结构（带版本号，便于以后迁移）。v2 起包含金币与锁定，v3 起包含图鉴数据。</summary>
+/// <summary>本地 JSON 存档的数据结构（带版本号，便于以后迁移）。v2 起包含金币与锁定，v3 起包含图鉴数据，v4 起保存鱼竿，v5 起保存鱼饵与浮漂。</summary>
 public sealed class InventorySaveData
 {
     public int Version { get; set; } = InventorySave.CurrentVersion;
     public int Gold { get; set; }
+    public TackleData Gear { get; init; } = new();
+    public string Rod { get; set; } = FishingRods.Default;
     public List<InventoryItem> Items { get; set; } = new();
     public CompendiumSaveData Compendium { get; set; } = new();
 }
@@ -43,6 +45,8 @@ public sealed class InventoryLoadResult
     public InventoryLoadStatus Status { get; init; }
     public List<InventoryItem> Items { get; init; } = new();
     public int Gold { get; init; }
+    public TackleData Gear { get; init; } = new();
+    public string Rod { get; init; } = FishingRods.Default;
     public string? Error { get; init; }
     public int Version { get; init; }
 
@@ -69,8 +73,8 @@ public sealed class InventoryLoadResult
 /// </summary>
 public static class InventorySave
 {
-    /// <summary>v1：仅物品列表；v2：新增金币与每格锁定；v3：新增图鉴纪录、分区重复计数、解锁场景与上次场景。</summary>
-    public const int CurrentVersion = 3;
+    /// <summary>v1：仅物品列表；v2：新增金币与每格锁定；v3：新增图鉴纪录、分区重复计数、解锁场景与上次场景；v4：新增鱼竿；v5：新增鱼饵与浮漂；v6：新增锦鲤漂。</summary>
+    public const int CurrentVersion = 6;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -154,6 +158,21 @@ public static class InventorySave
 
             bool goldAdjusted = rawGold < 0 || rawGold > InventoryLimits.MaxGold;
             int gold = rawGold < 0 ? 0 : rawGold > InventoryLimits.MaxGold ? InventoryLimits.MaxGold : (int)rawGold;
+
+            string rod = FishingRods.Default;
+            bool rodAdjusted = false;
+            if (version >= 4)
+            {
+                // 单个装备字段损坏时保留金币、鱼篓和图鉴，并沿用异常存档备份流程。
+                if (TryGetProperty(root, "rod", out var elementRod)
+                    && elementRod.ValueKind == JsonValueKind.String
+                    && FishingRods.Find(elementRod.GetString()) is { } tier)
+                    rod = tier.Id;
+                else
+                    rodAdjusted = true;
+            }
+
+            TackleData gear = ReadGear(root, version, out bool gearAdjusted);
 
             var items = new List<InventoryItem>();
             var indexByKey = new Dictionary<(string Category, string ItemId, string Quality), int>();
@@ -321,13 +340,17 @@ public static class InventorySave
                 compendium.LastScene = lastSceneElement.GetString()?.Trim() ?? "";
             }
 
-            if (dropped > 0 || goldAdjusted || droppedCompendium > 0)
+            if (dropped > 0 || gearAdjusted || rodAdjusted || goldAdjusted || droppedCompendium > 0)
             {
                 var reasons = new List<string>();
                 if (dropped > 0)
                     reasons.Add($"已忽略 {dropped} 个异常条目");
                 if (droppedCompendium > 0)
                     reasons.Add($"已忽略 {droppedCompendium} 个异常图鉴条目");
+                if (gearAdjusted)
+                    reasons.Add("鱼饵或浮漂数据异常，已保留有效渔具");
+                if (rodAdjusted)
+                    reasons.Add("鱼竿数据无效，已恢复竹鱼竿");
                 if (goldAdjusted)
                     reasons.Add($"金币已调整到 0~{InventoryLimits.MaxGold} 范围内");
                 return new InventoryLoadResult
@@ -335,6 +358,7 @@ public static class InventorySave
                     Status = InventoryLoadStatus.Recovered,
                     Items = items,
                     Gold = gold,
+                    Rod = rod, Gear = gear,
                     Version = version,
                     DroppedItemCount = dropped,
                     DroppedCompendiumEntryCount = droppedCompendium,
@@ -349,6 +373,7 @@ public static class InventorySave
                 Status = InventoryLoadStatus.Ok,
                 Items = items,
                 Gold = gold,
+                Rod = rod, Gear = gear,
                 Version = version,
                 Compendium = compendium,
             };
@@ -358,7 +383,49 @@ public static class InventorySave
     private static InventoryLoadResult Corrupt(string message) =>
         new() { Status = InventoryLoadStatus.Corrupt, Error = message };
 
-    /// <summary>大小写不敏感地查找顶层属性（与反序列化选项 PropertyNameCaseInsensitive 保持一致）。</summary>
+    /// <summary>分项恢复渔具，单种鱼饵损坏不影响其他库存和浮漂。</summary>
+    private static TackleData ReadGear(JsonElement root, int version, out bool adjusted)
+    {
+        var gear = new TackleData();
+        adjusted = false;
+        if (version < 5)
+            return gear;
+        if (!TryGetProperty(root, "gear", out var data) || data.ValueKind != JsonValueKind.Object)
+        {
+            adjusted = true;
+            return gear;
+        }
+
+        // v5 只有三档，原来的第 2 档星辉漂在 v6 改为第 3 档。
+        int levels = version == 5 ? 3 : Tackle.Floats.Count;
+        if (TryGetProperty(data, "floatLevel", out var value) && value.ValueKind == JsonValueKind.Number
+            && value.TryGetInt32(out int level) && level >= 0 && level < levels)
+            gear.FloatLevel = version == 5 && level == 2 ? 3 : level;
+        else
+            adjusted = true;
+
+        if (TryGetProperty(data, "stock", out var stock) && stock.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var item in stock.EnumerateObject())
+            {
+                if (string.IsNullOrWhiteSpace(item.Name) || item.Value.ValueKind != JsonValueKind.Number
+                    || !item.Value.TryGetInt32(out int count) || count is <= 0 or > Tackle.MaxStock
+                    || !gear.Stock.TryAdd(item.Name, count))
+                    adjusted = true;
+            }
+        }
+        else
+            adjusted = true;
+
+        if (TryGetProperty(data, "active", out var active) && active.ValueKind == JsonValueKind.String
+            && active.GetString() is string id && (id == "" || gear.Stock.ContainsKey(id)))
+            gear.Active = id;
+        else
+            adjusted = true;
+        return gear;
+    }
+
+    /// <summary>大小写不敏感地查找属性（与反序列化选项 PropertyNameCaseInsensitive 保持一致）。</summary>
     private static bool TryGetProperty(JsonElement obj, string name, out JsonElement value)
     {
         foreach (JsonProperty property in obj.EnumerateObject())
@@ -413,9 +480,19 @@ public static class InventorySave
     /// 不触碰原存档，也不影响内存中的库存。
     /// </summary>
     public static bool Save(string path, IEnumerable<InventoryItem> items, int gold, out string? error,
-        CompendiumSaveData? compendium = null)
+        CompendiumSaveData? compendium = null, string rod = FishingRods.Default, TackleData? gear = null)
     {
         error = null;
+        if (gear is { Valid: false })
+        {
+            error = "鱼饵或浮漂无效";
+            return false;
+        }
+        if (FishingRods.Find(rod) == null)
+        {
+            error = "鱼竿无效";
+            return false;
+        }
         if (gold < 0 || gold > InventoryLimits.MaxGold)
         {
             error = $"金币 {gold} 超出允许范围 0~{InventoryLimits.MaxGold}";
@@ -463,6 +540,7 @@ public static class InventorySave
             {
                 Version = CurrentVersion,
                 Gold = gold,
+                Rod = rod, Gear = gear ?? new(),
                 Items = copy,
                 Compendium = compendium ?? new CompendiumSaveData(),
             };

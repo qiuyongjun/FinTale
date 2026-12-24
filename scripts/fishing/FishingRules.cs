@@ -2,7 +2,7 @@ using System;
 
 namespace FinTale.Fishing;
 
-/// <summary>鱼竿 Id：首版只用竹鱼竿概率，其余三档在装备版本启用。</summary>
+/// <summary>鱼竿 ID 同时用于存档和品质表。</summary>
 public static class FishingRods
 {
     public const string Bamboo = "bamboo";
@@ -10,6 +10,26 @@ public static class FishingRods
     public const string Gold = "gold";
     public const string Iridium = "iridium";
     public const string Default = Bamboo;
+
+    public sealed record Tier(string Id, string Name, int Cost, int BarBonusPercent);
+
+    private static readonly Tier[] Tiers =
+    {
+        new(Bamboo, "竹鱼竿", 0, 0),
+        new(Iron, "铁鱼竿", 3000, 3),
+        new(Gold, "金鱼竿", 9000, 6),
+        new(Iridium, "铱鱼竿", 20000, 9),
+    };
+
+    /// <summary>按稳定 ID 读档，避免调整升级顺序影响已有装备。</summary>
+    public static Tier? Find(string? id) => Array.Find(Tiers, tier => tier.Id == id);
+
+    /// <summary>只出售紧邻的下一档，满级时没有报价。</summary>
+    public static Tier? Next(string id)
+    {
+        int index = Array.FindIndex(Tiers, tier => tier.Id == id);
+        return index >= 0 && index + 1 < Tiers.Length ? Tiers[index + 1] : null;
+    }
 }
 
 /// <summary>难度档位 Id（与配置草案 rules.profiles 一致）。</summary>
@@ -63,7 +83,7 @@ public sealed class DifficultyProfile
     public int MaxDifficulty { get; init; }
     public double WaitMinSeconds { get; init; }
     public double WaitMaxSeconds { get; init; }
-    public double BarHalfHeight { get; init; }
+    public double IntervalScale { get; init; } = 1;
     public double ProgressGainPerSecond { get; init; }
     public double ProgressDecayPerSecond { get; init; }
     public double CalmSpeedMin { get; init; }

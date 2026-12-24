@@ -16,7 +16,7 @@ public readonly record struct DiscoverySummary(
     int OverallDiscovered,
     int OverallTotal);
 
-/// <summary>绘制成功渔获的像素结算卡片，不改动结算状态机。</summary>
+/// <summary>显示钓获或跑鱼的结算卡片。</summary>
 public partial class FishingSettlementView : Control
 {
     private const float IntroSeconds = 0.18f;
@@ -60,7 +60,7 @@ public partial class FishingSettlementView : Control
     /// <summary>处理入场、提示闪烁和像素重绘。</summary>
     public override void _Process(double delta)
     {
-        if (!_shown)
+        if (!_shown || !IsVisibleInTree())
             return;
 
         _age += (float)delta;
@@ -73,10 +73,18 @@ public partial class FishingSettlementView : Control
         QueueRedraw();
     }
 
-    /// <summary>同步当前成功渔获和面板显示状态。</summary>
-    public void SetCatch(FishCatch? fish, bool shouldShow, DiscoverySummary? summary = null)
+    /// <summary>跑鱼直接显示，只有成功钓获需要等上鱼动画结束。</summary>
+    public void SetResult(FishingSession session, bool catchReady, DiscoverySummary? summary)
     {
-        if (fish == null || !shouldShow)
+        if (session.Phase == FishingPhase.Result && !session.IsSuccess)
+        {
+            if (!_shown)
+                ShowEscape(session);
+            return;
+        }
+
+        FishCatch? fish = session.Catch;
+        if (fish == null || !catchReady)
         {
             _shown = false;
             Visible = false;
@@ -100,6 +108,24 @@ public partial class FishingSettlementView : Control
         }
         _shown = true;
         Visible = true;
+    }
+
+    /// <summary>只展示本竿抽中的鱼，不生成渔获或图鉴奖励。</summary>
+    private void ShowEscape(FishingSession session)
+    {
+        bool missed = session.Failure == FailureReason.MissedBite;
+        ApplyDiscovery(null);
+        _title.Text = "跑鱼了";
+        _fishIcon.Texture = GD.Load<Texture2D>(session.FishSpritePath);
+        _name.Text = session.FishDisplayName;
+        _qualityIcon.Visible = _quality.Visible = _difficulty.Visible = false;
+        _price.Text = missed ? "没及时抬竿" : "遛鱼时脱钩";
+        _description.Text = missed ? "下次看到鱼讯，及时点击抬竿。" : "按住上升，松开下降，让绿条跟住鱼。";
+        _age = IntroSeconds;
+        Scale = Vector2.One;
+        Modulate = Colors.White;
+        _shown = Visible = _hint.Visible = true;
+        QueueRedraw();
     }
 
     /// <summary>首次收录使用专属标题，同时展示解锁与收集进度，保留完整的鱼种介绍。</summary>
@@ -146,6 +172,8 @@ public partial class FishingSettlementView : Control
     /// <summary>把渔获数据映射到像素图标、品质色和说明文字。</summary>
     private void ApplyCatch(FishCatch fish)
     {
+        _title.Text = "钓获成功";
+        _quality.Visible = _difficulty.Visible = true;
         _fishIcon.Texture = GD.Load<Texture2D>(fish.SpritePath);
         _qualityIcon.Texture = InventorySlotView.LoadQualityIcon(fish.Quality);
         _qualityIcon.Visible = _qualityIcon.Texture != null;

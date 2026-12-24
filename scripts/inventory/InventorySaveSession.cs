@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FinTale.Collection;
+using FinTale.Fishing;
 
 namespace FinTale.Inventory;
 
@@ -60,7 +61,7 @@ public sealed class InventorySaveSession
     /// 立即尝试保存一次（每次入库/出售/锁定后调用）。失败时进入待保存状态并安排首次重试；
     /// 成功时清除待保存状态并重置重试节奏。
     /// </summary>
-    public bool Save(IEnumerable<InventoryItem> items, int gold, string action, CompendiumSaveData? compendium = null)
+    public bool Save(IEnumerable<InventoryItem> items, int gold, string action, CompendiumSaveData? compendium = null, string rod = FishingRods.Default, TackleData? gear = null)
     {
         LastAction = action;
         _retryDelay = InitialRetryDelaySeconds;
@@ -69,7 +70,7 @@ public sealed class InventorySaveSession
             MarkFailed("存档未初始化");
             return false;
         }
-        if (_store.Save(items, gold, out string? error, compendium))
+        if (_store.Save(items, gold, out string? error, compendium, rod, gear))
         {
             ClearPending();
             return true;
@@ -82,7 +83,7 @@ public sealed class InventorySaveSession
     /// 推进重试计时；到期后尝试补存。仅在确实尝试补存时返回 Failed / Succeeded，
     /// 其余情况返回 Waiting / NotPending。
     /// </summary>
-    public SaveRetryResult Tick(float deltaSeconds, IEnumerable<InventoryItem> items, int gold, CompendiumSaveData? compendium = null)
+    public SaveRetryResult Tick(float deltaSeconds, IEnumerable<InventoryItem> items, int gold, CompendiumSaveData? compendium = null, string rod = FishingRods.Default, TackleData? gear = null)
     {
         if (!HasPendingSave)
             return SaveRetryResult.NotPending;
@@ -90,11 +91,11 @@ public sealed class InventorySaveSession
             _retryTimer -= deltaSeconds;
         if (_retryTimer > 0f)
             return SaveRetryResult.Waiting;
-        return Retry(items, gold, compendium);
+        return Retry(items, gold, compendium, rod, gear);
     }
 
     /// <summary>不等待计时立即重试（退出前或用户点击重试时调用）。</summary>
-    public SaveRetryResult Retry(IEnumerable<InventoryItem> items, int gold, CompendiumSaveData? compendium = null)
+    public SaveRetryResult Retry(IEnumerable<InventoryItem> items, int gold, CompendiumSaveData? compendium = null, string rod = FishingRods.Default, TackleData? gear = null)
     {
         if (!HasPendingSave)
             return SaveRetryResult.NotPending;
@@ -103,7 +104,7 @@ public sealed class InventorySaveSession
             MarkFailed("存档未初始化");
             return SaveRetryResult.Failed;
         }
-        if (_store.Save(items, gold, out string? error, compendium))
+        if (_store.Save(items, gold, out string? error, compendium, rod, gear))
         {
             ClearPending();
             return SaveRetryResult.Succeeded;
