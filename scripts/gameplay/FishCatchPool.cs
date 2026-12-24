@@ -13,7 +13,7 @@ public sealed class FishCatchPool
     private readonly FishCatalog _catalog;
     private readonly IReadOnlyDictionary<string, FishConfig> _configs;
     private readonly FishPoolPicker _picker;
-    private readonly string _sceneId;
+    private string _sceneId;
 
     public FishCatchPool(FishCatalog catalog, IReadOnlyDictionary<string, FishConfig> configs, string sceneId, int seed)
     {
@@ -25,6 +25,12 @@ public sealed class FishCatchPool
     }
 
     public string SceneId => _sceneId;
+    /// <summary>切换下一竿的场景，复用抽取器以保留各场景的图鉴与保底进度。</summary>
+    public void SwitchScene(string sceneId)
+    {
+        _sceneId = _catalog.GetScene(sceneId).Id;
+    }
+
     public FishCatalog Catalog => _catalog;
     public FishPoolPicker Picker => _picker;
 

@@ -5,6 +5,7 @@ using System.Linq;
 using FinTale.Collection;
 using FinTale.Fishing;
 using FinTale.Inventory;
+using FinTale.Gameplay;
 
 namespace FinTale.Tests;
 
@@ -70,6 +71,32 @@ internal static partial class Program
         ReachBite(directSession);
         Assert(directSession.Hook() && directSession.IsSuccess && directSession.Catch?.LengthCm == 0,
             "直收类无尺寸，长度应为 0");
+    }
+
+    /// <summary>换场不重建鱼池，验证本地抽鱼和保底在往返后仍独立。</summary>
+    private static void SceneSwitchPreservesProgress()
+    {
+        FishCatalog catalog = MakeThreeSceneCatalog();
+        var book = new CompendiumService(catalog);
+        var configs = catalog.Species.ToDictionary(fish => fish.Id, fish => DifficultyPresets.BuildConfig(fish));
+        var pool = new FishCatchPool(catalog, configs, "river", 72);
+        Assert(!book.TrySetLastScene("ocean") && book.LastScene == "river", "未解锁不能换场");
+        pool.RestoreDuplicateCount("river", FishZone.Near, 3);
+        book.RecordCatch("river", "a", "普通", 20);
+        book.RecordCatch("river", "b", "普通", 20);
+        foreach (var (id, power, fish) in new[] { ("ocean", 0.9, "c"), ("underground", 0.5, "d") })
+        {
+            Assert(book.TrySetLastScene(id), $"应能进入{id}");
+            pool.SwitchScene(id);
+            var cast = CastSnapshot.Capture(pool.SceneId, power, FishingRules.ToTimelineMinute(12, 0), FishingWeather.Sunny);
+            Assert(pool.Draw(cast).Fish?.Id == fish, $"应抽到{id}当地鱼种");
+            book.RecordCatch(id, fish, "普通", 20);
+        }
+        var restored = new CompendiumService(catalog);
+        restored.LoadFrom(book.ExportSave());
+        Assert(restored.LastScene == "underground", "重启应恢复地下河");
+        pool.SwitchScene("river");
+        Assert(pool.DuplicateCount(pool.SceneId, FishZone.Near) == 3, "换场不能清空河流保底");
     }
 
     private static void CompendiumRecordsAndUnlock()

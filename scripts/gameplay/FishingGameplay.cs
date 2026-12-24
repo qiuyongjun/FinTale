@@ -26,8 +26,18 @@ public partial class FishingGameplay : Node
 
     public FishingSession Session => _session!;
 
-    /// <summary>当前钓鱼场景；首版只开放河流。</summary>
+    /// <summary>下一竿使用的场景。</summary>
     public string CurrentSceneId => _pool?.SceneId ?? DefaultSceneId;
+
+    /// <summary>仅收竿后允许换场，确保本竿结算与松手时所在场景一致。</summary>
+    public bool TrySwitchScene(string sceneId, FinTale.Collection.CompendiumService book)
+    {
+        if (_pool == null || _session?.Phase != FishingPhase.Idle || !book.TrySetLastScene(sceneId))
+            return false;
+        _pool.SwitchScene(sceneId);
+        _activeSnapshot = null;
+        return true;
+    }
 
     /// <summary>全部鱼种与场景的运行时清单（图鉴、抽取与品质共用）；加载失败时为 null。</summary>
     public FishCatalog? Catalog { get; private set; }

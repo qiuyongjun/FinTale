@@ -13,6 +13,7 @@ internal sealed class PondAtmosphere
     private readonly Drop[] _drops = new Drop[112];
     private float _night, _rain, _morning, _sunset;
     private bool _started;
+    private string _sceneId = "river";
 
     public Color ActorTint { get; private set; } = Colors.White;
     public float Sunshine => (1 - _rain) * (1 - _night);
@@ -25,9 +26,23 @@ internal sealed class PondAtmosphere
         bank.Material = _light;
     }
 
+    /// <summary>重置天气过渡，避免室外的雨和夜色短暂带进洞内。</summary>
+    public void SetScene(string id)
+    {
+        _sceneId = id;
+        _started = false;
+        _light.SetShaderParameter("ocean", id == "ocean");
+        _light.SetShaderParameter("cave", id == "underground");
+    }
+
     /// <summary>用连续游戏小时控制晨昏，换日跳时和晴雨转换额外缓动。</summary>
     public void Update(float hour, bool raining, float delta)
     {
+        if (_sceneId == "underground")
+        {
+            hour = 12;
+            raining = false;
+        }
         float step = _started ? Mathf.Min(1, delta * 0.45f) : 1;
         _morning = Mathf.MoveToward(_morning, 1 - Mathf.SmoothStep(6, 9, hour), step);
         _sunset = Mathf.MoveToward(_sunset, Mathf.SmoothStep(15.5f, 18, hour)
@@ -100,6 +115,8 @@ internal sealed class PondAtmosphere
         canvas.DrawRect(new Rect2(Lantern + new Vector2(-2, -7), new Vector2(5, 2)), ink);
         canvas.DrawRect(new Rect2(Lantern + new Vector2(-3, -3), new Vector2(7, 8)), new Color(1, 0.57f, 0.12f, _night));
         canvas.DrawRect(new Rect2(Lantern + new Vector2(-2, -2), new Vector2(5, 6)), new Color(1, 0.96f, 0.62f, _night));
+        if (_sceneId != "river")
+            return;
         for (int i = 0; i < 9; i++)
         {
             float phase = i * 4.3f + time * (0.6f + i * 0.04f);

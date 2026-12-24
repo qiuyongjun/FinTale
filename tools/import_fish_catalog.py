@@ -23,9 +23,9 @@ ITEMS = DATA["items"]
 
 SCENE_TITLES = {"river": "河流", "ocean": "海洋", "underground": "地下河"}
 SCENE_BACKGROUNDS = {
-    "river": "res://assets/art/pond_scene_bg.png",
-    "ocean": "",
-    "underground": "",
+    "river": "res://assets/art/spring/bank.png",
+    "ocean": "res://assets/art/ocean/bank.png",
+    "underground": "res://assets/art/underground/bank.png",
 }
 SCENE_PREREQUISITES = {"river": "", "ocean": "river", "underground": "ocean"}
 # 正式版本等待上限：玩家不会长时间盯守，难点放在遛鱼而非等待。

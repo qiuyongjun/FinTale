@@ -80,6 +80,7 @@ internal static partial class Program
         Run("品质不受落点距离影响：同种子同操作结果一致", CastPowerDoesNotAffectCatchQuality);
         Run("行为方向偏好与边界朝水域内移动", BehaviorDirectionPreferenceAndBoundary);
         Run("鱼获长度：按尺寸范围独立生成，直收无长度", CatchLengthUsesSizeRangeAndIndependentRng);
+        Run("钓场：切换鱼池、保底与存档", SceneSwitchPreservesProgress);
         Run("图鉴：本地纪录、已读、分场景与解锁资格", CompendiumRecordsAndUnlock);
         Run("图鉴：场景集齐、全铱星收集与 80 格总进度", CompendiumOverallProgress);
         Run("保底提示：待命条件与条件满足后兑现", GuaranteeHints);

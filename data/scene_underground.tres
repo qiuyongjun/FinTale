@@ -6,7 +6,7 @@
 script = ExtResource("1_scenedef")
 Id = "underground"
 DisplayName = "地下河"
-BackgroundPath = ""
+BackgroundPath = "res://assets/art/underground/bank.png"
 PrerequisiteScene = "ocean"
 NearFishIds = PackedStringArray("ghostfish", "stonefish", "sandfish", "slimejack", "white_algae", "angler", "ms_angler")
 NearWeights = PackedInt32Array(25, 20, 16, 14, 5, 1, 1)

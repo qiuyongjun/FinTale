@@ -6,7 +6,7 @@
 script = ExtResource("1_scenedef")
 Id = "river"
 DisplayName = "河流"
-BackgroundPath = "res://assets/art/pond_scene_bg.png"
+BackgroundPath = "res://assets/art/spring/bank.png"
 PrerequisiteScene = ""
 NearFishIds = PackedStringArray("carp", "sunfish", "smallmouth_bass", "bream", "perch", "goby", "woodskip", "crayfish", "snail", "periwinkle", "green_algae")
 NearWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 6, 6, 6, 5)

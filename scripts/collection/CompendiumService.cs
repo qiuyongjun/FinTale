@@ -434,7 +434,8 @@ public sealed class CompendiumService
         }
     }
 
-    private IReadOnlyList<SceneCatalog> OrderedScenes() => _catalog.Scenes
+    /// <summary>钓场选择和解锁计算共用相同的旅行顺序。</summary>
+    public IReadOnlyList<SceneCatalog> OrderedScenes() => _catalog.Scenes
         .OrderBy(scene => SceneOrder(scene.Id))
         .ThenBy(scene => scene.Id, StringComparer.Ordinal)
         .ToList();

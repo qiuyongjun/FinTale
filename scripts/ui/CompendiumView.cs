@@ -554,7 +554,7 @@ public partial class CompendiumView : Control
             return $"需集齐{_catalog.GetScene(scene.PrerequisiteScene).DisplayName}图鉴";
         string iridium = $"铱星 {progress.IridiumCount}/{progress.IridiumTotal}";
         if (_viewSceneId != _currentSceneId)
-            return $"钓场暂未开放 · {iridium}";
+            return $"可前往 · {iridium}";
         SceneCatalog? next = _catalog.Scenes.FirstOrDefault(candidate => candidate.PrerequisiteScene == scene.Id);
         if (next == null)
         {
@@ -566,8 +566,8 @@ public partial class CompendiumView : Control
             return $"{iridium} · 还差 {progress.Total - progress.Discovered} 种";
         }
         return progress.Completed
-            ? $"{iridium} · 已解锁{next.DisplayName}图鉴"
-            : $"{iridium} · 集齐解锁{next.DisplayName}图鉴";
+            ? $"{iridium} · 已解锁{next.DisplayName}钓场"
+            : $"{iridium} · 集齐解锁{next.DisplayName}钓场";
     }
 
     private static string CategoryLabel(CategoryFilter filter) => filter switch
@@ -594,10 +594,9 @@ public partial class CompendiumView : Control
 
     private string NextSceneId()
     {
-        if (_catalog == null)
+        if (_compendium == null)
             return "river";
-        string[] order = { "river", "ocean", "underground" };
-        List<string> ids = order.Where(id => _catalog.TryGetScene(id, out _)).ToList();
+        List<string> ids = _compendium.OrderedScenes().Select(scene => scene.Id).ToList();
         if (ids.Count == 0)
             return _viewSceneId;
         int index = ids.IndexOf(_viewSceneId);
@@ -667,7 +666,7 @@ public partial class CompendiumView : Control
         if (!sceneUnlocked)
             _tipStatus.Text = "场景未解锁";
         else if (_viewSceneId != _currentSceneId)
-            _tipStatus.Text = "钓场暂未开放";
+            _tipStatus.Text = "可切换至该钓场";
         else if (!prerequisiteMet)
             _tipStatus.Text = $"需先钓到{ParentName(species.RequiresCatch)}";
         else if (!check.TimeMet && !check.WeatherMet)

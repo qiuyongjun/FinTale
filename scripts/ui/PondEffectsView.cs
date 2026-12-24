@@ -5,7 +5,7 @@ using Godot;
 
 namespace FinTale.UI;
 
-/// <summary>春溪塘的水面、角色和挥竿动画，只读取玩法状态。</summary>
+/// <summary>各钓场的水面、角色和挥竿动画，只读取玩法状态。</summary>
 public partial class PondEffectsView : Control
 {
     public const int SceneW = 288;
@@ -35,6 +35,7 @@ public partial class PondEffectsView : Control
     private bool _femaleCharacter;
     private Texture2D? _fishTexture;
     private Texture2D? _bankTexture;
+    private string _sceneId = "river";
     private static readonly Vector2 BasketOpening = new(229, 132);
     private const float TossStart = LandingSeconds + 0.36f;
     private const float TossSeconds = 0.52f;
@@ -68,7 +69,29 @@ public partial class PondEffectsView : Control
         && _resultSuccess && _phaseTime >= TossStart + TossSeconds;
 
     /// <summary>仅将光照材质挂在场景底图上。</summary>
-    public void AttachLighting(TextureRect bank) => _atmosphere.Attach(bank);
+    public void AttachLighting(TextureRect bank)
+    {
+        _bankTexture = bank.Texture;
+        _atmosphere.Attach(bank);
+    }
+
+    /// <summary>切换时丢弃旧岸线上的粒子，重建水面分布和鱼篓遮挡。</summary>
+    public void SetScene(string id, Texture2D texture)
+    {
+        _sceneId = id;
+        _bankTexture = texture;
+        _atmosphere.SetScene(id);
+        _ripples.Clear();
+        _drops.Clear();
+        _sparkles.Clear();
+        _fishShadows.Clear();
+        _butterflies.Clear();
+        _petals.Clear();
+        _retrieveK = 1;
+        _initialized = false;
+        EnsureInit();
+        QueueRedraw();
+    }
 
     /// <summary>按当前游戏时间更新环境，收起时不模拟雨滴。</summary>
     public void UpdateWeather(float hour, bool raining, float delta)
@@ -524,7 +547,6 @@ public partial class PondEffectsView : Control
     private void BuildWaterMask()
     {
         _waterMask = new bool[SceneW * SceneH];
-        _bankTexture = GD.Load<Texture2D>("res://assets/art/spring/bank.png");
         Image? img = _bankTexture?.GetImage();
         if (img == null)
             return;
@@ -538,8 +560,13 @@ public partial class PondEffectsView : Control
             for (int x = (int)WaterMinX; x <= (int)WaterMaxX; x++)
             {
                 Color c = img.GetPixel(x, y);
-                // 池水是青蓝色（蓝、绿明显高于红）；草地/土路红色分量高，会被排除
-                _waterMask[y * SceneW + x] = c.B > 0.55f && c.B > c.R + 0.24f && c.B > c.G + 0.08f;
+                // 地下河的深色水面与岩壁接近，避开洞顶、浅滩和水晶。
+                _waterMask[y * SceneW + x] = _sceneId switch
+                {
+                    "underground" => y > 58 && y < 182 && c.B > c.R + 0.13f && c.G > c.R,
+                    "ocean" => c.B > c.R + 0.3f && c.G > c.R + 0.18f,
+                    _ => c.B > 0.55f && c.B > c.R + 0.24f && c.B > c.G + 0.08f,
+                };
             }
         }
     }
@@ -558,7 +585,7 @@ public partial class PondEffectsView : Control
             });
         }
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; _sceneId == "river" && i < 6; i++)
         {
             bool leaf = i % 3 == 2;
             _petals.Add(new Petal
@@ -587,9 +614,11 @@ public partial class PondEffectsView : Control
             });
         }
 
+        _ambientRippleTimer = 0.8f;
+        if (_sceneId != "river")
+            return;
         _butterflies.Add(new Butterfly { Pos = new Vector2(256, 102), Anchor = new Vector2(256, 102), Phase = 0.3f, Wing = new Color(1f, 0.92f, 0.6f, 0.95f) });
         _butterflies.Add(new Butterfly { Pos = new Vector2(220, 202), Anchor = new Vector2(220, 202), Phase = 2.1f, Wing = new Color(1f, 0.78f, 0.84f, 0.95f) });
-        _ambientRippleTimer = 0.8f;
     }
 
     /// <summary>限制采样次数，换图后仍能回退到池心。</summary>

@@ -67,6 +67,9 @@ public partial class MainWindow : Control
     private DiscoverySummary? _discovery;
     private readonly InventoryService _inventory = new();
     private InventoryView _inventoryView = null!;
+    private TextureRect _bank = null!;
+    private readonly ScenePicker _picker = new() { Name = "ScenePicker", Size = SceneRect.Size,
+        MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private FishingHud _hud = null!;
     private CompendiumView _compendiumView = null!;
     private CompendiumService? _compendium;
@@ -234,6 +237,18 @@ public partial class MainWindow : Control
             return;
         }
 
+        if (_picker.Visible)
+        {
+            string? selected = _picker.HandleInput(hasCursor ? cursor - SceneRect.Position : new Vector2(-1, -1),
+                pressed && hasCursor, escapePressed);
+            if (selected != null && selected != _gameplay?.CurrentSceneId && ChangeScene(selected))
+                SaveInventory("切换钓场");
+            _leaveTimer = 0;
+            _gameplay?.SyncPointerBaseline();
+            UpdateView(dt);
+            return;
+        }
+
         UpdatePresence(dt, pressed);
 
         bool canBrowse = _expanded && !_settlement.Visible && CanBrowse(_gameplay?.Session);
@@ -246,6 +261,8 @@ public partial class MainWindow : Control
         {
             if (target == FishingHud.Item.Book)
                 OpenCompendium();
+            else if (target == FishingHud.Item.Scene)
+                OpenScenePicker();
             else if (basketHover)
                 OpenInventory();
             _gameplay?.SyncPointerBaseline();
@@ -256,7 +273,7 @@ public partial class MainWindow : Control
         }
 
         UpdateView(dt);
-        _hud.Visible = _expanded && !_inventoryView.IsOpen && !_compendiumView.IsOpen && !_settlement.Visible;
+        _hud.Visible = _expanded && !_picker.Visible && !_inventoryView.IsOpen && !_compendiumView.IsOpen && !_settlement.Visible;
         _hud.SetNavigation(CanBrowse(_gameplay?.Session), target);
     }
 
@@ -367,6 +384,19 @@ public partial class MainWindow : Control
         GD.Print($"[Compendium] 关闭图鉴（{reason}）");
     }
 
+    /// <summary>等待咬钩时提示收竿，避免玩家误点丢失本竿。</summary>
+    private void OpenScenePicker()
+    {
+        if (_gameplay?.Catalog == null || _compendium == null)
+            return;
+        if (_gameplay.Session.Phase != FishingPhase.Idle)
+        {
+            SetNotice("请先收竿再切换钓场", 2f);
+            return;
+        }
+        _picker.Open(_gameplay.Catalog, _compendium, _gameplay.CurrentSceneId);
+    }
+
     /// <summary>从主界面打开当前钓场的图鉴。</summary>
     private void OpenCompendium()
     {
@@ -376,8 +406,8 @@ public partial class MainWindow : Control
             return;
         }
         _compendiumView.Open(_gameplay.Catalog, _compendium, _gameplay.CurrentSceneId);
-        SceneProgress river = _compendium.GetProgress(_gameplay.CurrentSceneId);
-        GD.Print($"[Compendium] 打开图鉴：{SceneDisplayName(_gameplay.CurrentSceneId)} {river.Discovered}/{river.Total}");
+        SceneProgress progress = _compendium.GetProgress(_gameplay.CurrentSceneId);
+        GD.Print($"[Compendium] 打开图鉴：{SceneDisplayName(_gameplay.CurrentSceneId)} {progress.Discovered}/{progress.Total}");
     }
 
     /// <summary>点击已发现的图鉴格后标记已读并保存。</summary>
@@ -482,6 +512,8 @@ public partial class MainWindow : Control
             if (TryParseZone(duplicate.Zone, out FishZone zone))
                 _gameplay.RestoreDuplicateCount(duplicate.SceneId, zone, duplicate.Count);
         }
+        if (compendium.LastScene != _gameplay.CurrentSceneId && !ChangeScene(compendium.LastScene))
+            compendium.TrySetLastScene(_gameplay.CurrentSceneId);
         SceneProgress river = compendium.GetProgress("river");
         GD.Print($"[Compendium] 图鉴：河流 {river.Discovered}/{river.Total}，已解锁场景={string.Join("、", compendium.UnlockedScenes)}，上次场景={compendium.LastScene}");
     }
@@ -528,6 +560,25 @@ public partial class MainWindow : Control
                 result = FishZone.Near;
                 return false;
         }
+    }
+
+    /// <summary>先确认底图可用，再一起切换鱼池、岸边和环境动效。</summary>
+    private bool ChangeScene(string id)
+    {
+        if (_gameplay?.Catalog == null || _compendium == null || !_compendium.IsUnlocked(id))
+            return false;
+        Texture2D? texture = GD.Load<Texture2D>(_gameplay.Catalog.GetScene(id).BackgroundPath);
+        if (texture == null || texture.GetSize() != SceneRect.Size)
+        {
+            SetNotice("钓场背景加载失败", 3f);
+            return false;
+        }
+        if (!_gameplay.TrySwitchScene(id, _compendium))
+            return false;
+        _bank.Texture = texture;
+        _effects?.SetScene(id, texture);
+        GD.Print($"[Game] 进入钓场：{SceneDisplayName(id)}");
+        return true;
     }
 
     private string SceneDisplayName(string sceneId) =>
@@ -581,7 +632,7 @@ public partial class MainWindow : Control
                     _discovery = new DiscoverySummary(update.NewDiscovery, sceneName, progress, unlocked,
                         update.NewIridiumCompletion, update.AllScenesCompleted, overall.Discovered, overall.Total);
                     if (unlocked.Length > 0)
-                        GD.Print($"[Compendium] 解锁场景图鉴资格：{unlocked}（{sceneName} {progress.Discovered}/{progress.Total}）");
+                        GD.Print($"[Compendium] 解锁钓场：{unlocked}（{sceneName} {progress.Discovered}/{progress.Total}）");
                     if (update.NewDiscovery && progress.Completed)
                         GD.Print($"[Compendium] 场景图鉴集齐：{sceneName}（{progress.Discovered}/{progress.Total}）");
                     if (update.NewIridiumCompletion)
@@ -1075,14 +1126,14 @@ public partial class MainWindow : Control
         AddChild(_mainUi);
         _mainUi.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
-        TextureRect bank = AddArt("Scene", "bank", SceneRect, MouseFilterEnum.Stop);
+        _bank = AddArt("Scene", "bank", SceneRect, MouseFilterEnum.Stop);
         _effects = new PondEffectsView
         {
             Name = "PondEffects", Position = SceneRect.Position, Size = SceneRect.Size,
             MouseFilter = MouseFilterEnum.Ignore, ClipContents = true,
         };
         _mainUi.AddChild(_effects);
-        _effects.AttachLighting(bank);
+        _effects.AttachLighting(_bank);
         _line = new Line2D
         {
             Name = "FishingLine", Width = 1f, DefaultColor = new Color("fffbe5ec"),
@@ -1142,6 +1193,7 @@ public partial class MainWindow : Control
         };
         _compendiumView.EntryReadRequested += OnCompendiumEntryReadRequested;
         _mainUi.AddChild(_compendiumView);
+        _mainUi.AddChild(_picker);
 
         BuildSaveBanner();
         BuildQuitDialog();

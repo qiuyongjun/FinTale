@@ -21,6 +21,14 @@
 
 浮窗为 288 × 236，窗口与场景等大（展开时四周无透明边距）。蓄力条在人物头顶，纵向拉鱼条在人物右侧。操作见 [运行说明](run.md)。
 
+## 海洋与地下河
+
+[切换面板实机截图](previews/scene-picker.png) · [海洋设计稿](previews/ocean.png) · [地下河设计稿](previews/underground.png)
+
+两个钓场共用河流的角色、鱼篓位置和浮标落点。海浪、瀑布、水晶和矿灯的动态效果在 `scripts/ui/pond_light.gdshader` 中绘制。调整岸线或瀑布位置时同步调整着色器中的坐标。
+
+运行 `python -B tools/generate_scene_art.py` 可重新生成两张背景和设计稿，需要 Pillow。背景路径由 `tools/import_fish_catalog.py` 写入各钓场配置。选择面板直接读取背景缩略图。
+
 ## 重新生成
 
 在项目根目录执行 `python -B tools/generate_fishing_art.py` 生成湖岸和角色，再执行 `python -B tools/generate_floating_ball.py` 同步悬浮球里的造型。用 Godot 打开工程导入贴图。两个脚本只依赖 Python 标准库。湖岸和植被由 `tools/lakeshore.py` 绘制，像素绘制和 PNG 编码在 `tools/pixel_art.py`。旧版坐姿素材不再由游戏加载。

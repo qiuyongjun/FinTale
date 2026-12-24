@@ -6,7 +6,7 @@
 script = ExtResource("1_scenedef")
 Id = "ocean"
 DisplayName = "海洋"
-BackgroundPath = ""
+BackgroundPath = "res://assets/art/ocean/bank.png"
 PrerequisiteScene = "river"
 NearFishIds = PackedStringArray("anchovy", "sardine", "red_mullet", "herring", "flounder", "tilapia", "blue_discus", "clam", "cockle", "mussel", "oyster", "seaweed")
 NearWeights = PackedInt32Array(25, 20, 16, 14, 11, 8, 6, 6, 6, 6, 6, 5)

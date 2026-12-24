@@ -86,7 +86,7 @@ public partial class FishingHud : Control
     private void DrawNavigation()
     {
         Box(Book, _hover == Item.Book ? Ink : Gold);
-        Box(Scene, Muted);
+        Box(Scene, _hover == Item.Scene ? Ink : Gold);
         Box(Shop, Muted);
         Pixel(14, 17, 16, 12, Gold);
         for (int x = 15; x <= 23; x += 8)
@@ -109,7 +109,7 @@ public partial class FishingHud : Control
         if (_hover == Item.Book)
             Hint(8, 32, "图鉴");
         if (_hover == Item.Scene || _hover == Item.Shop)
-            Hint(_hover == Item.Scene ? 40 : 72, 88, _hover == Item.Scene ? "场景 · 暂未开放" : "商店 · 暂未开放");
+            Hint(_hover == Item.Scene ? 40 : 72, 88, _hover == Item.Scene ? "切换钓场" : "商店 · 暂未开放");
     }
 
     /// <summary>提示放在下方，避免遮住相邻按钮。</summary>

@@ -135,7 +135,7 @@ public partial class FishingSettlementView : Control
     {
         var parts = new List<string>();
         if (entry.Unlocked.Length > 0)
-            parts.Add($"已解锁{entry.Unlocked}图鉴");
+            parts.Add($"已解锁{entry.Unlocked}钓场");
         if (entry.AllScenesCompleted)
             parts.Add($"三场景图鉴完成 · {entry.OverallDiscovered}/{entry.OverallTotal}");
         if (entry.NewDiscovery && entry.NewIridiumCompletion)
