@@ -25,6 +25,8 @@ public partial class MainWindow : Control
     private static readonly WindowRegion[] BallRegions = { new(BallRect, FloatingBallView.SizePx / 2) };
     // 主界面外接矩形（与整个窗口重合）：光标离开它才开始计入收起宽限。
     private static readonly Rect2 MainBounds = SceneRect;
+    // 与主界面同尺寸的启动画面（黑底 + 居中徽标）；时长沿用原内置启动画面约 2.3 秒的可见时间。
+    private const int SplashDurationMs = 2300;
     private const float LeaveGraceSeconds = 0.2f;
     private const int BallDragThresholdPx = 5;
     private static readonly Vector2 BallCenter = BallRect.Position + BallRect.Size / 2f;
@@ -43,6 +45,8 @@ public partial class MainWindow : Control
     private FishingGameplay? _gameplay;
     private Control _mainUi = null!;
     private FloatingBallView _ball = null!;
+    private Control _splashLayer = null!;
+    private ulong _splashUntilMsec;
     private bool _expanded;
     private bool _femaleCharacter;
     private bool _ballWasDragged;
@@ -134,11 +138,15 @@ public partial class MainWindow : Control
         AddChild(_ball);
         SetFemaleCharacter(_femaleCharacter, save: false);
         ApplyMode(expanded: false);
+        _desktop.PlaceAtDefaultRightMiddle(BallRect);
 
         if (!_gameplay.Initialize(_desktop, SceneRect))
             GD.PushError("鱼种配置加载失败");
         else
             InitializeCompendium();
+
+        // 初始化完成后才开始启动页计时，避免加载耗时吃掉展示时长。
+        BeginSplash();
     }
 
     public override void _ExitTree()
@@ -189,6 +197,13 @@ public partial class MainWindow : Control
         bool escapePressed = escapeDown && !_prevEscapeDown;
         _prevEscapeDown = escapeDown;
         int wheelDelta = _desktop.ConsumeWheelDelta();
+
+        // 启动画面期间只更新输入基线：窗口轮廓与主界面同大，避免点击落在球位时提前展开或拖动。
+        if (_splashUntilMsec > 0)
+        {
+            UpdateSplash();
+            return;
+        }
 
         if (_gameplay?.Clock != null)
         {
@@ -945,6 +960,28 @@ public partial class MainWindow : Control
         _desktop?.SetRegions(expanded ? MainRegions : BallRegions);
     }
 
+    /// <summary>启动时显示与主界面等大的黑底启动页（轮廓同主界面），到时间后收起为悬浮球。</summary>
+    private void BeginSplash()
+    {
+        _splashUntilMsec = Time.GetTicksMsec() + SplashDurationMs;
+        _mainUi.Visible = false;
+        _ball.Visible = false;
+        _splashLayer.Visible = true;
+        _desktop?.SetRegions(MainRegions);
+    }
+
+    private void UpdateSplash()
+    {
+        if (Time.GetTicksMsec() < _splashUntilMsec)
+            return;
+
+        _splashUntilMsec = 0;
+        _splashLayer.Visible = false;
+        ApplyMode(expanded: false);
+        _gameplay?.SyncPointerBaseline();
+        GD.Print("[Splash] 启动画面结束，显示悬浮球");
+    }
+
     /// <summary>鱼线和浮标使用同一帧的竿尖及浮标坐标。</summary>
     private void UpdateView(float delta)
     {
@@ -1108,6 +1145,41 @@ public partial class MainWindow : Control
 
         BuildSaveBanner();
         BuildQuitDialog();
+        BuildSplash();
+    }
+
+    /// <summary>启动画面：黑色背景铺满主界面大小，启动徽标图居中；展示期间窗口轮廓与主界面一致。</summary>
+    private void BuildSplash()
+    {
+        _splashLayer = new Control
+        {
+            Name = "SplashLayer",
+            Position = SceneRect.Position,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_splashLayer);
+
+        var background = new ColorRect
+        {
+            Name = "Background",
+            Position = Vector2.Zero,
+            Size = SceneRect.Size,
+            Color = Colors.Black,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _splashLayer.AddChild(background);
+
+        var logo = new TextureRect
+        {
+            Name = "BootSplash",
+            Texture = GD.Load<Texture2D>("res://assets/art/spring/boot-splash.png"),
+            Position = Vector2.Zero,
+            Size = SceneRect.Size,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _splashLayer.AddChild(logo);
     }
 
     /// <summary>顶部保存/存档状态横幅：显示“尚未保存”、存档无法写入或读档异常备份提示，不拦截鼠标。</summary>

@@ -526,6 +526,37 @@
 - 未覆盖：退出弹窗取消/ESC 的鼠标状态为代码路径修复，未做窗口实机交互；存档读取权限场景用同名目录占位模拟（同属 `File.Exists` 返回 false、读取抛
   `UnauthorizedAccessException` 的路径），未改用户真实 `%APPDATA%\FinTale\inventory.json`。
 
+### 2026-12-24 第 26 轮（启动页改为应用内显示在默认停靠位置；默认悬浮球改到右侧中间）
+
+- 用户反馈：启动页显示在屏幕正中间与软件默认贴在屏幕边缘不一致；要求 ① 启动页显示在浮窗位置，启动时与主界面
+  大小一致（288×236）、背景纯黑、启动图居中；② 默认悬浮球位置改为右侧中间（原来在底部，很难发现）。
+- 原因与方案：Godot 内置 `boot_splash` 在引擎初始化阶段绘制，窗口按默认 `initial_position_type` 居中且脚本运行前
+  无法改位置，因此关闭内置启动画面（`project.godot`：`boot_splash/show_image=false`、`bg_color` 保持
+  `Color(0,0,0,0)` 避免早期底色闪烁，移除 `boot_splash/image`、`use_filter` 与 `minimum_display_time`），改由
+  `MainWindow` 自绘启动页：`BuildSplash` 在根节点下叠一张 `ColorRect` 纯黑底 + `boot-splash.png` 全尺寸 `TextureRect`
+  （徽标图原尺寸居中，最近邻过滤），`BeginSplash` 显示启动页并切到主界面轮廓 `MainRegions`（圆角 12，与展开态同形），
+  期间 `_Process` 只更新按键/ESC/滚轮基线后提前返回（点击不展开、不触发拖动）；以 `Time.GetTicksMsec()` 计时
+  `SplashDurationMs = 2300`（原内置启动画面 2500ms 实测可见约 2.3 秒），到时 `UpdateSplash` 隐藏启动页、切回
+  悬浮球轮廓并 `SyncPointerBaseline`，打印 `[Splash] 启动画面结束，显示悬浮球`。
+- 默认停靠：`DesktopWindow` 移除 `PlaceAtDefaultCorner` / `DefaultCornerMargin`，新增
+  `PlaceAtDefaultRightMiddle(Rect2 logicalVisibleRect)` 与 `DefaultEdgeMargin = 24`：按给定逻辑矩形（收起态为
+  `BallRect`）换算客户区物理像素，把其右缘放到主显示器工作区右缘左 24 物理像素、垂直居中（工作区不足时按该矩形
+  `ClampToWorkArea` 夹取，不依赖当前 `_regions`）；`MainWindow._Ready` 在 `ApplyMode(false)` 后调用它，待玩法与图鉴
+  初始化完成后再 `BeginSplash()`（避免初始化耗时计入启动页展示时长）。`[Desktop]` 日志移到该方法，仍打印
+  `hwnd/exstyle/rect/client/logical/scale`。
+- 验证：`dotnet build FinTale.csproj -warnaserror` 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj`
+  60/60 通过；无头冒烟（8 帧）exit 0；带窗口实测（主屏 1920×1080、工作区 1920×1032、缩放 100%）：
+  - 启动日志 `[Desktop] rect=(1608, 312), (288, 236) client=(288, 236) logical=(288, 236) scale=(1, 1)`；
+    启动页纯黑面板屏幕区域 `(1608,312)–(1896,548)`（288×236、圆角 12），徽标非黑像素 bbox 中心 `(1752,430)`
+    与面板中心重合；全程高频抓屏对比屏幕中央旧位置 `(816,398)–(1104,634)` 差异为 0（窗口在场景就绪前透明不可见，
+    无居中闪现）；启动页可见约 2.35 秒。
+  - 结束后悬浮球占 `(1848,492)–(1896,540)`：右缘距工作区右缘 24px，球心 y=516 为主屏工作区垂直中点。
+  - 交互：启动页期间点击球位不产生 `[Ball] 展开主界面`；结束后点击悬浮球正常展开（`[Ball] 展开主界面`），
+    鼠标移开后收起回右侧中间（`[Ball] 鼠标离开，收起为悬浮球`）。
+- 未覆盖 / 注意：高 DPI 与多显示器下的默认停靠未实机复测（逻辑沿用 `_logicalToClient` 物理像素换算与可见轮廓
+  夹取）；场景就绪前（实测约 0.9 秒）Godot 仍会在屏幕中央创建透明主窗口，肉眼不可见但会短暂拦截该区域点击。
+  文档同步：`README.md`、`docs/run.md`、`docs/pond-art.md`、`docs/acceptance-t1.md`（第 1 项按新默认位置标注待复测）。
+
 ## 待实机确认（T2 动效版复测关注点，详见 `docs/acceptance-t2.md`）
 
 - 待机动效（第 2 项）：人物呼吸、水面波光/涟漪/鱼影、花瓣、蝴蝶是否可见且不喧宾夺主（工作量：每帧几十个 `DrawRect/Arc`，可忽略）。

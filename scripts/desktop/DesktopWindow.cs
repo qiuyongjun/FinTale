@@ -13,10 +13,11 @@ public readonly record struct WindowRegion(Rect2 LogicalRect, int CornerRadius);
 /// </summary>
 public partial class DesktopWindow : Node
 {
-    [Export] public int DefaultCornerMargin = 24;
+    [Export] public int DefaultEdgeMargin = 24;
 
     private readonly List<WindowRegion> _regions = new();
     private IntPtr _hwnd;
+    private long _exStyle;
     private bool _nativeReady;
     private Vector2 _logicalToClient = Vector2.One;
     private bool _clampPending;
@@ -54,14 +55,11 @@ public partial class DesktopWindow : Node
             return;
         }
 
-        long ex = NativeWindow.ApplyOverlayStyles(_hwnd);
+        _exStyle = NativeWindow.ApplyOverlayStyles(_hwnd);
         NativeWindow.InstallHook(_hwnd, OnNativeEnvironmentChanged);
         _nativeReady = true;
 
-        PlaceAtDefaultCorner();
         RefreshClientScale();
-
-        GD.Print($"[Desktop] hwnd=0x{_hwnd.ToInt64():X} exstyle=0x{ex:X} rect={NativeWindow.GetWindowRectangle(_hwnd)} client={NativeWindow.GetClientSize(_hwnd)} logical={GetViewport().GetVisibleRect().Size} scale={_logicalToClient}");
     }
 
     public override void _Process(double delta)
@@ -274,16 +272,24 @@ public partial class DesktopWindow : Node
         return clampedVisible - visible.Position;
     }
 
-    private void PlaceAtDefaultCorner()
+    /// <summary>
+    /// 默认停靠到主显示器工作区右侧中间：给定逻辑矩形（收起时真正可见的悬浮球）右缘距工作区右缘 DefaultEdgeMargin 物理像素、
+    /// 垂直居中；工作区不足时按该矩形夹取。窗口内其余透明边距允许伸出屏幕外。
+    /// </summary>
+    public void PlaceAtDefaultRightMiddle(Rect2 logicalVisibleRect)
     {
-        Rect2I rect = NativeWindow.GetWindowRectangle(_hwnd);
-        if (rect.Size.X <= 0 || rect.Size.Y <= 0)
+        if (!_nativeReady)
             return;
 
+        RefreshClientScale();
+        Rect2I anchor = ToClientRect(logicalVisibleRect);
         Rect2I work = NativeWindow.GetPrimaryWorkArea();
-        Vector2I desired = new(work.End.X - rect.Size.X - DefaultCornerMargin, work.End.Y - rect.Size.Y - DefaultCornerMargin);
-        Vector2I pos = NativeWindow.ClampToWorkArea(work, rect.Size, desired);
-        NativeWindow.MoveWindow(_hwnd, pos);
+        Vector2I desired = new(
+            work.End.X - DefaultEdgeMargin - anchor.Size.X,
+            work.Position.Y + (work.Size.Y - anchor.Size.Y) / 2);
+        NativeWindow.MoveWindow(_hwnd, NativeWindow.ClampToWorkArea(work, anchor.Size, desired) - anchor.Position);
+
+        GD.Print($"[Desktop] hwnd=0x{_hwnd.ToInt64():X} exstyle=0x{_exStyle:X} rect={NativeWindow.GetWindowRectangle(_hwnd)} client={NativeWindow.GetClientSize(_hwnd)} logical={GetViewport().GetVisibleRect().Size} scale={_logicalToClient}");
     }
 
     private void MoveClamped(Vector2I desiredTopLeft)

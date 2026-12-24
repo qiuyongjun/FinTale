@@ -17,7 +17,7 @@
 | `title.png`、`frame.png` | 蓝绿色拖动标题栏、带铜钉的场景木框 |
 | `gauge.png`、`marker.png` | 40 × 120 拉鱼条和独立蓝色鱼标，水槽从第 6 行起，高 108 像素 |
 | `app-icon.png` | 256 × 256 应用与托盘图标（圆角像素图标，取自用户提供的徽标合成图右侧），`config/icon` 与 `TrayController` 共用 |
-| `boot-splash.png` | 288 × 236 透明底启动画面（徽标居中），`project.godot` 的 `boot_splash/image` 引用 |
+| `boot-splash.png` | 288 × 236 透明底启动徽标（徽标居中），由 `MainWindow` 的应用内启动页叠在黑色背景上原尺寸显示；Godot 内置 `boot_splash` 已关闭 |
 
 浮窗为 288 × 236，窗口与场景等大（展开时四周无透明边距）。蓄力条在人物头顶，纵向拉鱼条在人物右侧。操作见 [运行说明](run.md)。
 
