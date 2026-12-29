@@ -226,19 +226,25 @@ public partial class FishingGameplay : Node
         _prevPrimaryDown = down;
 
         // 先更新按键状态，避免结算入场前的长按在卡片显示后被当成新点击。
+        bool pressedHandled = false;
         if (pressedEdge && (_session.Phase != FishingPhase.Result || canDismissResult)
-            && _desktop.TryGetCursorLogical(out Vector2 cursor)
-            && _sceneRect.HasPoint(cursor) && _session.PressScene())
+            && _desktop.TryGetCursorLogical(out Vector2 cursor) && _sceneRect.HasPoint(cursor))
         {
-            GD.Print(_session.Phase switch
+            FishingPhase before = _session.Phase;
+            if (_session.PressScene())
             {
-                FishingPhase.Charging => "[Game] 开始蓄力抛竿",
-                FishingPhase.Fighting => "[Game] 抬竿成功，进入遛鱼",
-                FishingPhase.Idle => "[Game] 关闭结算，回到待机",
-                _ => "[Game] 玩家收杆",
-            });
+                pressedHandled = true;
+                GD.Print(before switch
+                {
+                    FishingPhase.Idle => "[Game] 开始蓄力抛竿",
+                    FishingPhase.Bite => _session.Phase == FishingPhase.Result
+                        ? "[Game] 抬竿成功，直收结算" : "[Game] 抬竿成功，进入遛鱼",
+                    FishingPhase.Result => "[Game] 关闭结算，回到待机",
+                    _ => "[Game] 玩家收杆",
+                });
+            }
         }
-        else if (releasedEdge && _session.Phase == FishingPhase.Charging)
+        if (!pressedHandled && releasedEdge && _session.Phase == FishingPhase.Charging)
         {
             if (_session.ReleaseCast())
             {
@@ -296,9 +302,10 @@ public partial class FishingGameplay : Node
         }
     }
 
-    /// <summary>读取可选的试玩时长。 </summary>
+    /// <summary>读取可选的试玩时长；拒绝负数与非有限值，避免等待计时被污染。</summary>
     private static bool TryEnvDouble(string name, out double value)
     {
-        return double.TryParse(System.Environment.GetEnvironmentVariable(name), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
+        return double.TryParse(System.Environment.GetEnvironmentVariable(name), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value)
+            && double.IsFinite(value) && value >= 0;
     }
 }

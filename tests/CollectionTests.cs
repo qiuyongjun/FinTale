@@ -348,6 +348,32 @@ internal static partial class Program
             "无鱼篓历史时迁移应得到空河流图鉴并首次进入河流");
     }
 
+    /// <summary>上次场景必须是已解锁场景；记录补齐解锁后按补齐结果判定。</summary>
+    private static void CompendiumLastSceneRequiresUnlock()
+    {
+        FishCatalog catalog = MakeThreeSceneCatalog();
+        var locked = new CompendiumSaveData
+        {
+            Records = new List<CompendiumRecordData>(),
+            Duplicates = new List<CompendiumDuplicateData>(),
+            UnlockedScenes = new List<string> { "river" },
+            LastScene = "underground",
+        };
+        var first = new CompendiumService(catalog);
+        int skipped = first.LoadFrom(locked);
+        Assert(skipped == 0 && first.LastScene == "river" && !first.IsUnlocked("underground"),
+            $"未解锁场景不能成为上次场景：skipped={skipped} LastScene={first.LastScene}");
+
+        // 河流纪录集齐后读档补齐海洋解锁，上次场景为海洋时应恢复
+        locked.Records.Add(new CompendiumRecordData { SceneId = "river", FishId = "a", Count = 1, BestQuality = "普通" });
+        locked.Records.Add(new CompendiumRecordData { SceneId = "river", FishId = "b", Count = 1, BestQuality = "普通" });
+        locked.LastScene = "ocean";
+        var second = new CompendiumService(catalog);
+        second.LoadFrom(locked);
+        Assert(second.IsUnlocked("ocean") && second.LastScene == "ocean",
+            $"补齐解锁后的已解锁上次场景应恢复：LastScene={second.LastScene}");
+    }
+
     private static void InventorySaveV3CompendiumValidation()
     {
         string dir = NewTestDir();

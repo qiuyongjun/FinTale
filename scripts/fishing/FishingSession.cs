@@ -49,12 +49,26 @@ public sealed class FishingSession
     private double _latePressure;
     private FishBehavior? _behavior;
     private FailureReason _failure = FailureReason.None;
+    private int _floatLevel;
+
+    // 抛竿与蓄力参数取会话创建时的基准配置，不随上一竿抽中的鱼种变化；
+    // 否则下一竿蓄力速度与落点映射会沿用上一竿鱼的参数。
+    private readonly double _castChargeSeconds;
+    private readonly double _castMaxHoldSeconds;
+    private readonly double _castFlightSeconds;
+    private readonly double _minCastPowerT;
+    private readonly double _maxStepSeconds;
 
     public int Seed { get; }
     /// <summary>当前装备，松手后本次品质使用 CastRod。</summary>
     public string Rod { get; private set; } = FishingRods.Default;
     private FishingRods.Tier _castTier;
-    public int FloatLevel { get; set; }
+    /// <summary>下一竿使用的浮漂等级；越界时夹取到最高档，避免绘制与碰撞读取无效索引。</summary>
+    public int FloatLevel
+    {
+        get => _floatLevel;
+        set => _floatLevel = Math.Clamp(value, 0, Tackle.Floats.Count - 1);
+    }
     public int CastFloatLevel { get; private set; }
     private bool _universalBait;
     public string CastRod => _castTier.Id;
@@ -101,7 +115,7 @@ public sealed class FishingSession
     public double LastCastPower => _lastCastPower;
     /// <summary>落点距离比例：0=最近（MinCastPowerT 附近轻抛），1=最远；抛竿后保留供画面使用。</summary>
     public double CastDistanceT => _castDistanceT;
-    public double CastFlightSeconds => _cfg.CastFlightSeconds;
+    public double CastFlightSeconds => _castFlightSeconds;
     public double PhaseTimeSeconds => _phaseTime;
     /// <summary>遛鱼期间鱼运动时间线已推进的秒数；后期加压时快于真实时间。</summary>
     public double BehaviorTimeSeconds => _behaviorClock;
@@ -118,6 +132,11 @@ public sealed class FishingSession
     {
         _cfg = cfg;
         _drawFish = drawFish;
+        _castChargeSeconds = cfg.CastChargeSeconds;
+        _castMaxHoldSeconds = cfg.CastMaxHoldSeconds;
+        _castFlightSeconds = cfg.CastFlightSeconds;
+        _minCastPowerT = cfg.MinCastPowerT;
+        _maxStepSeconds = cfg.MaxStepSeconds;
         Seed = seed;
         EquipRod(rod);
         _castTier = FishingRods.Find(Rod)!;
@@ -229,8 +248,8 @@ public sealed class FishingSession
     /// <summary>蓄力力度往返摆动；峰值停留时长由 CastMaxHoldSeconds 配置，停留越短 MAX 越难命中。</summary>
     private double ChargePowerAt(double timeSeconds)
     {
-        double span = Math.Max(0.01, _cfg.CastChargeSeconds);
-        double maxHold = Math.Max(0, _cfg.CastMaxHoldSeconds);
+        double span = Math.Max(0.01, _castChargeSeconds);
+        double maxHold = Math.Max(0, _castMaxHoldSeconds);
         double t = timeSeconds % (2 * span + maxHold);
         if (t <= span)
             return t / span;
@@ -242,7 +261,7 @@ public sealed class FishingSession
     /// <summary>力度 → 落点距离比例（0=近岸，1=最远），随力度线性增大。</summary>
     public double DistanceTFor(double power)
     {
-        return _cfg.MinCastPowerT + (1 - _cfg.MinCastPowerT) * Math.Clamp(power, 0, 1);
+        return _minCastPowerT + (1 - _minCastPowerT) * Math.Clamp(power, 0, 1);
     }
 
     /// <summary>鱼讯期间抬竿：直收类直接成功结算，其余生成本轮鱼运动时间线并进入遛鱼。</summary>
@@ -279,7 +298,7 @@ public sealed class FishingSession
         if (dtSeconds <= 0)
             return;
 
-        double dt = Math.Min(dtSeconds, _cfg.MaxStepSeconds);
+        double dt = Math.Min(dtSeconds, _maxStepSeconds);
         _phaseTime += dt;
 
         switch (Phase)
@@ -288,7 +307,7 @@ public sealed class FishingSession
                 _chargePower = ChargePowerAt(_phaseTime);
                 break;
             case FishingPhase.Casting:
-                if (_phaseTime >= _cfg.CastFlightSeconds)
+                if (_phaseTime >= _castFlightSeconds)
                 {
                     _waitDuration = NextRange(_cfg.WaitMinSeconds, _cfg.WaitMaxSeconds);
                     if (_universalBait && _rng.Next(100) < 35)

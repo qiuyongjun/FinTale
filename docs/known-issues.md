@@ -19,7 +19,8 @@
   ③ 移除托盘的「显示 / 隐藏浮窗」入口，托盘只保留退出。
 - 图鉴/时间天气/多场景数据（2026-12-22 完成）：77 鱼种、3 场景 80 格、图鉴纪录/场景解锁/全铱星进度、40 分钟游戏日与晴雨天气、松手快照筛选与保底提示已接入；现已支持切换钓场和商店升级鱼竿、浮漂及购买鱼饵。
 - 图鉴目标简化：已移除印章与徽章判定、数量和提示，保留图鉴集齐、解锁场景、全铱星进度及首次达成提示。此前关于印章和徽章的记录作为历史保留。存档继续使用 v3，进度按原有钓获纪录计算。主项目编译通过，58 项测试通过，包含重复钓获补齐铱星与存档恢复后的完成提示检查。界面改动待窗口试玩核对。
-- 尚未实现：正式音效/设置界面/系统中断冻结/帧率节流（T5）。
+- 已接入钓鱼与交易音效、钓场环境声和雨声，托盘可切换全部音效、仅咬钩提醒和静音。
+- 尚未实现：设置界面/系统中断冻结/帧率节流（T5）。
 - 渲染为满帧循环，尚未实现任务书 4.2 的 10–15 FPS 待机节流与隐藏/暂停停更（T5 处理；状态机已按秒与 0.1s 步长上限设计，降帧不影响逻辑）。
 - 仅支持 Windows x64；`--headless` 下跳过全部原生窗口逻辑与原生输入（无 HWND），只用于导入与冒烟。
 - 中文文本依赖 TextServer 的系统字体回退（Windows 下为微软雅黑等），未打包自定义字体。
@@ -557,7 +558,38 @@
   夹取）；场景就绪前（实测约 0.9 秒）Godot 仍会在屏幕中央创建透明主窗口，肉眼不可见但会短暂拦截该区域点击。
   文档同步：`README.md`、`docs/run.md`、`docs/pond-art.md`、`docs/acceptance-t1.md`（第 1 项按新默认位置标注待复测）。
 
+### 2026-12-28 第 27 轮（代码审查修复：抛竿基准参数、鱼行为续生、存档与输入健壮性）
+
+- 审查范围：`scripts/` 全部 C# 文件、`tests/`、`tools/` 与文档；构建 0 警告 0 错误、67/67 测试通过。以下按审查结论逐项修复：
+  - `FishingSession` 的蓄力/落点/飞行时长/单步上限改为在构造时从基准配置捕获，不再随上一竿抽中的鱼变化（此前全部鱼种参数一致而未显现，现作为固定约束并由回归用例覆盖）；`FloatLevel` 越界夹取到合法档位，`Tackle.HalfHeight` 对浮漂索引同样夹取。
+  - `FishBehavior` 时间线按 300 秒分块续生：`Sample` 超过已生成范围时按固定块长调用 `GenerateUntil`，同种子可复现且与帧率无关，长局（>5 分钟）鱼不再停在最后位置。
+  - `FishDefinition.ValidateOverride` 补齐与 `ValidateFight` 一致的校验（天气、档位与难度分值一致性、行为标签、四档价格、尺寸），避免结算生成长度时因越界配置抛异常。
+  - `FishingGameplay.TryEnvDouble` 拒绝负数与非有限值（NaN/Infinity），避免调试等待被污染为永不结束；`Tick` 日志按点击前阶段区分“抬竿成功，直收结算 / 进入遛鱼”，不再误记为“玩家收杆”。
+  - 待保存状态只在重试到期的那一帧构造 `ExportSave` 快照，避免每帧深拷贝图鉴；结算鱼图按路径缓存，不再每帧 `GD.Load`。
+  - ESC 响应用光标位于主窗口内作为前置条件，避免在其他程序按 ESC 误关面板/退出框。
+  - `InventorySave.Save` 写临时文件后先 `Flush(flushToDisk: true)` 再替换原档。
+  - `CompendiumService.LoadFrom` 在补齐解锁资格后校验上次场景，未解锁场景不再恢复为 `LastScene`；`MainWindow` 移除冗余的 `LoadFrom(null)` 并在用完后释放待恢复的读档对象。
+  - 文档同步：README 测试数量（70 项，含 CI 段旧值 58 项）；托盘提示与 `project.godot` 描述移除「T1 原型」；`CONTRIBUTING.md` 与 `docs/run.md` 的纯 C# 清单补上 `scripts/audio/FishingCues.cs`；`docs/run.md` 注明 ESC 仅在光标位于主窗口内生效。
+- 新增回归用例：抛竿基准参数与浮漂夹取、鱼行为 300 秒后续生、图鉴未解锁上次场景忽略（67→70 项）。
+- 未在本轮处理（保留在审查记录中）：UI 格子全量重建与滚动列表节点复用（需窗口实测）、`tools/import_fish_catalog.py` 对生成资源反读旧版覆写参数的自举问题、时钟/偏好 `ConfigFile.Save` 的原子写入、滚轮依赖系统“滚动非活动窗口”设置。
+- 验证：`dotnet build FinTale.csproj -warnaserror` 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj` 70/70 通过；`python tools/check_fish_catalog.py` 通过。Godot 窗口交互改动（ESC 门控、鱼图缓存）未做实机复测。
+
+### 2026-12-28 第 28 轮（代码审查修复：配乐选曲回落、覆写校验补齐与音频工程收尾）
+
+- 审查范围：全部未提交改动（第 27 轮修复 + 音效/配乐/托盘接入）及关联模块、CI 配置与文档。审查基线：`dotnet build` 0 警告 0 错误、70/70 测试通过；第 27 轮 3 个新增回归用例在 HEAD 旧代码上反向验证全部变红（67 过 / 3 败）后回绿；隔离 worktree 重跑 `import_fish_catalog.py` 与 `check_fish_catalog.py` 后 `git status` 无差异。审查结论：P1 无，P2×2 修复如下，P3 文档与 `.cs.uid` 收尾；其余低价值项仅记录不改。
+- 修复 P2-1（配乐选曲回落失效导致全场静音）：原 `BackgroundMusic.Sync` 在缺本钓场专属曲时固定选 `"theme"`，玩家只放部分分场曲目而未放 `theme` 时 `_tracks` 中没有该键，所有播放器淡出暂停，而托盘「背景音乐」仍勾选显示可用。现抽出纯 C# `MusicTracks.SelectKey`（`scripts/audio/MusicTracks.cs`），按「本钓场 → `theme` → `river`/`ocean`/`underground` 固定顺序 → 其余 key 字典序首个」选曲，空集返回 `null`；`BackgroundMusic` 调用该方法并更新类注释。
+- 修复 P2-2（`FishDefinition.ValidateOverride` 漏检遛鱼参数）：补 `FishMargin`（`0 < FishMargin < 0.5`）与 `PullBurstStepsMin/Max`（`Min >= 1` 且 `Max >= Min`）校验。此前非法值会被启动校验放行，在抬竿 `Hook()` 创建 `FishBehavior` 时抛 `ArgumentException`（`Math.Clamp` 下限大于上限）或 `ArgumentOutOfRangeException`（`Random.Next` 下限大于上限）使本竿卡死。现有 `carp`/`chub` 值合法（0.1、2..4），全量 77 鱼启动校验通过。
+- 回归反向验证（新用例先红后绿）：
+  - 纯 C# 单测新增 `MusicTrackFallback`（注册名「配乐：缺专属曲或主题曲时回落到已有曲目且不静音」），`tests/FinTale.Tests.csproj` 链接 `MusicTracks.cs`（70→71 项）。在临时目录把 `MusicTracks` 换回旧逻辑后该用例如期失败；恢复后 71/71 通过。
+  - 临时 Godot `SceneTree` 探针（`--script` 运行，不进主窗口、不读写玩家库存存档，验证后已删除并重新编译）直接驱动真实 `BackgroundMusic`（Dummy 音频驱动播放外部目录 WAV）与 `FishDefinition.ToConfig()`：旧代码上 8 项断言失败（只放 `underground.wav` 时在河流场景无可听播放器、只放 `river.wav` 时在海洋场景无可听播放器，外加 6 项非法 `FishMargin`/拉扯步数配置未拒绝），进程退出码 1；修复版 13/13 通过（另覆盖合法边界 `FishMargin=0.45`、`PullSteps 4..4`、`PauseAll` 后展开续播与全量目录校验），退出码 0，日志无 `ERROR`。
+- P3 收尾与导入检查：`scripts/fishing/Tackle.cs` 补上漏交的 `Tackle.cs.uid`，新文件 `MusicTracks.cs.uid` 一并生成，`scripts/` 下 `.cs` 与 `.cs.uid` 恢复 1:1。执行 `--display-driver windows --rendering-driver dummy --audio-driver Dummy --path . --import`（退出码 0，日志 0 条 `^ERROR:` / `SCRIPT ERROR:`），对比导入前后 `git status`，除两个 `.cs.uid` 外无新增未跟踪文件、无已跟踪文件被改动。
+- 文档同步：`README.md`（测试数 70→71、提示音清单补全、BGM 选曲回落规则、`audio/` 目录说明）；`docs/run.md`（纯 C# 清单加 `MusicTracks.cs`、覆盖范围与目录结构补 `audio/`、新增「音效与背景音乐」一节）；`CONTRIBUTING.md` 纯 C# 清单同步加 `MusicTracks.cs`。
+- 仅记录未改：UI 格子重建与列表复用、`import_fish_catalog.py` 自举覆写、时钟/偏好 `ConfigFile.Save` 非原子写入、滚轮依赖系统设置（沿用第 27 轮记录）；`FishBehavior.Sample` 从头线性扫 `_segments` 且列表只增不减（正常一局无感）、300 秒固定分块边界可能截断单次拉扯后重起新段（仍同种子可复现且线段首尾相接）、写档 `Flush(true)` 的同步刷盘开销（注释已注明的断电保护取舍）。
+- 验证：`dotnet build FinTale.csproj -warnaserror` 与 `dotnet build FinTale.sln` 均 0 警告 0 错误；`dotnet run --project tests/FinTale.Tests.csproj` 71/71 通过；`python tools/check_fish_catalog.py` 通过且生成文件无 diff；Godot 带窗口 dummy 导入与无头冒烟通过。窗口实机听感（循环接缝、音量配比）、原生托盘菜单实点、导出 Release 包后 exe 同级 `music/` 读取未实测（本机未装导出模板）。
+
 ## 待实机确认（T2 动效版复测关注点，详见 `docs/acceptance-t2.md`）
+
+- 音效与配乐（第 28 轮新增，未实机听测）：托盘右键三档音效切换与重启保留、切静音/仅咬钩后尾音与环境声立即停；收起为悬浮球时只响咬钩、不补播其他提示音；雨天环境声叠加与开面板压低；往仓库 `music/` 只放 `underground.wav`（不放 `theme`）重启后，河流场景展开应能听到该曲并在咬钩时压低音量，同时核对导出后 `FinTale.exe` 同级 `music/` 读取。
 
 - 待机动效（第 2 项）：人物呼吸、水面波光/涟漪/鱼影、花瓣、蝴蝶是否可见且不喧宾夺主（工作量：每帧几十个 `DrawRect/Arc`，可忽略）。
 - 抛竿/鱼讯/上鱼动效（第 3 项）：蓄力后仰抖动、松手前冲、落水水花+涟漪、鱼讯大水花、成功鱼跃是否到位；动画幅度是否合适（常量在 `PondEffectsView.FisherOffset` 等）。

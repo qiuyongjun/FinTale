@@ -25,7 +25,7 @@ CI 会在 Windows runner 上重跑上述检查，并额外执行 `python tools/i
 ## 代码约定
 
 - C# 使用文件范围命名空间、4 空格缩进，保持 `Nullable` 启用且无警告。
-- 纯 C# 核心模块（`scripts/fishing/`、`scripts/inventory/`、`scripts/collection/`、`scripts/desktop/SingleInstanceGuard.cs`、`scripts/gameplay/FishCatchPool.cs`）**不得引用 Godot 类型**，它们会被 `tests/FinTale.Tests.csproj` 直接编译做自动测试。
+- 纯 C# 核心模块（`scripts/fishing/`、`scripts/inventory/`、`scripts/collection/`、`scripts/audio/FishingCues.cs`、`scripts/audio/MusicTracks.cs`、`scripts/desktop/SingleInstanceGuard.cs`、`scripts/gameplay/FishCatchPool.cs`）**不得引用 Godot 类型**，它们会被 `tests/FinTale.Tests.csproj` 直接编译做自动测试。
 - 自动测试是控制台运行器：在 `tests/Program.cs` 的 `Main` 中用 `Run("用例名", 方法)` 注册，测试方法放在同目录的 `partial class Program` 文件中，用 `Assert(条件, "说明")` 断言；不引入外部测试框架。
 - 数值配置只修改 `docs/reference/stardew-fish/fintale-catalog.json`，然后运行 `python tools/import_fish_catalog.py` 与 `python tools/check_fish_catalog.py`；**不要手改** `scripts/fishing/FishingRules.Generated.cs`、`data/fish_*.tres`、`data/scene_*.tres` 与 `assets/art/fish/*.png`。
 - 修改存档格式时递增 `InventorySave.CurrentVersion`，保证旧版本可读取，并补充迁移、校验与异常恢复测试。

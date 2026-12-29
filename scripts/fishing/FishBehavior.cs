@@ -7,8 +7,8 @@ namespace FinTale.Fishing;
 /// 遛鱼期间鱼在升降条量程内的运动时间线（坐标 0=底，1=顶）：
 /// 平稳游动（移动一段后短暂停留，方向受 DownChance 偏好且到边界时朝水域内移动）
 /// + 周期拉扯（连续小幅快速抖动）+ 冲刺（提前预警，快速移到远处）。
-/// 时间线在开遛时用注入的随机数一次性生成为首尾相接的线段，按时间采样是纯函数，
-/// 因此同一种子可完整复现，且与帧率无关。
+/// 时间线由注入的随机数按 300 秒分块生成、首尾相接，采样是只依赖时间的函数，
+/// 超过当前生成范围时按固定块长续生，因此同一种子可完整复现且与帧率无关。
 /// </summary>
 public sealed class FishBehavior
 {
@@ -17,7 +17,18 @@ public sealed class FishBehavior
     private readonly record struct Segment(double Start, double End, double From, double To, bool IsDash);
 
     private readonly List<Segment> _segments = new();
+    private readonly FishConfig _cfg;
+    private readonly Random _rng;
     private readonly double _telegraphSeconds;
+    private readonly double _min;
+    private readonly double _max;
+    private double _cursor;
+    private double _pos;
+    private double _nextDash;
+    private double _nextPull;
+    private int _dashCount;
+    private int _lastDirection;
+    private double _generatedUntil;
 
     /// <summary>当前鱼的位置（量程坐标 0..1）。</summary>
     public double Position { get; private set; }
@@ -30,104 +41,118 @@ public sealed class FishBehavior
 
     public FishBehavior(FishConfig cfg, Random rng)
     {
+        _cfg = cfg;
+        _rng = rng;
         _telegraphSeconds = cfg.DashTelegraphSeconds;
-        double min = cfg.FishMargin;
-        double max = 1 - cfg.FishMargin;
+        _min = cfg.FishMargin;
+        _max = 1 - cfg.FishMargin;
+        _pos = Math.Clamp(cfg.FightInitialFish, _min, _max);
+        _nextDash = NextRange(rng, cfg.DashFirstDelayMin, cfg.DashFirstDelayMax);
+        _nextPull = NextRange(rng, cfg.PullIntervalMin, cfg.PullIntervalMax);
+        _generatedUntil = HorizonSeconds;
+        GenerateUntil(_generatedUntil);
+    }
 
-        double cursor = 0;
-        double pos = Math.Clamp(cfg.FightInitialFish, min, max);
-        double nextDash = NextRange(rng, cfg.DashFirstDelayMin, cfg.DashFirstDelayMax);
-        double nextPull = NextRange(rng, cfg.PullIntervalMin, cfg.PullIntervalMax);
-        int dashCount = 0;
-        int lastDirection = 0;
-
-        while (cursor < HorizonSeconds)
+    /// <summary>
+    /// 从当前时间线末尾继续生成到 targetEnd。按固定块长调用时可保证随机数消耗只取决于时间轴，
+    /// 不受采样频率影响。
+    /// </summary>
+    private void GenerateUntil(double targetEnd)
+    {
+        while (_cursor < targetEnd)
         {
-            double eventTime = Math.Min(nextDash, nextPull);
+            double eventTime = Math.Min(_nextDash, _nextPull);
 
-            if (cursor >= eventTime - 1e-9)
+            if (_cursor >= eventTime - 1e-9)
             {
-                if (nextDash <= nextPull && dashCount < cfg.MaxDashes)
+                if (_nextDash <= _nextPull && _dashCount < _cfg.MaxDashes)
                 {
                     // 冲刺：朝远离当前位置的一侧快速移动
-                    double target = pos > 0.5 ? NextRange(rng, min, Math.Min(max, 0.35)) : NextRange(rng, Math.Max(min, 0.65), max);
-                    double duration = Math.Max(0.1, Math.Abs(target - pos) / Math.Max(0.05, cfg.DashSpeed));
-                    _segments.Add(new Segment(cursor, cursor + duration, pos, target, true));
-                    lastDirection = Math.Sign(target - pos);
-                    pos = target;
-                    cursor += duration;
-                    dashCount++;
-                    nextDash = cursor + NextRange(rng, cfg.DashIntervalMin, cfg.DashIntervalMax);
+                    double target = _pos > 0.5 ? NextRange(_rng, _min, Math.Min(_max, 0.35)) : NextRange(_rng, Math.Max(_min, 0.65), _max);
+                    double duration = Math.Max(0.1, Math.Abs(target - _pos) / Math.Max(0.05, _cfg.DashSpeed));
+                    _segments.Add(new Segment(_cursor, _cursor + duration, _pos, target, true));
+                    _lastDirection = Math.Sign(target - _pos);
+                    _pos = target;
+                    _cursor += duration;
+                    _dashCount++;
+                    _nextDash = _cursor + NextRange(_rng, _cfg.DashIntervalMin, _cfg.DashIntervalMax);
                 }
-                else if (nextPull <= nextDash)
+                else if (_nextPull <= _nextDash)
                 {
                     // 周期拉扯：连续小幅快速抖动
-                    int steps = rng.Next(cfg.PullBurstStepsMin, cfg.PullBurstStepsMax + 1);
-                    for (int i = 0; i < steps && cursor < HorizonSeconds; i++)
+                    int steps = _rng.Next(_cfg.PullBurstStepsMin, _cfg.PullBurstStepsMax + 1);
+                    for (int i = 0; i < steps && _cursor < targetEnd; i++)
                     {
-                        double offset = cfg.PullBurstAmplitude * (i % 2 == 0 ? 1 : -1);
-                        double target = Math.Clamp(pos + offset, min, max);
-                        double step = Math.Max(0.05, cfg.PullBurstStepSeconds);
-                        _segments.Add(new Segment(cursor, cursor + step, pos, target, false));
-                        pos = target;
-                        cursor += step;
+                        double offset = _cfg.PullBurstAmplitude * (i % 2 == 0 ? 1 : -1);
+                        double target = Math.Clamp(_pos + offset, _min, _max);
+                        double step = Math.Max(0.05, _cfg.PullBurstStepSeconds);
+                        _segments.Add(new Segment(_cursor, _cursor + step, _pos, target, false));
+                        _pos = target;
+                        _cursor += step;
                     }
-                    nextPull = cursor + NextRange(rng, cfg.PullIntervalMin, cfg.PullIntervalMax);
+                    _nextPull = _cursor + NextRange(_rng, _cfg.PullIntervalMin, _cfg.PullIntervalMax);
                 }
                 else
                 {
                     // 冲刺次数已用完：丢弃剩余的冲刺计划，只保留平稳游动与拉扯
-                    nextDash = double.MaxValue;
+                    _nextDash = double.MaxValue;
                 }
                 continue;
             }
 
             // 平稳游动：向随机目标移一段，然后短暂停留，直到下一个事件时刻
-            double slot = eventTime - cursor;
-            double stride = NextRange(rng, cfg.CalmMoveMin, cfg.CalmMoveMax);
+            double slot = eventTime - _cursor;
+            double stride = NextRange(_rng, _cfg.CalmMoveMin, _cfg.CalmMoveMax);
             // 极难鱼停顿后有机会直接折返，其余移动保留鱼种的方向偏好。
-            bool reverse = cfg.Profile == FishProfiles.Master && lastDirection != 0
-                && pos > min && pos < max && rng.NextDouble() < 0.45;
-            lastDirection = reverse ? -lastDirection : CalmDirection(pos, min, max, cfg.DownChance, rng);
-            double distance = stride * lastDirection;
-            double targetPos = Math.Clamp(pos + distance, min, max);
-            double speed = Math.Max(0.05, NextRange(rng, cfg.CalmSpeedMin, cfg.CalmSpeedMax));
-            double moveDuration = Math.Abs(targetPos - pos) / speed;
+            bool reverse = _cfg.Profile == FishProfiles.Master && _lastDirection != 0
+                && _pos > _min && _pos < _max && _rng.NextDouble() < 0.45;
+            _lastDirection = reverse ? -_lastDirection : CalmDirection(_pos, _min, _max, _cfg.DownChance, _rng);
+            double distance = stride * _lastDirection;
+            double targetPos = Math.Clamp(_pos + distance, _min, _max);
+            double speed = Math.Max(0.05, NextRange(_rng, _cfg.CalmSpeedMin, _cfg.CalmSpeedMax));
+            double moveDuration = Math.Abs(targetPos - _pos) / speed;
 
             if (moveDuration >= slot)
             {
-                double partial = pos + (targetPos - pos) * (slot / moveDuration);
-                _segments.Add(new Segment(cursor, eventTime, pos, partial, false));
-                pos = partial;
-                cursor = eventTime;
+                double partial = _pos + (targetPos - _pos) * (slot / moveDuration);
+                _segments.Add(new Segment(_cursor, eventTime, _pos, partial, false));
+                _pos = partial;
+                _cursor = eventTime;
             }
             else
             {
                 if (moveDuration > 1e-9)
                 {
-                    _segments.Add(new Segment(cursor, cursor + moveDuration, pos, targetPos, false));
-                    pos = targetPos;
-                    cursor += moveDuration;
+                    _segments.Add(new Segment(_cursor, _cursor + moveDuration, _pos, targetPos, false));
+                    _pos = targetPos;
+                    _cursor += moveDuration;
                 }
 
-                double pause = NextRange(rng, cfg.CalmPauseMin, cfg.CalmPauseMax);
-                double hold = Math.Min(pause, eventTime - cursor);
-                double end = hold > 1e-9 ? cursor + hold : eventTime;
-                if (end > cursor + 1e-9)
+                double pause = NextRange(_rng, _cfg.CalmPauseMin, _cfg.CalmPauseMax);
+                double hold = Math.Min(pause, eventTime - _cursor);
+                double end = hold > 1e-9 ? _cursor + hold : eventTime;
+                if (end > _cursor + 1e-9)
                 {
-                    _segments.Add(new Segment(cursor, end, pos, pos, false));
-                    cursor = end;
+                    _segments.Add(new Segment(_cursor, end, _pos, _pos, false));
+                    _cursor = end;
                 }
             }
         }
     }
 
     /// <summary>
-    /// 采样鱼时间线第 time 秒的位置、冲刺与预警状态。
+    /// 采样鱼时间线第 time 秒的位置、冲刺与预警状态。超过已生成范围时按固定块长续生，
+    /// 长局不会停在最后一个位置。
     /// telegraphScale 为时间线相对真实时间的推进倍率：倍率越高预警在时间线上的提前量越大，保证实际预警时长不缩短。
     /// </summary>
     public void Sample(double time, double telegraphScale = 1)
     {
+        while (time > _generatedUntil)
+        {
+            _generatedUntil += HorizonSeconds;
+            GenerateUntil(_generatedUntil);
+        }
+
         Position = _segments.Count > 0 ? _segments[^1].To : 0.5;
         IsTelegraphing = false;
         IsDashing = false;

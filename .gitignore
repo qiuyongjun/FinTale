@@ -9,6 +9,7 @@ obj/
 
 # Local dev artifacts
 .screenshots/
+/music/
 *.tmp
 
 # Export output

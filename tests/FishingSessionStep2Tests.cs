@@ -229,4 +229,25 @@ internal static partial class Program
             MakeFish("dart_fish", profile: FishProfiles.Normal, difficulty: 35, behavior: "dart"));
         Assert(smooth.MaxDashes == 2 && dart.MaxDashes == 4, "平滑/猛冲预设应改变冲刺次数");
     }
+
+    /// <summary>超过 300 秒时间线窗口后鱼仍应继续运动，且同种子续生结果可复现。</summary>
+    private static void BehaviorExtendsBeyondHorizon()
+    {
+        var cfg = new FishConfig();
+        var behavior = new FishBehavior(cfg, new Random(7));
+        var positions = new HashSet<double>();
+        for (double t = 301; t <= 315; t += 0.25)
+        {
+            behavior.Sample(t);
+            positions.Add(Math.Round(behavior.Position, 6));
+        }
+        Assert(positions.Count > 1, $"超过 300 秒后鱼不应停在最后位置（不同位置数 {positions.Count}）");
+
+        var first = new FishBehavior(cfg, new Random(9));
+        var second = new FishBehavior(cfg, new Random(9));
+        first.Sample(345.5);
+        second.Sample(345.5);
+        Assert(Math.Abs(first.Position - second.Position) < 1e-12,
+            $"超过 300 秒的续生时间线应同种子可复现：{first.Position:0.######} vs {second.Position:0.######}");
+    }
 }

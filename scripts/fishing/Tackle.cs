@@ -25,7 +25,8 @@ public static class Tackle
         const double basis = FishingRules.BarHalfHeight;
         const double limit = 1.0 / 6;
         double gap = Math.Max(0, limit - basis * MaxRodFactor);
-        return Math.Min(limit, basis * (1 + rod.BarBonusPercent / 100.0) + gap * Floats[level].Fraction);
+        int floatIndex = Math.Clamp(level, 0, Floats.Count - 1);
+        return Math.Min(limit, basis * (1 + rod.BarBonusPercent / 100.0) + gap * Floats[floatIndex].Fraction);
     }
 
     /// <summary>专用饵以目标鱼 ID 区分，随高难鱼清单更新。</summary>

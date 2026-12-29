@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using FinTale.Audio;
 using FinTale.Collection;
 using FinTale.Desktop;
 using FinTale.Fishing;
@@ -43,6 +44,12 @@ public partial class MainWindow : Control
     private SingleInstanceGuard? _singleInstance;
     private DesktopWindow? _desktop;
     private FishingGameplay? _gameplay;
+    private readonly FishingCues _cues = new();
+    private SoundEffects _sound = null!;
+    private BackgroundMusic _music = null!;
+    private bool _musicEnabled = true;
+    private bool _wasBrowsing;
+    private const string SettingsPath = "user://settings.cfg";
     private Control _mainUi = null!;
     private FloatingBallView _ball = null!;
     private Control _splashLayer = null!;
@@ -59,6 +66,8 @@ public partial class MainWindow : Control
 
     private TextureRect? _bobber;
     private Texture2D[] _floatTextures = Array.Empty<Texture2D>();
+    private string _catchTexturePath = "";
+    private Texture2D? _catchTexture;
     private Line2D? _line;
     private readonly Vector2[] _linePoints = new Vector2[13];
     private CastPowerBar? _powerBar;
@@ -75,8 +84,8 @@ public partial class MainWindow : Control
         MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private FishingHud _hud = null!;
     private (string Id, string Scene, FishingCondition Condition, int Count)? _baitPreview;
-    private bool PanelOpen => _quitDialogOpen || _inventoryView.IsOpen || _compendiumView.IsOpen
-        || _shop.Visible || _picker.Visible || _settlement.Visible;
+    private bool Browsing => _inventoryView.IsOpen || _compendiumView.IsOpen || _shop.Visible || _picker.Visible;
+    private bool PanelOpen => _quitDialogOpen || Browsing || _settlement.Visible;
     private CompendiumView _compendiumView = null!;
     private CompendiumService? _compendium;
     private InventoryLoadResult? _pendingCompendiumLoad;
@@ -118,17 +127,41 @@ public partial class MainWindow : Control
             return;
         }
 
-        LoadCharacterPreference();
+        _sound = new SoundEffects { Name = "SoundEffects" };
+        AddChild(_sound);
+        LoadPreferences();
+        _music = new BackgroundMusic { Name = "BackgroundMusic" };
+        AddChild(_music);
+        string root = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") : OS.GetExecutablePath().GetBaseDir();
+        _music.LoadTracks(System.IO.Path.Combine(root, "music"));
         _desktop = new DesktopWindow { Name = "DesktopWindow" };
         AddChild(_desktop);
         // 启动前已经按住的鼠标不算新按下，避免切到悬浮球所在位置时被当成点击/拖动
         _uiPrevPrimaryDown = _desktop.IsPrimaryButtonDown();
 
-        var tray = new TrayController { Name = "TrayController" };
+        var tray = new TrayController
+        {
+            Name = "TrayController", MusicAvailable = _music.Available, MusicEnabled = _musicEnabled
+        };
         AddChild(tray);
         tray.QuitRequested += OnQuitRequested;
         tray.SetFemaleSelected(_femaleCharacter);
         tray.GenderChanged += isFemale => SetFemaleCharacter(isFemale);
+        tray.SetSoundMode(_sound.Mode);
+        tray.SoundModeChanged += mode =>
+        {
+            _sound.SetMode(mode);
+            if (mode != SoundMode.All)
+                _music.PauseAll();
+            SavePreferences();
+        };
+        tray.MusicChanged += enabled =>
+        {
+            _musicEnabled = enabled;
+            if (!enabled)
+                _music.PauseAll();
+            SavePreferences();
+        };
 
         LoadInventory();
 
@@ -170,12 +203,28 @@ public partial class MainWindow : Control
         _singleInstance = null;
     }
 
-    /// <summary>读取上次选择的角色性别。</summary>
-    private void LoadCharacterPreference()
+    /// <summary>兼容只有角色选择的旧设置。</summary>
+    private void LoadPreferences()
     {
         var config = new ConfigFile();
-        if (config.Load("user://settings.cfg") == Error.Ok)
-            _femaleCharacter = config.GetValue("character", "female", false).AsBool();
+        if (config.Load(SettingsPath) != Error.Ok)
+            return;
+        _femaleCharacter = config.GetValue("character", "female", false).AsBool();
+        _musicEnabled = config.GetValue("audio", "music", true).AsBool();
+        var mode = (SoundMode)config.GetValue("audio", "mode", (int)SoundMode.All).AsInt32();
+        _sound.SetMode(Enum.IsDefined(mode) ? mode : SoundMode.All);
+    }
+
+    /// <summary>角色和音效共用一份配置，切换时一起保存。</summary>
+    private void SavePreferences()
+    {
+        var config = new ConfigFile();
+        config.SetValue("character", "female", _femaleCharacter);
+        config.SetValue("audio", "mode", (int)_sound.Mode);
+        config.SetValue("audio", "music", _musicEnabled);
+        Error error = config.Save(SettingsPath);
+        if (error != Error.Ok)
+            GD.PushWarning($"偏好设置保存失败：{error}");
     }
 
     /// <summary>同步并保存角色选择到场景、悬浮球和托盘菜单。</summary>
@@ -186,11 +235,7 @@ public partial class MainWindow : Control
             _ball.SetFemaleCharacter(isFemale);
         _effects?.SetFemaleCharacter(isFemale);
         if (save)
-        {
-            var config = new ConfigFile();
-            config.SetValue("character", "female", isFemale);
-            config.Save("user://settings.cfg");
-        }
+            SavePreferences();
     }
 
     /// <summary>先处理窗口收放，再把输入交给当前页面或钓场。</summary>
@@ -209,6 +254,8 @@ public partial class MainWindow : Control
         bool escapeDown = _desktop.IsEscapeDown();
         bool escapePressed = escapeDown && !_prevEscapeDown;
         _prevEscapeDown = escapeDown;
+        // 窗口不抢焦点，任何程序里按 ESC 都会改变轮询状态；只在光标位于主窗口内时响应，避免误关面板或退出框。
+        escapePressed &= hasCursor && MainBounds.HasPoint(cursor);
         int wheelDelta = _desktop.ConsumeWheelDelta();
 
         // 启动画面期间只更新输入基线：窗口轮廓与主界面同大，避免点击落在球位时提前展开或拖动。
@@ -534,9 +581,8 @@ public partial class MainWindow : Control
                 GD.PushWarning($"[Compendium] 图鉴数据有 {skipped} 项无效条目已忽略");
                 ProtectDiscardedCompendium();
             }
-            if (loadResult.Version <= 0 && loadResult.Status == InventoryLoadStatus.Missing)
-                compendium.LoadFrom(null);
         }
+        _pendingCompendiumLoad = null;
         _compendium = compendium;
 
         CompendiumSaveData state = compendium.ExportSave();
@@ -758,6 +804,7 @@ public partial class MainWindow : Control
         };
         if (!success)
             return;
+        _sound.Play(order.Kind == RodShopView.ActionKind.Equip ? SoundCue.Latch : SoundCue.Coins);
         SyncGear();
         SaveInventory("渔具商店");
         // 鱼饵状态由主界面直接显示，购买时自动装备也无需横幅。
@@ -779,6 +826,7 @@ public partial class MainWindow : Control
             SetNotice("无法出售：金币已达上限");
             return;
         }
+        _sound.Play(SoundCue.Coins);
         SaveInventory("出售");
         _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
         GD.Print($"[Inventory] 出售：{item.DisplayName}（{item.Quality}）×1 → +{gained} 金币，持有 {_inventory.Gold} 金币");
@@ -793,6 +841,7 @@ public partial class MainWindow : Control
             SetNotice("无法出售：金币已达上限");
             return;
         }
+        _sound.Play(SoundCue.Coins);
         SaveInventory("出售");
         _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
         GD.Print($"[Inventory] 出售：{item.DisplayName}（{item.Quality}）×{count} → +{gained} 金币，持有 {_inventory.Gold} 金币");
@@ -804,6 +853,7 @@ public partial class MainWindow : Control
         bool locked = !item.Locked;
         if (!_inventory.SetLocked(item.Category, item.ItemId, item.Quality, locked))
             return;
+        _sound.Play(SoundCue.Latch);
         SaveInventory(locked ? "锁定" : "解锁");
         _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
         GD.Print($"[Inventory] {(locked ? "锁定" : "解锁")}：{item.DisplayName}（{item.Quality}）");
@@ -820,6 +870,7 @@ public partial class MainWindow : Control
             SetNotice("无法出售：金币已达上限");
             return;
         }
+        _sound.Play(SoundCue.Coins);
         SaveInventory("一键出售");
         _inventoryView.Refresh(_inventory.Items, _inventory.Gold);
         GD.Print($"[Inventory] 一键出售：{count} 条 → +{gained} 金币，持有 {_inventory.Gold} 金币");
@@ -878,7 +929,10 @@ public partial class MainWindow : Control
 
         if (_saveSession is { HasPendingSave: true })
         {
-            SaveRetryResult retry = _saveSession.Tick(dt, _inventory.Items, _inventory.Gold, _compendium?.ExportSave(), _inventory.Rod, _inventory.Gear);
+            // 只有真正到达重试时间才构造图鉴快照，避免待保存期间每帧深拷贝全部纪录。
+            bool retryDue = _saveSession.RetryTimer <= Mathf.Max(0f, dt);
+            SaveRetryResult retry = _saveSession.Tick(dt, _inventory.Items, _inventory.Gold,
+                retryDue ? _compendium?.ExportSave() : null, _inventory.Rod, _inventory.Gear);
             if (retry == SaveRetryResult.Succeeded)
             {
                 GD.Print($"[Inventory] 存档补存成功：{_inventory.SlotCount} 格，共 {_inventory.TotalCount} 条，持有 {_inventory.Gold} 金币");
@@ -1172,16 +1226,37 @@ public partial class MainWindow : Control
 
         float distance = (float)s.CastDistanceT;
         Vector2 anchor = new(CastXLocal(distance), BobberLaneYLocal);
-        Texture2D? catchTexture = s.Catch is { } catchData
-            ? GD.Load<Texture2D>(catchData.SpritePath)
-            : null;
+        Texture2D? catchTexture = null;
+        if (s.Catch is { } catchData)
+        {
+            if (_catchTexturePath != catchData.SpritePath)
+            {
+                _catchTexturePath = catchData.SpritePath;
+                _catchTexture = GD.Load<Texture2D>(catchData.SpritePath);
+            }
+            catchTexture = _catchTexture;
+        }
+        FishingClock clock = _gameplay.Clock;
+        bool rain = clock.State.Weather == FishingWeather.Rain;
         if (_expanded)
         {
-            FishingClock clock = _gameplay.Clock;
-            _effects.UpdateWeather((float)(clock.ExactMinute / 60), clock.State.Weather == FishingWeather.Rain, delta);
+            _effects.UpdateWeather((float)(clock.ExactMinute / 60), rain, delta);
         }
         _effects.Sync(delta, s, anchor, catchTexture);
         _settlement.SetResult(s, _effects.IsCatchSettlementReady, _discovery);
+        if (_cues.Update(s, _effects.IsCatchSettlementReady, _discovery.HasValue) is { } cue)
+            _sound.Play(cue, _expanded, (float)s.LastCastPower);
+
+        _sound.SyncAmbience(delta, _gameplay.CurrentSceneId, rain, _expanded, PanelOpen);
+        if (_musicEnabled && _sound.Mode == SoundMode.All)
+            _music.Sync(delta, _gameplay.CurrentSceneId, _expanded, PanelOpen,
+                s.Phase == FishingPhase.Bite || s.IsTelegraphing);
+        bool browsing = Browsing;
+        if (browsing != _wasBrowsing)
+        {
+            _wasBrowsing = browsing;
+            _sound.Play(browsing ? SoundCue.Open : SoundCue.Close, _expanded);
+        }
         UpdatePowerBar(_powerBar, s);
         _hud.Visible = _expanded && !PanelOpen;
         if (_hud.Visible)

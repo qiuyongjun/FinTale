@@ -305,15 +305,16 @@ public sealed class CompendiumService
             _unlocked.Add(sceneId);
         }
 
+        ReconcileUnlocks(null);
+
+        // 解锁资格补齐后再校验上次场景：已解锁场景恢复，未解锁场景保持初始场景。
         if (!string.IsNullOrEmpty(data.LastScene))
         {
-            if (_catalog.TryGetScene(data.LastScene, out _))
-                LastScene = data.LastScene;
-            else
+            if (!_catalog.TryGetScene(data.LastScene, out _))
                 skipped++;
+            else if (_unlocked.Contains(data.LastScene))
+                LastScene = data.LastScene;
         }
-
-        ReconcileUnlocks(null);
         return skipped;
     }
 

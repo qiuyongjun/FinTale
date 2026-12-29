@@ -216,12 +216,22 @@ public partial class FishDefinition : Resource
     {
         if (species.IsDirect || species.Profile == FishProfiles.Direct || species.QualityRule != QualityRules.Rod)
             throw new InvalidOperationException($"FishDefinition 完整覆写仅用于遛鱼条目（{ResourcePath}）");
-        if (string.IsNullOrEmpty(DisplayName) || WaitMaxSeconds <= 0 || WaitMinSeconds < 0 || WaitMinSeconds > WaitMaxSeconds
+        if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(DisplayName)
+            || !FishingRules.IsValidWeather(species.Weather)
+            || !FishingRules.Profiles.TryGetValue(species.Profile, out DifficultyProfile? profile)
+            || species.Difficulty <= 0 || species.Difficulty > profile.MaxDifficulty
+            || FishingRules.ProfileForDifficulty(species.Difficulty) != species.Profile
+            || !FishingRules.BehaviorModifiers.ContainsKey(species.Behavior)
+            || BasePrice <= 0 || SilverPrice <= 0 || GoldPrice <= 0 || IridiumPrice <= 0
+            || species.SizeMinCm <= 0 || species.SizeMaxCm < species.SizeMinCm
+            || WaitMaxSeconds <= 0 || WaitMinSeconds < 0 || WaitMinSeconds > WaitMaxSeconds
             || BiteWindowSeconds <= 0 || CastChargeSeconds <= 0 || CastMaxHoldSeconds < 0 || CastFlightSeconds <= 0
             || MinCastPowerT < 0 || MinCastPowerT >= 1 || ProgressGainPerSecond <= 0 || ProgressDecayPerSecond <= 0
             || FishHalfHeight <= 0 || BarRiseSpeed <= 0 || BarFallSpeed <= 0
             || LateFightStartProgress < 0 || LateFightStartProgress >= 1 || LateFightSpeedBoost < 0
+            || FishMargin <= 0 || FishMargin >= 0.5
+            || PullBurstStepsMin < 1 || PullBurstStepsMax < PullBurstStepsMin
             || MaxStepSeconds <= 0 || DashSpeed <= 0 || MaxDashes < 0)
-            throw new InvalidOperationException($"FishDefinition 配置不完整（{ResourcePath}）：请检查 Id/DisplayName 与各数值字段是否已填写");
+            throw new InvalidOperationException($"FishDefinition 配置不完整（{ResourcePath}）：请检查 Id/DisplayName、难度档位、价格、尺寸与各数值字段是否已正确填写");
     }
 }

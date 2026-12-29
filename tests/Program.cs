@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
+using FinTale.Audio;
 using FinTale.Desktop;
 using FinTale.Fishing;
 using FinTale.Inventory;
@@ -28,6 +29,10 @@ internal static partial class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
 
+        Run("音效：悬浮球、静音和仅咬钩模式", SoundModes);
+        Run("音效：抛竿、冲刺预警和入篓只在动作发生时响", SoundTiming);
+        Run("音效：收竿、直收、新发现与漏鱼", SoundOutcomes);
+        Run("配乐：缺专属曲或主题曲时回落到已有曲目且不静音", MusicTrackFallback);
         Run("鱼饵提示与实际时段、天气、钓场、前置和保底一致", BaitAvailability);
         Run("鱼饵、浮漂与渔具存档", TackleShop);
         Run("商店升级、抛竿快照与装备存档", RodShop);
@@ -35,6 +40,8 @@ internal static partial class Program
         Run("完整流程：抛竿→等待→鱼讯→抬竿→遛鱼→成功→回待机", FullSuccessFlow);
         Run("漏鱼：鱼讯超时→失败(MissedBite)→点击回待机且可再次抛竿", MissedBite);
         Run("抛竿蓄力：力度条来回摆动、松开锁定力度定远近、有最小距离保护", ChargePowerAndCastDistance);
+        Run("抛竿基准参数：不随上一竿鱼种变化，浮漂等级越界夹取", CastParamsStayBaseline);
+        Run("鱼行为时间线：超过 300 秒后继续运动且同种子可复现", BehaviorExtendsBeyondHorizon);
         Run("鱼咬钩前可收杆，咬钩后必须钓上来或跑鱼", RetrieveFishingRod);
         Run("场景点击按阶段收杆、抬竿、结算结束后重抛", SceneClicks);
         Run("悬浮球标记：是否抛竿（等鱼）与是否有鱼（鱼咬钩）", BallStateMarkers);
@@ -89,6 +96,7 @@ internal static partial class Program
         Run("图鉴：场景集齐、全铱星收集与 80 格总进度", CompendiumOverallProgress);
         Run("保底提示：待命条件与条件满足后兑现", GuaranteeHints);
         Run("图鉴：存档导出读入、无效条目与旧档迁移", CompendiumSaveLoadAndMigration);
+        Run("图鉴读档：未解锁场景不能成为上次场景", CompendiumLastSceneRequiresUnlock);
         Run("存档 v3：图鉴段往返、严格校验与异常恢复", InventorySaveV3CompendiumValidation);
         Run("存档 v3：丢弃未知鱼种/场景图鉴记录前先备份，备份失败禁止覆盖", CompendiumDiscardBacksUpBeforeOverwrite);
         Run("存档会话：补存重试保留 v3 图鉴数据", SaveSessionRetryPreservesCompendium);
@@ -288,6 +296,102 @@ internal static partial class Program
         Assert(s.Failure == FailureReason.MissedBite && s.Catch == null, "漏鱼无渔获");
     }
 
+    /// <summary>检查所有音效在托盘模式和窗口形态下的权限。</summary>
+    private static void SoundModes()
+    {
+        foreach (SoundCue cue in Enum.GetValues<SoundCue>())
+        foreach (bool expanded in new[] { true, false })
+        {
+            bool bite = cue == SoundCue.Bite;
+            Assert(!FishingCues.CanPlay(SoundMode.Muted, cue, expanded), $"静音仍播放 {cue}");
+            Assert(FishingCues.CanPlay(SoundMode.BiteOnly, cue, expanded) == bite, $"仅鱼讯模式异常 {cue}");
+            Assert(FishingCues.CanPlay(SoundMode.All, cue, expanded) == (expanded || bite), $"音效范围异常 {cue}");
+        }
+    }
+
+    /// <summary>配乐选曲：专属曲优先，其次 theme，缺 theme 时按固定顺序回落到已有曲目而不是全场静音。</summary>
+    private static void MusicTrackFallback()
+    {
+        string[] all = { "theme", "river", "ocean", "underground" };
+        Assert(MusicTracks.SelectKey(all, "ocean") == "ocean", "有专属曲时优先用本钓场曲目");
+        Assert(MusicTracks.SelectKey(all, "unknown") == "theme", "缺专属曲时回落到 theme");
+
+        string[] partial = { "ocean", "river" };
+        Assert(MusicTracks.SelectKey(partial, "river") == "river", "部分曲目下本钓场专属曲仍生效");
+        Assert(MusicTracks.SelectKey(partial, "underground") == "river",
+            "缺 theme 与其他钓场专属曲时应回落到固定顺序的已有曲目");
+        Assert(MusicTracks.SelectKey(new[] { "river", "ocean" }, "underground") == "river",
+            "回落结果不应依赖输入集合顺序");
+
+        Assert(MusicTracks.SelectKey(new[] { "underground" }, "river") == "underground",
+            "只有地下河配乐时在默认河流场景也应能播放");
+        Assert(MusicTracks.SelectKey(Array.Empty<string>(), "river") == null, "没有曲目时返回 null");
+    }
+
+    /// <summary>同一帧重复同步模拟暂停，冲刺次数与实际预警逐次对齐。</summary>
+    private static void SoundTiming()
+    {
+        var s = new FishingSession(FastConfig(), 101);
+        var cues = new FishingCues();
+        s.BeginCharge();
+        Assert(cues.Update(s, false, false) == SoundCue.Charge, "蓄力开始");
+        Hold(s, .8, true);
+        Assert(cues.Update(s, false, false) == SoundCue.Max, "满力提示");
+        Assert(cues.Update(s, false, false) == null, "满力不能连响");
+        s.ReleaseCast();
+        Assert(cues.Update(s, false, false) == SoundCue.Cast, "松手挥竿");
+        StepUntil(s, () => s.Phase == FishingPhase.Waiting, () => false, 1);
+        Assert(cues.Update(s, false, false) == SoundCue.Splash, "入水");
+        StepUntil(s, () => s.Phase == FishingPhase.Bite, () => false, 2);
+        Assert(cues.Update(s, false, false) == SoundCue.Bite, "咬钩");
+        Assert(cues.Update(s, false, false) == null, "展开后不补播咬钩");
+        s.Hook();
+        Assert(cues.Update(s, false, false) == SoundCue.Hook, "抬竿");
+        int warnings = 0, reels = 0;
+        for (int i = 0; i < 600 && s.Phase == FishingPhase.Fighting; i++)
+        {
+            bool warning = s.IsTelegraphing;
+            s.Advance(Step, Track(s));
+            SoundCue? cue = cues.Update(s, false, false);
+            Assert((cue == SoundCue.Warning) == (!warning && s.IsTelegraphing), "预警时机不符");
+            if (cue == SoundCue.Warning) warnings++;
+            if (cue == SoundCue.Reel) reels++;
+            if (s.IsSuccess) Assert(cue == SoundCue.Landing, "鱼跃出水");
+            Assert(cues.Update(s, false, false) == null, "同一状态重复播放");
+        }
+        Assert(s.IsSuccess && warnings > 0 && reels is > 0 and <= 3, "预警或卷线频率异常");
+        Assert(cues.Update(s, true, false) == SoundCue.Basket, "鱼落入鱼篓");
+        Assert(cues.Update(s, true, false) == null, "停留在结算页重复播放");
+    }
+
+    /// <summary>取消蓄力不响水花，直收没有遛鱼过程，失败没有入篓奖励。</summary>
+    private static void SoundOutcomes()
+    {
+        var config = FastConfig();
+        config.IsDirect = true;
+        var s = new FishingSession(config, 45);
+        var cues = new FishingCues();
+        s.BeginCharge();
+        cues.Update(s, false, false);
+        s.CancelFishing();
+        Assert(cues.Update(s, false, false) == null, "取消蓄力应安静");
+        Cast(s, .1);
+        cues.Update(s, false, false);
+        s.CancelFishing();
+        Assert(cues.Update(s, false, false) == SoundCue.Reel, "手动收竿");
+        ReachBite(s);
+        cues.Update(s, false, false);
+        s.Hook();
+        Assert(cues.Update(s, false, true) == SoundCue.Landing, "直收出水");
+        Assert(cues.Update(s, true, true) == SoundCue.Discovery, "发现新鱼");
+        s.DismissResult();
+        Assert(cues.Update(s, false, true) == SoundCue.Close, "关闭结算");
+        ReachBite(s);
+        cues.Update(s, false, true);
+        Hold(s, 1.2, false);
+        Assert(cues.Update(s, false, true) == SoundCue.Escape, "漏鱼不能沿用上一竿的奖励");
+    }
+
     private static void FullSuccessFlow()
     {
         var s = new FishingSession(FastConfig(), 12345);
@@ -424,6 +528,51 @@ internal static partial class Program
         Assert(tap.LastCastPower > 0 && tap.LastCastPower < 0.1, $"轻点力度应很小：{tap.LastCastPower:0.###}");
         Assert(tap.CastDistanceT >= cfg.MinCastPowerT - 1e-9, "轻点也不能抛到岸上（最小落点保护）");
         Assert(tap.CastDistanceT < halfUp.CastDistanceT && halfUp.CastDistanceT < 1.0, "力气越大抛得越远（单调）");
+    }
+
+    /// <summary>蓄力与抛竿参数应来自会话基准配置，而不是上一竿抽中的鱼；浮漂等级越界时夹取到合法档位。</summary>
+    private static void CastParamsStayBaseline()
+    {
+        var baseline = FastConfig();
+        var previous = new FishConfig
+        {
+            Id = "previous", DisplayName = "上一竿",
+            CastChargeSeconds = 2.5, CastMaxHoldSeconds = 0.4, CastFlightSeconds = 2.0,
+            MinCastPowerT = 0.5, MaxStepSeconds = 0.05,
+        };
+        var next = new FishConfig
+        {
+            Id = "next", DisplayName = "下一竿",
+            CastChargeSeconds = 0.2, CastMaxHoldSeconds = 0.2, CastFlightSeconds = 0.1,
+            MinCastPowerT = 0.3, MaxStepSeconds = 0.02,
+        };
+        int draws = 0;
+        var s = new FishingSession(baseline, 11, _ => FishDrawResult.Ok(++draws == 1 ? previous : next));
+
+        // 第一竿抽到参数不同的“上一竿”鱼，收杆后该鱼配置仍留在会话中
+        Assert(s.BeginCharge() && s.ReleaseCast() && s.Phase == FishingPhase.Casting, "第一竿应抛竿成功");
+        Assert(s.CancelFishing() && s.Phase == FishingPhase.Idle, "飞行中收杆应回到待机");
+
+        // 第二竿蓄力必须仍按基准配置（0.8s 单程）：半程力度约 0.5
+        Assert(s.BeginCharge(), "第二竿应能开始蓄力");
+        Hold(s, baseline.CastChargeSeconds * 0.5, true);
+        Assert(s.ChargePower > 0.45 && s.ChargePower < 0.55, $"蓄力应使用基准单程 0.8s：{s.ChargePower:0.###}");
+        Assert(s.ReleaseCast() && s.Phase == FishingPhase.Casting, "第二竿应抛竿成功");
+        Assert(Math.Abs(s.CastDistanceT - s.DistanceTFor(s.LastCastPower)) < 1e-12, "落点距离应与力度线性映射");
+        Assert(Math.Abs(s.DistanceTFor(0) - baseline.MinCastPowerT) < 1e-12,
+            $"最小落点保护应取基准配置：{s.DistanceTFor(0):0.###}");
+        Assert(Math.Abs(s.CastFlightSeconds - baseline.CastFlightSeconds) < 1e-12,
+            "飞行时长应取基准配置");
+
+        // 单次推进步长上限同样取基准配置（0.1s），不随上一竿鱼变化
+        s.Advance(10.0, false);
+        Assert(Math.Abs(s.PhaseTimeSeconds - baseline.MaxStepSeconds) < 1e-9,
+            $"单步上限应取基准配置：{s.PhaseTimeSeconds:0.###}");
+
+        Assert(new FishingSession(FastConfig(), 1) { FloatLevel = 99 }.FloatLevel == Tackle.Floats.Count - 1,
+            "浮漂等级超过上限应夹取到最高档");
+        Assert(new FishingSession(FastConfig(), 1) { FloatLevel = -5 }.FloatLevel == 0,
+            "浮漂等级为负应夹取到最低档");
     }
 
     private static void BarPhysics()

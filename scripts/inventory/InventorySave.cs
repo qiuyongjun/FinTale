@@ -545,7 +545,13 @@ public static class InventorySave
                 Compendium = compendium ?? new CompendiumSaveData(),
             };
             string json = JsonSerializer.Serialize(data, Options);
-            File.WriteAllText(temp, json);
+            // 先把临时文件刷到磁盘再替换原存档，避免断电时留下零长度或未落盘的新文件。
+            byte[] payload = System.Text.Encoding.UTF8.GetBytes(json);
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(payload, 0, payload.Length);
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temp, path, overwrite: true);
             return true;
         }
